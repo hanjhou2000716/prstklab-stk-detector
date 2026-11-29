@@ -539,6 +539,91 @@ def test_binding_detects_same_name_on_next_page_before_download():
     assert captured.value.error_code == "pages_artifact_name_ambiguous"
 
 
+@pytest.mark.parametrize(("case", "reason"), [
+    ("invalid_payload", "listing_invalid"),
+    ("invalid_count", "listing_invalid"),
+    ("missing_expiry", "listing_invalid"),
+    ("missing_id", "listing_invalid"),
+    ("short_page", "listing_incomplete"),
+    ("count_changed", "listing_incomplete"),
+    ("duplicate_id", "listing_duplicate_id"),
+    ("page_returned_after_deadline", "selection_deadline_exhausted"),
+])
+def test_pages_listing_never_trusts_incomplete_or_stale_pagination(case, reason):
+    artifact = _scheduled_artifact()
+    full_page = [artifact, *[_scheduled_artifact(id=i, name=f"other-{i}") for i in range(1, 100)]]
+    responses = {
+        "invalid_payload": [{"artifacts": None}],
+        "invalid_count": [{"artifacts": [artifact], "total_count": True}],
+        "missing_expiry": [{"artifacts": [{**artifact, "expired": None}], "total_count": 1}],
+        "missing_id": [{"artifacts": [{**artifact, "id": "not-an-id"}], "total_count": 1}],
+        "short_page": [{"artifacts": [artifact], "total_count": 2}],
+        "count_changed": [{"artifacts": full_page, "total_count": 102}, {"artifacts": [], "total_count": 101}],
+        "duplicate_id": [{"artifacts": full_page, "total_count": 101}, {"artifacts": [artifact], "total_count": 101}],
+        "page_returned_after_deadline": [{"artifacts": [artifact], "total_count": 1}],
+    }[case]
+    budget = 5
+    calls = []
+
+    def fetch(url, *, token, timeout):
+        nonlocal budget
+        assert "/actions/runs/17/artifacts" in url
+        assert timeout <= budget
+        response = responses[len(calls)]
+        calls.append(url)
+        if case == "page_returned_after_deadline":
+            budget = 0
+        return response
+
+    with pytest.raises(PagesDeploymentError) as blocked:
+        pages_deployment._select_run_artifact_binding(
+            api_url="https://api.github.test", repository="owner/repo", token="fake",
+            run_id="17", artifact_name="github-pages", expected_artifact_id="202",
+            expected_source_revision=SOURCE_REVISION, request_json=fetch, remaining_budget=lambda: budget,
+            sleeper=lambda _: pytest.fail("invalid listing evidence must not retry"),
+        )
+    assert blocked.value.error_code == f"pages_artifact_{reason}"
+    assert blocked.value.request_outcome == "not_started"
+    assert len(calls) == len(responses)
+
+
+@pytest.mark.parametrize(("case", "message"), [
+    ("member_count", "too many entries"),
+    ("expanded_size", "contents exceed the verification size budget"),
+    ("member_size", "tar member exceeds the verification size limit"),
+    ("zip_size", "archive exceeds the verification size limit"),
+    ("truncated_tar", "Pages artifact tar is invalid"),
+])
+def test_uploaded_pages_archive_enforces_each_independent_size_boundary(monkeypatch, tmp_path, case, message):
+    archive = _pages_artifact_archive(MANIFEST_PATH.read_bytes())
+    if case == "member_count":
+        monkeypatch.setattr(pages_deployment, "MAX_PAGES_ARTIFACT_TAR_MEMBERS", 1)
+    elif case == "expanded_size":
+        monkeypatch.setattr(pages_deployment, "DEFAULT_MAX_BYTES", 1)
+    elif case == "member_size":
+        # Leave the ZIP wrapper within its limit, but give the tar a member
+        # with a header too large to be accepted under the same bound.
+        with zipfile.ZipFile(BytesIO(archive)) as loaded:
+            raw = loaded.read("artifact.tar")
+        monkeypatch.setattr(pages_deployment, "MAX_PAGES_ARTIFACT_TAR_BYTES", 1)
+        tar_path = tmp_path / "artifact.tar"
+        tar_path.write_bytes(raw)
+        with pytest.raises(PagesDeploymentError, match=message):
+            pages_deployment._extract_manifest_from_pages_tar(tar_path)
+        return
+    elif case == "zip_size":
+        monkeypatch.setattr(pages_deployment, "MAX_PAGES_ARTIFACT_ARCHIVE_BYTES", len(archive) - 1)
+    else:
+        output = BytesIO()
+        with zipfile.ZipFile(output, "w") as packed:
+            packed.writestr("artifact.tar", b"truncated tar archive")
+        archive = output.getvalue()
+    with pytest.raises(PagesDeploymentError, match=message):
+        pages_deployment._manifest_from_pages_artifact_archive(
+            archive, expected_digest="sha256:" + hashlib.sha256(archive).hexdigest(),
+        )
+
+
 @pytest.mark.parametrize("budget", [0.8, 4.8])
 def test_listing_and_same_id_archive_share_the_slot_budget(budget, monkeypatch):
     now = [100.0]

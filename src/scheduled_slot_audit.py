@@ -822,7 +822,7 @@ def audit_slot(
                 repository=github_repository,
                 token=github_token,
                 slot=slot,
-                anchor_local=anchor_local,
+                anchor_local=original_slot_anchor,
                 now=now,
             )
         return blocked_result
@@ -847,7 +847,7 @@ def audit_slot(
             repository=github_repository,
             token=github_token,
             slot=slot,
-            anchor_local=anchor_local,
+            anchor_local=original_slot_anchor,
             now=now,
         )
         result["run_diagnosis"] = diagnosis

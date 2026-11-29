@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from src import scheduled_expiry
 from src.scheduled_expiry import expired_occurrence, main
 
 
@@ -121,3 +122,32 @@ def test_non_expired_path_always_writes_explicit_false_output(monkeypatch, tmp_p
 
     assert main() == 0
     assert output.read_text(encoding="utf-8") == "expired=false\n"
+
+
+def test_weekend_native_runner_exports_expired_original_window(monkeypatch, tmp_path, capsys):
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 11, 29, 2, 51, tzinfo=UTC).astimezone(tz)
+
+    event = tmp_path / "event.json"
+    event.write_text('{"client_payload":{"run_created_at":"2026-11-30T10:51:00Z"}}', encoding="utf-8")
+    output = tmp_path / "github-output"
+    monkeypatch.setattr(scheduled_expiry, "datetime", FixedDateTime)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("GITHUB_EVENT_SCHEDULE", "0 22 * * *")
+    monkeypatch.setenv("RUN_CREATED_AT", "2026-11-28T22:02:00Z")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+
+    assert main() == 0
+    assert dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines()) == {
+        "expired": "true",
+        "expired_reason": "expired_scheduled_occurrence",
+        "expired_slot": "morning",
+        "expired_slot_date": "2026-11-29",
+        "expired_anchor": "2026-11-29T06:00:00+08:00",
+        "expired_deadline": "2026-11-29T06:30:00+08:00",
+        "expired_detected_at": "2026-11-29T02:51:00+00:00",
+    }
+    assert "stopped before writer queue" in capsys.readouterr().out

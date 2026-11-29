@@ -1,4 +1,5 @@
 import json
+import sys
 import zipfile
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -808,3 +809,136 @@ def test_receipt_failure_is_unhealthy_result_not_audit_process_failure():
 
     blocked = audit._finalize_audit_result({"status": "blocked", "reason": "ledger_unavailable"})
     assert audit._audit_exit_code(blocked) == 1
+
+
+@pytest.mark.parametrize(("manifest_valid", "expected_status", "exit_code"), [
+    (True, "missing_receipt", 0), (False, "blocked", 1),
+])
+def test_audit_cli_preserves_old_slot_and_exports_read_only_evidence(
+    monkeypatch, tmp_path, capsys, manifest_valid, expected_status, exit_code,
+):
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text('{"delivery_claims": {}}', encoding="utf-8")
+    result_path = tmp_path / "audit.json"
+    summary = tmp_path / "summary.md"
+    effective = "2026-11-28T00:00:00Z"
+    manifest = {"schema_version": "scheduled-recipient-manifest-v1", "versions": [
+        {"version": audit.recipient_set_version(EXPECTED_RECIPIENT_HASHES, effective),
+         "effective_at": effective, "recipient_hashes": sorted(EXPECTED_RECIPIENT_HASHES)},
+    ]}
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "invalid")
+    monkeypatch.setenv("SCHEDULED_SLOT_AUDIT_RESULT_PATH", str(result_path))
+    monkeypatch.setattr(sys, "argv", [
+        "scheduled_slot_audit", "--ledger", str(ledger), "--trigger-source", "github_schedule",
+        "--schedule", "45 22 * * *", "--run-created-at", "2026-11-28T22:45:05+00:00",
+        "--now", "2026-11-28T22:46:00+00:00", "--ledger-commit-sha", "c" * 40,
+        "--recipient-set-manifest", json.dumps(manifest) if manifest_valid else "{invalid",
+        "--repository", "owner/repo", "--github-token", "fake",
+    ])
+
+    def diagnose(**kwargs):
+        assert kwargs["slot"] == "morning"
+        assert kwargs["anchor_local"].isoformat() == "2026-11-29T06:00:00+08:00"
+        return {"status": "matched", "run_id": 101, "no_resend": True, "sender_status": "not_attempted",
+                "execution_diagnostic": {"classification": "workflow_step_failed", "reason": "failed_step_recorded"},
+                "stages": {"deployment": "false", "sender": "not_run"}}
+
+    monkeypatch.setattr(audit, "_diagnose_scheduled_run", diagnose)
+    assert audit.main() == exit_code
+    assert json.loads(capsys.readouterr().out)["status"] == expected_status
+    artifact = json.loads(result_path.read_text(encoding="utf-8"))
+    assert artifact["report_receipt_status"] == expected_status
+    assert artifact["original_slot"]["date"] == "2026-11-29"
+    assert artifact["original_slot"]["scheduled_slot_at"] == "2026-11-29T06:00:00+08:00"
+    assert artifact["ledger_sha"] == "c" * 40
+    report = summary.read_text(encoding="utf-8")
+    assert "workflow_step_failed / failed_step_recorded" in report
+    assert "recovery: prohibited" in report
+    assert ledger.read_text(encoding="utf-8") == '{"delivery_claims": {}}'
+
+
+@pytest.mark.parametrize(("now", "result", "code"), [
+    ("2026-11-28T22:45:05+00:00", "ready", 0),
+    ("2026-11-28T22:44:59+00:00", "external_audit_not_due_after_wait", 1),
+    ("2026-11-28T22:20:00+00:00", "external_audit_requested_at_in_future", 1),
+])
+def test_audit_wait_cli_requires_due_time(monkeypatch, tmp_path, capsys, now, result, code):
+    output = tmp_path / "outputs.txt"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setattr(sys, "argv", [
+        "scheduled_slot_audit", "--wait-until-due", "--slot", "morning", "--slot-date", "2026-11-29",
+        "--scheduled-for-at", "2026-11-29T06:00:00+08:00",
+        "--requested-at", "2026-11-28T22:45:00+00:00", "--now", now,
+    ])
+    assert audit.main() == code
+    stdout = capsys.readouterr().out
+    if code:
+        assert result in stdout
+        assert not output.exists()
+    else:
+        assert json.loads(stdout)["status"] == result
+        assert "audit_due_at=2026-11-29T06:45:00+08:00" in output.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("failure", "status"), [
+    ("wrong_attempt", "unavailable"),
+    ("duplicate", "unavailable"),
+    ("expired", "unavailable"),
+    ("receipt_conflict", "receipt_ledger_conflict_no_resend"),
+    ("partial_annotations", "matched"),
+    ("annotations", "matched"),
+])
+def test_audit_fails_closed_on_ambiguous_evidence_and_requires_verified_receipts(failure, status):
+    from urllib.parse import urlsplit
+
+    run = {"id": 81, "path": ".github/workflows/scheduled-brief.yml", "run_attempt": 2,
+           "event": "repository_dispatch", "head_sha": "a" * 40, "created_at": "2026-11-28T22:00:10Z",
+           "status": "completed", "conclusion": "failure", "check_suite_id": 82}
+    terminal = {"schema_version": "notification-terminal-v2", "workflow": "scheduled",
+                "run_id": "81", "run_attempt": 1 if failure == "wrong_attempt" else 2,
+                "workflow_sha": "a" * 40, "slot": "morning", "scheduled_for_at": "2026-11-28T22:00:00Z",
+                "status": "delivered_reconciliation_incomplete" if failure == "receipt_conflict" else "failed",
+                "durable_receipt_verified": False, "reason": "unsafe reason contains spaces"}
+    archive = BytesIO()
+    with zipfile.ZipFile(archive, "w") as output:
+        output.writestr("terminal.json", json.dumps(terminal))
+    artifact = {"id": 91, "name": "scheduled-terminal-81-attempt-2", "workflow_run": {"id": 81},
+                "expired": failure == "expired"}
+    items = [artifact, {**artifact, "id": 92}] if failure == "duplicate" else [artifact]
+
+    def collection(key, values):
+        return {key: values, "total_count": len(values)}
+
+    responses = {
+        "/actions/workflows/scheduled-brief.yml/runs": collection("workflow_runs", [run]),
+        "/actions/runs/81/artifacts": collection("artifacts", items),
+        "/actions/artifacts/91/zip": archive.getvalue(),
+        "/actions/runs/81/jobs": collection("jobs", [{"id": 501, "steps": []}]),
+        "/check-suites/82/check-runs": collection("check_runs", [{"id": 601, "output": {"annotations_count": 1}}]),
+        "/check-runs/601/annotations": [] if failure == "partial_annotations" else [
+            {"title": "Runner unavailable", "message": "The job was not acquired by Runner"},
+        ],
+    }
+    calls = []
+
+    def opener(request, *, timeout):
+        assert timeout == 15 and request.get_method() == "GET"
+        path = urlsplit(request.full_url).path.removeprefix("/repos/owner/repo")
+        calls.append(path)
+        value = responses[path]
+        return BytesIO(value if isinstance(value, bytes) else json.dumps(value).encode())
+
+    result = audit._diagnose_scheduled_run(
+        repository="owner/repo", token="fake", slot="morning",
+        anchor_local=datetime.fromisoformat("2026-11-29T06:00:00+08:00"),
+        now=datetime.fromisoformat("2026-11-29T06:45:10+08:00"), opener=opener,
+    )
+    assert result["status"] == status
+    if status != "matched":
+        assert result["no_resend"] is True
+    if failure in {"duplicate", "expired"}:
+        assert not any(path.endswith("/zip") for path in calls)
+    if failure in {"partial_annotations", "annotations"}:
+        assert result["annotation_evidence_status"] == ("available" if failure == "annotations" else "incomplete")
+        assert result["terminal_reason"] == "untrusted_terminal_reason"
