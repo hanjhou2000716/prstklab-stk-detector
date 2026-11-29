@@ -322,6 +322,8 @@ def resolve_schedule_diagnostic(
             dispatch_trace_id=dispatch_trace_id,
         )
         reason = str(check.get("reason") or "invalid_schedule_context:slot_resolution_failed")
+        if declared == "us_premarket" and reason == "invalid_schedule_context:market_closed":
+            return {"context": None, "valid": True, "reason": "market_closed"}
         blocked = _invalid_dispatch_context(
             requested,
             now,

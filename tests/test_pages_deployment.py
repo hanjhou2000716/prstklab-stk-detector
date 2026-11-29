@@ -489,6 +489,97 @@ def test_create_rejects_artifact_listing_that_differs_from_upload_output_before_
     assert "actions/runs/17/artifacts" in requested[0]
 
 
+def _scheduled_artifact(**overrides):
+    return {
+        "id": 202, "name": "github-pages", "expired": False, "digest": ARTIFACT_DIGEST,
+        "workflow_run": {"id": 17, "head_sha": SOURCE_REVISION}, **overrides,
+    }
+
+
+@pytest.mark.parametrize(("artifacts", "code", "calls"), [
+    ([], "not_visible", 3),
+    ([_scheduled_artifact(), _scheduled_artifact(id=203)], "name_ambiguous", 1),
+    ([_scheduled_artifact(name="other")], "name_mismatch", 1),
+    ([_scheduled_artifact(id=203)], "id_mismatch", 1),
+    ([_scheduled_artifact(expired=True)], "expired", 1),
+    ([_scheduled_artifact(digest="")], "digest_invalid", 1),
+    ([_scheduled_artifact(workflow_run={"id": 18, "head_sha": SOURCE_REVISION})], "run_mismatch", 1),
+    ([_scheduled_artifact(workflow_run={"id": 17, "head_sha": "b" * 40})], "revision_mismatch", 1),
+])
+def test_binding_does_not_retry_conflicting_evidence(artifacts, code, calls):
+    requests = []
+    waits = []
+
+    def request_json(url, *, token, timeout):
+        requests.append(url)
+        return {"artifacts": artifacts, "total_count": len(artifacts)}
+
+    with pytest.raises(PagesDeploymentError) as captured:
+        pages_deployment._select_run_artifact_binding(
+            api_url="https://api.github.test", repository="owner/repo", token="token",
+            run_id="17", artifact_name="github-pages", expected_artifact_id="202",
+            expected_source_revision=SOURCE_REVISION, request_json=request_json,
+            remaining_budget=lambda: 30, sleeper=waits.append,
+        )
+    assert captured.value.error_code == f"pages_artifact_{code}"
+    assert captured.value.request_outcome == "not_started"
+    assert len(requests) == calls and len(waits) == calls - 1
+
+
+def test_binding_detects_same_name_on_next_page_before_download():
+    first = [_scheduled_artifact()] + [_scheduled_artifact(id=i, name=f"other-{i}") for i in range(1, 100)]
+    pages = iter([first, [_scheduled_artifact(id=203)]])
+    with pytest.raises(PagesDeploymentError) as captured:
+        pages_deployment._select_run_artifact_binding(
+            api_url="https://api.github.test", repository="owner/repo", token="token",
+            run_id="17", artifact_name="github-pages", expected_artifact_id="202",
+            expected_source_revision=SOURCE_REVISION,
+            request_json=lambda *_args, **_kwargs: {"artifacts": next(pages), "total_count": 101},
+        )
+    assert captured.value.error_code == "pages_artifact_name_ambiguous"
+
+
+@pytest.mark.parametrize("budget", [0.8, 4.8])
+def test_listing_and_same_id_archive_share_the_slot_budget(budget, monkeypatch):
+    now = [100.0]
+    listing_timeouts = []
+    archive_timeouts = []
+
+    def request_json(url, *, token, timeout):
+        assert "/actions/runs/17/artifacts" in url
+        listing_timeouts.append(timeout)
+        now[0] += 1
+        batch = [] if len(listing_timeouts) == 1 else [_scheduled_artifact()]
+        return {"artifacts": batch, "total_count": len(batch)}
+
+    def unavailable(request, *, timeout):
+        assert request.full_url.endswith("/actions/artifacts/202/zip")
+        archive_timeouts.append(timeout)
+        now[0] += timeout
+        raise HTTPError(request.full_url, 404, "not ready", {}, BytesIO())
+
+    def sleep(seconds):
+        now[0] += seconds
+
+    monkeypatch.setattr(pages_deployment, "_open_artifact_url", unavailable)
+    monkeypatch.setattr(pages_deployment, "_download_pages_artifact_manifest", _REAL_ARTIFACT_DOWNLOADER)
+    with pytest.raises(PagesDeploymentError) as caught:
+        create_deployment(
+            api_url="https://api.github.test", repository="owner/repo", token="token",
+            run_id="17", artifact_name="github-pages", source_revision=SOURCE_REVISION,
+            expected_artifact_id="202", artifact_read_deadline_epoch=100.0 + budget,
+            oidc_request_url="https://oidc.actions.test/token", oidc_request_token="request-token",
+            request_json=request_json, sleeper=sleep, monotonic=lambda: now[0], wall_clock=lambda: now[0],
+        )
+    if budget < 1:
+        assert caught.value.error_code == "pages_artifact_selection_deadline_exhausted"
+        assert listing_timeouts == archive_timeouts == []
+    else:
+        assert listing_timeouts == [4, 2]
+        assert archive_timeouts == [1]
+        assert caught.value.error_code == "pages_artifact_download_http_404"
+
+
 def test_create_download_exhaustion_never_starts_pages_deployment(monkeypatch):
     requests = []
 
@@ -525,7 +616,7 @@ def test_create_download_exhaustion_never_starts_pages_deployment(monkeypatch):
 
 def test_create_rechecks_original_deadline_after_oidc_before_pages_post(monkeypatch):
     requests = []
-    observed_times = iter([100.0, 200.0])
+    now = [100.0]
 
     def request_json(url, **_kwargs):
         requests.append(url)
@@ -536,6 +627,7 @@ def test_create_rechecks_original_deadline_after_oidc_before_pages_post(monkeypa
                 "workflow_run": {"id": 17, "head_sha": SOURCE_REVISION},
             }]}
         if "oidc.actions.test" in url:
+            now[0] = 200.0
             return {"value": "oidc"}
         raise AssertionError(url)
 
@@ -550,7 +642,7 @@ def test_create_rechecks_original_deadline_after_oidc_before_pages_post(monkeypa
             run_id="17", artifact_name="github-pages", source_revision=SOURCE_REVISION,
             expected_artifact_id="202", artifact_read_deadline_epoch=150,
             oidc_request_url="https://oidc.actions.test/token", oidc_request_token="request-token",
-            request_json=request_json, wall_clock=lambda: next(observed_times),
+            request_json=request_json, wall_clock=lambda: now[0],
         )
 
     assert captured.value.error_code == "pages_artifact_download_deadline_exhausted"
@@ -900,6 +992,8 @@ def test_create_selects_one_run_artifact_and_uses_deployment_response_identity()
     def request_json(url, **kwargs):
         calls.append((url, kwargs))
         if "actions/runs/17/artifacts" in url:
+            if len(calls) == 1:
+                return {"artifacts": [], "total_count": 0}
             return {"artifacts": [
                 {"id": 101, "name": "other-artifact", "expired": False},
                 {"id": 202, "name": "github-pages", "expired": False, "digest": ARTIFACT_DIGEST,
@@ -927,6 +1021,7 @@ def test_create_selects_one_run_artifact_and_uses_deployment_response_identity()
         artifact_name="github-pages",
         source_revision=SOURCE_REVISION,
         build_version=BUILD_VERSION,
+        expected_artifact_id="202",
         oidc_request_url="https://oidc.actions.test/token",
         oidc_request_token="request-token",
         request_json=request_json,
@@ -941,6 +1036,8 @@ def test_create_selects_one_run_artifact_and_uses_deployment_response_identity()
     assert deployment.release_id == MANIFEST["release_id"]
     assert deployment.snapshot_id == MANIFEST["market_snapshot_id"]
     assert deployment.page_url == "https://dashboard.example.test"
+    assert len([url for url, _ in calls if "/actions/runs/17/artifacts" in url]) == 2
+    assert len([url for url, req in calls if req.get("method") == "POST"]) == 1
     assert [url for url, _ in calls][-1] == DEPLOYMENT_URL
 
 

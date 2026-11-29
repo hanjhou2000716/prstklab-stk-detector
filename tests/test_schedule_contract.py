@@ -19,6 +19,54 @@ from src.schedule_contract import (
 from src.scheduled_brief import resolve_schedule_diagnostic, resolve_slot_context
 
 
+@pytest.mark.parametrize(("timestamp", "clock", "reason"), [
+    ("2026-10-30T13:00:15+00:00", "09:00", "dispatch_anchor_on_time"),
+    ("2026-11-26T13:00:40+00:00", None, "market_closed"),
+    ("2026-11-27T13:00:39+00:00", None, "invalid_schedule_context:future_scheduled_for_at"),
+    ("2026-11-27T14:00:15+00:00", "09:00", "dispatch_anchor_on_time"),
+])
+def test_us_v4_dispatch_holiday_and_dst(timestamp, clock, reason):
+    dispatch = datetime.fromisoformat(timestamp)
+    result = resolve_schedule_diagnostic(
+        "us_premarket", dispatch, trigger_kind="repository_dispatch",
+        contract_version=SCHEDULE_CONTRACT_VERSION, time_zone="America/New_York",
+        dispatch_unix=str(int(dispatch.timestamp())), dispatch_trace_id="fake-trace",
+    )
+    assert result["reason"] == reason
+    if clock:
+        from zoneinfo import ZoneInfo
+
+        assert result["context"]["delivery_intent"] == "notify_candidate"
+        anchor = datetime.fromisoformat(result["context"]["scheduled_for_at"])
+        assert anchor.astimezone(ZoneInfo("America/New_York")).strftime("%H:%M") == clock
+    elif reason == "market_closed":
+        assert result == {"context": None, "valid": True, "reason": "market_closed"}
+    else:
+        assert result["valid"] is False
+        assert result["context"]["delivery_intent"] == "publish_only"
+
+
+@pytest.mark.parametrize("anchor_date", ["2026-11-21", "2026-11-22", "2026-11-28", "2026-11-29"])
+def test_weekend_external_morning_maps_previous_utc_date_to_original_slot(anchor_date):
+    from datetime import UTC, timedelta
+
+    anchor = datetime.fromisoformat(f"{anchor_date}T06:00:00+08:00")
+    on_time = anchor + timedelta(seconds=20)
+    utc = on_time.astimezone(UTC)
+    assert utc.date() < anchor.date()
+    args = {
+        "slot": "morning", "scheduled_for_at": None,
+        "dispatch_unix": str(int(utc.timestamp())), "dispatch_trace_id": "fake-trace",
+        "contract_version": SCHEDULE_CONTRACT_VERSION, "time_zone": "Asia/Taipei",
+    }
+    ready = validate_scheduled_context(now=on_time, **args)
+    late = validate_scheduled_context(now=anchor + timedelta(minutes=31), **args)
+    assert ready["scheduled"] == late["scheduled"] == anchor
+    assert ready["slot_date"] == late["slot_date"] == anchor_date
+    assert ready["reason"] == "dispatch_anchor_on_time"
+    assert late["reason"] == "late_schedule_publish_only"
+
+
 def test_creator_batch_contract_is_1030_taipei_with_bounded_late_window() -> None:
     day = date(2026, 8, 21)
     cutoff = creator_batch_cutoff(day)

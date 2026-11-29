@@ -319,6 +319,58 @@ def test_scheduled_delivery_requires_receipt_and_public_reconciliation() -> None
     assert partial["no_resend"] is True
 
 
+def test_second_scheduled_trigger_cannot_resend_after_public_reconciliation_failure(monkeypatch):
+    from src.schedule_contract import scheduled_anchor_key
+    from src.telegram_client import send_text_briefs_audited
+    from src.telegram_delivery_guard import GuardReservation
+
+    stored = {}
+    calls = []
+
+    def reserve(**kwargs):
+        key = (kwargs["notification_key"], kwargs["chat_id"])
+        if key in stored:
+            return GuardReservation(False, "delivered", message_id=stored[key])
+        return GuardReservation(True, "sending", attempt_id="attempt")
+
+    def record(**kwargs):
+        assert kwargs["status"] == "delivered"
+        stored[(kwargs["notification_key"], kwargs["chat_id"])] = kwargs["message_id"]
+        return "delivered"
+
+    class Response:
+        status_code = 200
+        ok = True
+
+        def json(self):
+            return {"ok": True, "result": {"message_id": len(calls)}}
+
+    monkeypatch.setattr("src.telegram_delivery_guard.reserve_and_start", reserve)
+    monkeypatch.setattr("src.telegram_delivery_guard.record_result", record)
+    monkeypatch.setattr("src.telegram_client.requests.post", lambda *_args, **_kwargs: calls.append(1) or Response())
+
+    def trigger(release_id):
+        return send_text_briefs_audited(
+            token="fake", chat_ids=("1", "2", "3", "4"), text="Market brief",
+            dashboard_url="https://example.test", alert_id="alert",
+            release_id=release_id, snapshot_id="snapshot", message_kind="scheduled_brief",
+            notification_key=scheduled_anchor_key("morning", "2026-11-29"),
+        )
+
+    first = trigger("original")
+    assert len(stored) == len(first) == len(calls) == 4
+    terminal = evaluate_scheduled_terminal(scheduled(
+        DELIVERED_COUNT="4", RECONCILED_DEPLOYMENT_VERIFIED="false", RECONCILED_GATE_ALLOWED="false",
+    ))
+    assert terminal["status"] == "delivered_reconciliation_incomplete" and terminal["no_resend"]
+    persisted = stored.copy()
+    calls.clear()
+    second = trigger("second")
+    assert not calls
+    assert stored == persisted
+    assert [receipt.message_id for receipt in second] == [receipt.message_id for receipt in first]
+
+
 
 
 def test_scheduled_local_snapshot_delivery_is_accepted_only_with_durable_receipts() -> None:

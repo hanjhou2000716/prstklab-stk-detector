@@ -1298,6 +1298,7 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
             from src.taifex_daily import fetch_latest_verified_txf, validated_txf_backup
 
             txf_attempts: list[dict[str, str]] = []
+            txf: dict[str, Any] | None
             watched_txf = verified_same_day_close(watch_closes.get("futures_quote"), "TXF", now=taipei_now)
             # Reuse the watcher's selection only when both official sources
             # agreed on this date. Otherwise run the normal cross-check.
