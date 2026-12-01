@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from src.alert_orchestrator import notification_key_for_event
+from src.alert_orchestrator import notification_key_and_origin
 from src.artifact_contract import validate_release, validate_source_health
 from src.atomic_file import replace_with_retry
 from src.bootstrap_release import BOOTSTRAP_MAX_BYTES, BOOTSTRAP_NAME, build_bootstrap_snapshot
@@ -224,18 +224,37 @@ def canonical_alert_content_hash(
     return hashlib.sha256(_canonical_json(payload)).hexdigest()
 
 
+def _projection_evidence(source: dict[str, Any], *, identity_origin: str) -> dict[str, Any]:
+    fields = (
+        "source", "source_key", "source_trace", "notification_key", "event_key",
+        "notification_id", "event_cluster_key", "observation_id", "briefing_id",
+    )
+    return {
+        "identity_origin": identity_origin,
+        "input_fingerprints": {
+            name: hashlib.sha256(_canonical_json(source[name])).hexdigest()
+            for name in fields if source.get(name) not in (None, "")
+        },
+    }
+
+
 def _alert_projection(
     event: dict[str, Any], *, release_id: str, market_snapshot_id: str, created_at: str,
     session_news_summary: dict[str, Any] | None = None,
+    identity_evidence: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Create the immutable public detail for one notification identity."""
     # Use the same identity as the delivery/event ledger. A cluster key groups
     # related stories and is not unique enough for immutable alert filenames.
     notification_id, public_identity_version, public_identity_fingerprint = _public_alert_identity(event)
+    identity_origin = "public_news"
     if not notification_id:
-        notification_id = notification_key_for_event(event)
+        notification_id, identity_origin = notification_key_and_origin(event)
     if not notification_id:
         notification_id = f"notification-{hashlib.sha256(_canonical_json(event)).hexdigest()[:24]}"
+        identity_origin = "payload_hash"
+    if identity_evidence is not None:
+        identity_evidence.update(_projection_evidence(event, identity_origin=identity_origin))
     evidence = event.get("market_evidence")
     if not isinstance(evidence, list):
         evidence = []
@@ -650,33 +669,35 @@ def _publish_alert_artifacts(
             }
     event_block = market.get("events") if isinstance(market, dict) else None
     events = event_block.get("items", []) if isinstance(event_block, dict) else []
-    proposals: dict[tuple[str, str], list[tuple[dict[str, Any], bool]]] = {}
+    proposals: dict[tuple[str, str], list[tuple[dict[str, Any], bool, dict[str, Any]]]] = {}
     duplicate_projection_count = 0
 
-    def add_projection(artifact: dict[str, Any], *, optional: bool) -> None:
+    def add_projection(artifact: dict[str, Any], *, optional: bool, evidence: dict[str, Any]) -> None:
         key = (str(artifact["notification_id"]), release_id)
         proposal_rows = proposals.setdefault(key, [])
         proposed_content = {name: value for name, value in artifact.items() if name != "created_at"}
         if any(
             {name: value for name, value in prior.items() if name != "created_at"} == proposed_content
-            for prior, _ in proposal_rows
+            for prior, _, _ in proposal_rows
         ):
             nonlocal duplicate_projection_count
             duplicate_projection_count += 1
             return
-        proposal_rows.append((artifact, optional))
+        proposal_rows.append((artifact, optional, evidence))
 
     for event in events:
         if not isinstance(event, dict):
             continue
+        evidence: dict[str, Any] = {}
         artifact = _alert_projection(
             copy.deepcopy(event), release_id=release_id,
             market_snapshot_id=str(market.get("snapshot_id") or ""),
             created_at=created_at,
             session_news_summary=copy.deepcopy(session_news_summary),
+            identity_evidence=evidence,
         )
         artifact["notification_view_context"] = copy.deepcopy(notification_view_context)
-        add_projection(artifact, optional=_optional_background_news(event, market))
+        add_projection(artifact, optional=_optional_background_news(event, market), evidence=evidence)
     session_briefing = market.get("briefing") if isinstance(market, dict) else None
     if isinstance(session_briefing, dict) and session_briefing.get("notification_eligible") is True:
         artifact = _briefing_projection(
@@ -686,36 +707,39 @@ def _publish_alert_artifacts(
             created_at=created_at,
         )
         artifact["notification_view_context"] = copy.deepcopy(notification_view_context)
-        add_projection(artifact, optional=False)
+        add_projection(artifact, optional=False, evidence=_projection_evidence(session_briefing, identity_origin="briefing_id"))
 
     quarantined_conflicts: list[dict[str, Any]] = []
     fatal_conflicts: list[dict[str, Any]] = []
     staged: list[tuple[tuple[str, str], Path, str, dict[str, Any]]] = []
     for identity, candidates in sorted(proposals.items()):
-        unique_candidates: list[tuple[dict[str, Any], bool]] = []
-        for candidate, optional in candidates:
+        unique_candidates: list[tuple[dict[str, Any], bool, dict[str, Any]]] = []
+        for candidate, optional, provenance in candidates:
             content = {name: value for name, value in candidate.items() if name != "created_at"}
             if not any(
                 {name: value for name, value in prior.items() if name != "created_at"} == content
-                for prior, _ in unique_candidates
+                for prior, _, _ in unique_candidates
             ):
-                unique_candidates.append((candidate, optional))
+                unique_candidates.append((candidate, optional, provenance))
         if len(unique_candidates) > 1:
-            left, _ = unique_candidates[0]
-            right, _ = unique_candidates[1]
+            left, _, left_provenance = unique_candidates[0]
+            right, _, right_provenance = unique_candidates[1]
             diagnostic = {
                 "notification_id": identity[0],
                 "release_id": identity[1],
+                "conflict_origin": "candidate_projections",
+                "left_projection": left_provenance,
+                "right_projection": right_provenance,
                 **_identity_conflict(left, right),
             }
-            if all(optional for _, optional in unique_candidates):
+            if all(optional for _, optional, _ in unique_candidates):
                 rows.pop(identity, None)
                 quarantined_conflicts.append({**diagnostic, "reason": "optional_background_identity_conflict"})
             else:
                 fatal_conflicts.append(diagnostic)
             continue
 
-        artifact, optional = unique_candidates[0]
+        artifact, optional, provenance = unique_candidates[0]
         filename = _alert_artifact_filename(identity[0], identity[1])
         path = alert_dir / filename
         if path.exists():
@@ -724,12 +748,14 @@ def _publish_alert_artifacts(
             except (OSError, UnicodeError, json.JSONDecodeError) as exc:
                 fatal_conflicts.append({
                     "notification_id": identity[0], "release_id": identity[1],
+                    "conflict_origin": "existing_artifact",
                     "reason": f"immutable_alert_artifact_unreadable_{type(exc).__name__}",
                 })
                 continue
             if not isinstance(existing, dict):
                 fatal_conflicts.append({
                     "notification_id": identity[0], "release_id": identity[1],
+                    "conflict_origin": "existing_artifact",
                     "reason": "immutable_alert_artifact_not_object",
                 })
                 continue
@@ -738,6 +764,8 @@ def _publish_alert_artifacts(
             if existing_content != proposed_content:
                 diagnostic = {
                     "notification_id": identity[0], "release_id": identity[1],
+                    "conflict_origin": "existing_artifact",
+                    "right_projection": provenance,
                     **_identity_conflict(existing, artifact),
                 }
                 if optional:

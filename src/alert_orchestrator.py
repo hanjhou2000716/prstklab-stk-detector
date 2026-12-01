@@ -21,24 +21,30 @@ from src.material_change import has_material_change
 
 def notification_key_for_event(event: dict[str, Any] | None, *, slot_key: str = "") -> str:
     """Return one stable delivery identity shared by every producer lane."""
+    return notification_key_and_origin(event, slot_key=slot_key)[0]
+
+
+def notification_key_and_origin(event: dict[str, Any] | None, *, slot_key: str = "") -> tuple[str, str]:
+    """Resolve the delivery key and identify the rule that provided it."""
     if not isinstance(event, dict):
-        return f"scheduled:{slot_key}" if slot_key else ""
+        return (f"scheduled:{slot_key}", "scheduled_slot") if slot_key else ("", "missing_event")
     source = str(event.get("source_key") or event.get("source") or "").strip().casefold()
     if source == "financialjuice":
         from src.financialjuice_notification import financialjuice_notification_key
 
         key = financialjuice_notification_key(event)
         if key:
-            return key
+            return key, "financialjuice"
     explicit = str(event.get("notification_key") or "").strip()
     if explicit:
-        return explicit
-    event_key = str(event.get("event_key") or event.get("notification_id") or "").strip()
-    if event_key:
-        return event_key
+        return explicit, "notification_key"
+    event_key = event.get("event_key")
+    inherited = str(event_key or event.get("notification_id") or "").strip()
+    if inherited:
+        return inherited, "event_key" if event_key else "notification_id"
     from src.event_ledger import canonical_event_key
 
-    return canonical_event_key(event)
+    return canonical_event_key(event), "canonical_event_key"
 
 
 def recipient_hash(chat_id: str) -> str:

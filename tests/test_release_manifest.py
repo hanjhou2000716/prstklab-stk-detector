@@ -446,6 +446,42 @@ def test_required_background_identity_conflict_fails_closed(tmp_path):
     assert any("alert_projection_identity_conflict" in error for error in manifest["validation_errors"])
 
 
+def test_two_required_projections_record_identity_routes_without_exposing_source_inputs(tmp_path):
+    _artifacts(tmp_path)
+    market_path = tmp_path / "site" / "data" / "market.json"
+    market = json.loads(market_path.read_text(encoding="utf-8"))
+    shared_key = "a" * 32
+    shared = {"kind": "official_event", "source_key": "official-fixture", "required_for_release": True}
+    market["events"] = {"items": [
+        {**shared, "notification_key": shared_key, "event_key": "first-upstream-key",
+         "title": "First fixture title", "event": "First official statement",
+         "source_trace": "private-trace-one", "observation_id": "observation-one"},
+        {**shared, "notification_id": shared_key,
+         "title": "Second fixture title", "event": "Second official statement",
+         "source_trace": "private-trace-two", "observation_id": "observation-two"},
+    ]}
+    market_path.write_text(json.dumps(market), encoding="utf-8")
+
+    manifest = build_release_manifest(root=tmp_path)
+    result = release_build_result(manifest, started_at="2026-12-01T06:42:00Z")
+
+    assert manifest["status"] == "invalid"
+    conflict, = result["fatal_alert_conflicts"]
+    assert conflict["notification_id"] == shared_key
+    assert conflict["conflict_origin"] == "candidate_projections"
+    assert conflict["left_projection"]["identity_origin"] == "notification_key"
+    assert conflict["right_projection"]["identity_origin"] == "notification_id"
+    assert {"title", "event", "observation_id"} <= set(conflict["differing_fields"])
+    left_trace = conflict["left_projection"]["input_fingerprints"]["source_trace"]
+    right_trace = conflict["right_projection"]["input_fingerprints"]["source_trace"]
+    assert left_trace != right_trace
+    evidence = json.dumps(result)
+    assert "private-trace-" not in evidence
+    assert "First official statement" not in evidence
+    alert_dir = tmp_path / "site" / "data" / "alerts"
+    assert not list(alert_dir.glob("*.json"))
+
+
 def test_manifest_publishes_release_specific_immutable_alert_details(tmp_path):
     _artifacts(tmp_path)
     market_path = tmp_path / "site" / "data" / "market.json"
