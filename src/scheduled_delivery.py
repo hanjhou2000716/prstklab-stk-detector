@@ -40,6 +40,7 @@ from src.financialjuice_release_contract import (
 from src.market_data import build_market_snapshot
 from src.market_digest import build_taiwan_holiday_notice_digest
 from src.notification_observability import decision_summary, merge_decision_health, write_summary
+from src.prepare_timing import mark_prepare_phase
 from src.railway_observation_client import load_railway_observations
 from src.railway_secret import delivery_shared_secret
 from src.refresh_market_data import merge_published_metadata, write_snapshot
@@ -1056,6 +1057,7 @@ def prepare(
 ) -> dict:
     """Create the exact snapshot that will later be deployed and delivered."""
     production_started_at = datetime.now(UTC).isoformat()
+    mark_prepare_phase("snapshot_start")
     try:
         snapshot = (
             build_market_snapshot(official_close_overrides=official_close_overrides)
@@ -1078,6 +1080,7 @@ def prepare(
             notification_expected=False,
         )
         raise RuntimeError(f"market_snapshot_unavailable:{error_type}") from exc
+    mark_prepare_phase("external_observations")
     external_path = external_observations_path()
     local_observations, local_rejected = load_external_observations(external_path)
     remote_observations: list[dict] = []
@@ -1085,6 +1088,7 @@ def prepare(
     if _railway_observations_configured():
         remote_observations, remote_health = load_railway_observations()
     all_external_observations = _merge_external_observations(local_observations, remote_observations)
+    mark_prepare_phase("external_projection_validation")
     # All sanitized external rows belong to the release-bound observation
     # lineage.  FinancialJuice rows feed the market-event lane; Creator rows
     # remain in the attributed-content lane and must not be counted as FJ
@@ -1190,7 +1194,9 @@ def prepare(
         snapshot["creator_source_health"] = creator_rows
     if creator_records:
         snapshot["creator_insights"] = creator_records
+    mark_prepare_phase("briefing_generation")
     snapshot["briefing"] = build_briefing_snapshot(snapshot, slot)
+    mark_prepare_phase("delivery_decision")
     attach_financialjuice_release_diagnostic(snapshot, fj_boundary)
     snapshot["briefing"]["delivery_policy"] = "scheduled_anchor"
     effective_context = _closed_market_slot_context(snapshot, slot, slot_context)
@@ -1413,6 +1419,7 @@ def prepare(
     snapshot["source_health"] = merge_decision_health(
         snapshot.get("source_health"), "scheduled_brief", prepared_decision,
     )
+    mark_prepare_phase("snapshot_write")
     if not write_snapshot(snapshot, snapshot_path):
         _write_decision_output(
             {"prepared": "false", "sent": "false", "reason": "snapshot_publish_skipped"},
@@ -1433,6 +1440,7 @@ def prepare(
             event=event, notification_status="blocked", notification_reason="snapshot_metadata_merge_skipped",
         )
         return snapshot
+    mark_prepare_phase("snapshot_written")
     _write_decision_output(
         {
             "prepared": "true",

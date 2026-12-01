@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from src.market_source_watch import TAIPEI, prepared_close_dates, read_prepared_close_rows, watch_quote_updates
+from src.prepare_timing import TIMING_ENV, read_prepare_phases
 
 SCHEMA_VERSION = "scheduled-preparation-v1"
 
@@ -144,6 +145,7 @@ def coordinate_preparation(
     stage_deadline = window.first_attempt_deadline
     stage_attempt = 0
     stage_history: list[dict[str, Any]] = []
+    prepare_timings: dict[str, list[dict[str, str | int]]] = {}
     attempt = 0
     rebuild_reason = "none"
     source_status = "not_required"
@@ -223,6 +225,8 @@ def coordinate_preparation(
             },
             "stage_history": list(stage_history),
         }
+        if prepare_timings:
+            context["prepare_phase_timings"] = prepare_timings
         if ready or slot == "post_close":
             context.update(source_check_context())
         if slot == "post_close":
@@ -315,6 +319,8 @@ def coordinate_preparation(
             temp_paths.append(output_path)
             child_env = dict(env)
             child_env["GITHUB_OUTPUT"] = str(output_path)
+            if slot == "pre_open":
+                child_env[TIMING_ENV] = "1"
             command = [
                 sys.executable, "-m", "src.scheduled_delivery", "--slot", slot, "--prepare-only",
                 "--slot-context", slot_context, "--notification-requested", notification_requested,
@@ -330,6 +336,8 @@ def coordinate_preparation(
                 override_path.write_text(json.dumps(overrides, ensure_ascii=False), encoding="utf-8")
                 command.extend(["--official-close-overrides", str(override_path)])
             prepared = run_before_deadline(command, deadline, command_env=child_env)
+            if slot == "pre_open" and (phases := read_prepare_phases(prepared.stdout)):
+                prepare_timings[str(attempt)] = phases
             latest_values = _read_key_values(output_path)
             if prepared.returncode != 0 or latest_values.get("prepared") != "true":
                 failure_reason = latest_values.get("reason") or "scheduled_delivery_prepare_contract_failed"
@@ -470,6 +478,8 @@ def coordinate_preparation(
         if not failure_reason:
             failure_reason = "scheduled_prepare_state_machine_exhausted"
     except subprocess.TimeoutExpired as exc:
+        if slot == "pre_open" and stage == "prepare" and (phases := read_prepare_phases(exc.stdout)):
+            prepare_timings[str(attempt)] = phases
         if slot != "post_close" and stage != "prepare":
             legacy_outer_annotation = f" ({type(exc).__name__})"
         failure_reason = "prepare_timeout_budget_exhausted" if stage == "prepare" else f"{stage}_timeout"

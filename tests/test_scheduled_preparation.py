@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from src.market_source_watch import TAIPEI
+from src.prepare_timing import TIMING_ENV
 from src.scheduled_preparation import _resolved_commit, _run_command, coordinate_preparation, preparation_window
 
 
@@ -414,3 +415,65 @@ def test_non_post_close_preserves_previous_timeout_output(tmp_path, capsys, slot
         expected_fields |= {"attempts", "base_sha", "current_sha", "source_check_status", "remaining_seconds"}
     assert set(result) == expected_fields
     assert all(set(row) == {"stage", "started_at", "finished_at", "duration_seconds"} for row in result["stage_history"])
+
+
+@pytest.mark.parametrize("timed_out", [False, True])
+def test_preopen_records_which_prepare_phase_used_the_budget(tmp_path, timed_out):
+    anchor = "2026-12-01T08:45:00+08:00"
+    now = datetime.fromisoformat("2026-12-01T08:47:25.581+08:00").timestamp()
+    base = "a" * 40
+    output = tmp_path / "outputs"
+    artifact = tmp_path / "evidence.json"
+    prepare_budgets = []
+
+    def run(command, *, timeout, env, **_kwargs):
+        nonlocal now
+        if "src.data_release" in command:
+            now += 19.413
+        elif command[:2] == ["git", "rev-parse"]:
+            now += 0.235
+            return subprocess.CompletedProcess(command, 0, stdout=base)
+        elif "src.scheduled_delivery" in command:
+            assert env[TIMING_ENV] == "1"
+            prepare_budgets.append(timeout)
+            checkpoints = (
+                "prstk-prepare-phase snapshot_start 80000\n"
+                "prstk-prepare-phase market_quotes 80500\n"
+                "prstk-prepare-phase official_market_feeds 92000\n"
+                "prstk-prepare-phase external_observations 99500\n"
+                "unstructured provider output fixture-private-field\n"
+                "prstk-prepare-phase unapproved_name 99501\n"
+                "prstk-prepare-phase briefing_generation 70000\n"
+            )
+            if timed_out:
+                now += 460.116
+                raise subprocess.TimeoutExpired(command, timeout, output=checkpoints.encode())
+            now += 129.889
+            Path(env["GITHUB_OUTPUT"]).write_text("prepared=true\nsnapshot_id=snapshot-1\n", encoding="utf-8")
+            return subprocess.CompletedProcess(
+                command, 0, stdout=checkpoints + "prstk-prepare-phase snapshot_written 209889\n",
+            )
+        return subprocess.CompletedProcess(command, 0, stdout="")
+
+    result, status = coordinate_preparation(
+        slot="pre_open", scheduled_for=anchor, slot_context="{}", notification_requested="true",
+        snapshot_path=str(tmp_path / "market.json"), data_release_branch="data-release",
+        initial_source_status="unknown",
+        environ={"GITHUB_OUTPUT": str(output), "PREPARATION_RESULT_PATH": str(artifact)},
+        clock=lambda: now, run=run,
+    )
+
+    assert prepare_budgets == [460]
+    expected = [
+        {"phase": "snapshot_start", "elapsed_ms": 0},
+        {"phase": "market_quotes", "elapsed_ms": 500},
+        {"phase": "official_market_feeds", "elapsed_ms": 12000},
+        {"phase": "external_observations", "elapsed_ms": 19500},
+    ]
+    if not timed_out:
+        expected.append({"phase": "snapshot_written", "elapsed_ms": 129889})
+    assert result["prepare_phase_timings"] == {"1": expected}
+    assert status == int(timed_out)
+    assert result["reason"] == ("prepare_timeout_budget_exhausted" if timed_out else "prepared_release_current")
+    assert "fixture-private-field" not in artifact.read_text(encoding="utf-8")
+    assert f"prepared={str(not timed_out).lower()}" in output.read_text(encoding="utf-8")
