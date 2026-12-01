@@ -318,6 +318,63 @@ def test_local_release_bundle_fails_closed_on_snapshot_identity_mismatch(tmp_pat
     assert "market snapshot identity does not match the manifest" in errors
 
 
+@pytest.mark.parametrize(("case", "error"), [
+    ("verified", None),
+    ("missing", "release manifest unavailable: FileNotFoundError"),
+    ("array", "release manifest is not an object"),
+    ("summary", "scheduled public summary violates the message contract"),
+    ("invalid", "release manifest contains validation errors"),
+    ("renamed", "release identity is missing"),
+    ("market_removed", "market snapshot unavailable: FileNotFoundError"),
+    ("market_array", "market snapshot is not an object"),
+    ("hash_shape", "manifest hash invalid: market.json"),
+    ("blank_path", "manifest path empty: market.json"),
+])
+def test_preupload_cli_checks_current_snapshot_content_and_never_rewrites_it(tmp_path, monkeypatch, capsys, case, error):
+    from src import release_manifest
+
+    _artifacts(tmp_path)
+    manifest = build_release_manifest(root=tmp_path)
+    manifest_path = tmp_path / "site" / "data" / "release-manifest.json"
+    market_path = tmp_path / "site" / manifest["artifact_paths"]["market.json"]
+    if case == "summary":
+        market = json.loads(market_path.read_bytes())
+        market["briefing"] = {"notification_eligible": True, "public_short_message": "會被截斷…"}
+        market_path.write_text(json.dumps(market), encoding="utf-8")
+        manifest["artifact_hashes"]["market.json"] = sha256_file(market_path)
+        manifest["market_snapshot_id"] = content_snapshot_id(market, "market")
+    elif case == "invalid":
+        manifest.update(status="invalid", validation_errors=["fixture failure"])
+    elif case == "renamed":
+        manifest.pop("release_id")
+    elif case == "market_removed":
+        market_path.unlink()
+    elif case == "market_array":
+        market_path.write_text("[]", encoding="utf-8")
+        manifest["artifact_hashes"]["market.json"] = sha256_file(market_path)
+    elif case == "hash_shape":
+        manifest["artifact_hashes"]["market.json"] = "malformed"
+    elif case == "blank_path":
+        manifest["artifact_paths"]["market.json"] = ""
+    if case == "array":
+        manifest_path.write_text("[]", encoding="utf-8")
+    elif case != "missing":
+        write_release_manifest(manifest, manifest_path)
+    else:
+        manifest_path.unlink(missing_ok=True)
+    before = manifest_path.read_bytes() if manifest_path.exists() else None
+    monkeypatch.setattr("sys.argv", ["release_manifest", "--verify-only", "--root", str(tmp_path)])
+    assert release_manifest.main() == (1 if error else 0)
+    stdout = capsys.readouterr().out
+    if error is None:
+        assert f"release_id={manifest['release_id']}" in stdout
+        assert f"market_snapshot_id={manifest['market_snapshot_id']}" in stdout
+    else:
+        assert f"release_bundle_error={error}" in stdout
+        assert "release_bundle_status=ready" not in stdout
+    assert (manifest_path.read_bytes() if manifest_path.exists() else None) == before
+
+
 
 
 def test_release_bound_alert_artifact_rebuild_preserves_exact_existing_bytes(tmp_path):

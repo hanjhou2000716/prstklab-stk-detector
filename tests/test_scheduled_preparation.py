@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from src import scheduled_preparation
 from src.market_source_watch import TAIPEI
 from src.prepare_timing import TIMING_ENV
 from src.scheduled_preparation import _resolved_commit, _run_command, coordinate_preparation, preparation_window
@@ -477,3 +478,130 @@ def test_preopen_records_which_prepare_phase_used_the_budget(tmp_path, timed_out
     assert result["reason"] == ("prepare_timeout_budget_exhausted" if timed_out else "prepared_release_current")
     assert "fixture-private-field" not in artifact.read_text(encoding="utf-8")
     assert f"prepared={str(not timed_out).lower()}" in output.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("restore_stdout", "base_stdout", "prepare_stdout", "reason", "expected_commands"), [
+    ("{invalid", "", "", "data_release_restore_failed", 1),
+    ('{"restored":false}', "", "", "data_release_restore_failed", 1),
+    ('{"restored":true}', "ref not a commit", "", "data_release_base_lookup_output_invalid", 2),
+    ('{"restored":true}', "a" * 40, "prepared=false\nreason=fixture_missing\n", "fixture_missing", 3),
+    ('{"restored":true}', "a" * 40, "prepared=true\n", "prepared_snapshot_identity_missing", 3),
+    ('{"restored":true}', "a" * 40, "prepared=true\nsnapshot_id=snapshot-1\n",
+     "prepared_snapshot_unreadable", 3),
+])
+def test_post_close_never_exports_ready_snapshot_when_preparation_evidence_is_invalid(
+    tmp_path, restore_stdout, base_stdout, prepare_stdout, reason, expected_commands,
+):
+    anchor = "2026-11-26T14:20:00+08:00"
+    now = datetime.fromisoformat("2026-11-26T14:32:00+08:00").timestamp()
+    commands = []
+    outputs = tmp_path / "outputs.txt"
+
+    def run(command, *, env, **_kwargs):
+        commands.append(command)
+        if "src.data_release" in command:
+            return subprocess.CompletedProcess(command, 0, stdout=restore_stdout)
+        if command[:2] == ["git", "rev-parse"]:
+            return subprocess.CompletedProcess(command, 0, stdout=base_stdout)
+        assert "src.scheduled_delivery" in command and "--prepare-only" in command
+        Path(env["GITHUB_OUTPUT"]).write_text(prepare_stdout, encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0)
+
+    result, status = coordinate_preparation(
+        slot="post_close", scheduled_for=anchor, slot_context="{}", notification_requested="true",
+        snapshot_path=str(tmp_path / "missing-market.json"), data_release_branch="data-release",
+        initial_source_status="both_official_closes_available", environ={"GITHUB_OUTPUT": str(outputs)},
+        clock=lambda: now, run=run,
+    )
+
+    assert status == 1
+    assert result["reason"] == reason
+    assert len(commands) == expected_commands
+    values = dict(line.split("=", 1) for line in outputs.read_text(encoding="utf-8").splitlines())
+    assert values["prepared"] == values["base_current"] == "false"
+    assert "data_release_sha" not in values
+
+
+def test_preparation_cli_requires_complete_workflow_context(monkeypatch, tmp_path, capsys):
+    artifact = tmp_path / "evidence" / "preparation.json"
+    for name in ("SLOT", "SCHEDULED_FOR_AT", "SLOT_CONTEXT", "SNAPSHOT_PATH", "DATA_RELEASE_BRANCH"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("SLOT", "post_close")
+    monkeypatch.setenv("PREPARATION_RESULT_PATH", str(artifact))
+    monkeypatch.setattr(scheduled_preparation, "coordinate_preparation",
+                        lambda **_kwargs: pytest.fail("incomplete workflow context reached coordinator"))
+
+    assert scheduled_preparation.main() == 1
+    result = json.loads(artifact.read_text(encoding="utf-8"))
+    assert result["status"] == "failed"
+    assert result["stage"] == "context"
+    assert result["reason"] == (
+        "scheduled_prepare_invalid_context_SCHEDULED_FOR_AT_SLOT_CONTEXT_SNAPSHOT_PATH_DATA_RELEASE_BRANCH"
+    )
+    assert capsys.readouterr().out == f"::error::{result['reason']}\n"
+
+
+def test_preparation_cli_passes_original_slot_and_child_result_to_workflow(monkeypatch):
+    context = '{"execution_mode":"scheduled"}'
+    for key, value in {
+        "SLOT": "post_close", "SCHEDULED_FOR_AT": "2026-11-26T14:20:00+08:00",
+        "SLOT_CONTEXT": context, "SNAPSHOT_PATH": "market.json", "DATA_RELEASE_BRANCH": "data-release",
+        "OFFICIAL_CLOSE_WATCH_STATUS": "both_official_closes_available", "NOTIFY": "true",
+    }.items():
+        monkeypatch.setenv(key, value)
+
+    def coordinate(**kwargs):
+        assert kwargs == {
+            "slot": "post_close", "scheduled_for": "2026-11-26T14:20:00+08:00",
+            "slot_context": context, "notification_requested": "true", "snapshot_path": "market.json",
+            "data_release_branch": "data-release", "initial_source_status": "both_official_closes_available",
+        }
+        return {"status": "failed"}, 1
+
+    monkeypatch.setattr(scheduled_preparation, "coordinate_preparation", coordinate)
+    assert scheduled_preparation.main() == 1
+
+
+def test_restore_io_error_cleans_up_watcher_and_never_starts_prepare(tmp_path):
+    anchor = "2026-11-26T14:20:00+08:00"
+    now = datetime.fromisoformat("2026-11-26T14:32:00+08:00").timestamp()
+    watcher_events = []
+    watcher_paths = []
+
+    class Watcher:
+        def poll(self):
+            return None
+
+        def terminate(self):
+            watcher_events.append("terminate")
+
+        def kill(self):
+            watcher_events.append("kill")
+
+        def wait(self, timeout):
+            assert timeout == 2
+            if watcher_events[-1] == "terminate":
+                raise subprocess.TimeoutExpired("watcher", timeout)
+            return 0
+
+    def popen(command, *, env, **_kwargs):
+        watcher_paths.append(Path(command[command.index("--result-file") + 1]))
+        assert env["TELEGRAM_BOT_TOKEN"] == env["GITHUB_TOKEN"] == env["SUPABASE_SERVICE_ROLE_KEY"] == ""
+        return Watcher()
+
+    def restore(command, **_kwargs):
+        assert "src.data_release" in command
+        raise OSError("simulated restore process startup failure")
+
+    result, status = coordinate_preparation(
+        slot="post_close", scheduled_for=anchor, slot_context="{}", notification_requested="true",
+        snapshot_path=str(tmp_path / "market.json"), data_release_branch="data-release",
+        initial_source_status="unknown", clock=lambda: now, run=restore, popen=popen,
+        environ={"TELEGRAM_BOT_TOKEN": "telegram-fixture", "GITHUB_TOKEN": "github-fixture",
+                 "SUPABASE_SERVICE_ROLE_KEY": "receipt-fixture"},
+    )
+
+    assert status == 1
+    assert result["reason"] == "restore_io_error"
+    assert watcher_events == ["terminate", "kill"]
+    assert len(watcher_paths) == 1 and not watcher_paths[0].exists()

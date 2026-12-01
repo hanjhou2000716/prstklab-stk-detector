@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -1526,6 +1527,101 @@ def test_release_gate_defensive_artifact_loaders_fail_closed(tmp_path):
         timeout=1,
     )
     assert errors == ["public release URL must use HTTPS"]
+
+
+@pytest.mark.parametrize(("case", "error"), [
+    ("unsafe_path", "public manifest path is unsafe: market.json"),
+    ("wrong_host", "public artifact URL leaves release host: market.json"),
+    ("missing_hash", "public manifest hash missing: market.json"),
+    ("403", "public artifact request rejected market.json: HTTPError HTTP 403"),
+    ("404", "transient public artifact unavailable market.json: HTTPError HTTP 404"),
+    ("json", "public artifact invalid JSON: market.json"),
+    ("array", "public artifact must be an object: market.json"),
+    ("health", "public source-health artifact envelope is invalid"),
+])
+def test_public_bundle_rejects_invalid_bytes_transport_and_manifest_references(case, error, monkeypatch):
+    from urllib.parse import urlsplit
+
+    bodies = {name: b"{}" for name in ("market.json", "research-report.json", "event-ledger.json")}
+    if case == "json":
+        bodies["market.json"] = b"{"
+    if case == "array":
+        bodies["market.json"] = b"[]"
+    if case == "health":
+        bodies["source-health.json"] = b'{"source_health": []}'
+    paths = {name: f"data/{name}" for name in bodies}
+    hashes = {name: hashlib.sha256(body).hexdigest() for name, body in bodies.items()}
+    if case == "unsafe_path":
+        paths["market.json"] = "../market.json"
+    if case == "wrong_host":
+        paths["market.json"] = "https://other.test/market.json"
+    if case == "missing_hash":
+        hashes.pop("market.json")
+    requested = []
+
+    def fetch(url, **kwargs):
+        parsed = urlsplit(url)
+        assert parsed.hostname == "example.test"
+        assert kwargs["stream"] is True
+        assert kwargs["headers"]["Cache-Control"] == "no-cache, no-store"
+        name = Path(parsed.path).name
+        requested.append(name)
+        if case in {"403", "404"} and name == "market.json":
+            response = requests.Response()
+            response.status_code = int(case)
+            response.raise_for_status()
+        return _public_response(bodies[name])
+
+    monkeypatch.setattr("src.release_gate.requests.get", fetch)
+    loaded, errors = _fetch_public_release_artifacts(
+        {"artifact_paths": paths, "artifact_hashes": hashes, "release_id": "release-fixture"},
+        public_url="https://example.test/", timeout=2,
+    )
+    assert errors == [error]
+    if case != "health":
+        assert "market.json" not in loaded
+    if case in {"unsafe_path", "wrong_host", "missing_hash"}:
+        assert "market.json" not in requested
+
+
+@pytest.mark.parametrize(("problem", "category"), [
+    ("transient public artifact unavailable market.json", "pages_unavailable"),
+    ("public artifact hash mismatch: market.json", "public_content_mismatch"),
+    ("immutable alert target snapshot mismatch", "public_content_mismatch"),
+])
+def test_post_delivery_refuses_original_release_without_intact_bundle_and_alert(tmp_path, monkeypatch, problem, category):
+    path, current = _ready_release(tmp_path)
+    previous = {**current, "release_id": "original", "created_at": "2020-01-01T00:00:00Z"}
+    monkeypatch.setattr("src.release_gate.requests.get", lambda *_a, **_kw: _public_response(json.dumps(previous).encode()))
+    target = {"notification_id": "real-notice", "release_id": "original",
+              "snapshot_id": current["market_snapshot_id"], "sha256": "a" * 64}
+    fetches = []
+    checks = []
+    is_bundle_error = problem.startswith(("transient", "public artifact"))
+
+    def fetch(manifest, **kwargs):
+        fetches.append(manifest["release_id"])
+        return {}, [problem] if is_bundle_error else []
+
+    def check(_loaded, _manifest, **kwargs):
+        checks.extend(kwargs["targets"])
+        return [problem]
+
+    monkeypatch.setattr("src.release_gate._fetch_public_release_artifacts", fetch)
+    monkeypatch.setattr("src.release_gate._public_target_errors", check)
+    result = verify_release_for_delivery(
+        manifest_path=path, expected_release_id=current["release_id"],
+        expected_snapshot_id=current["market_snapshot_id"], public_url="https://example.test/",
+        public_attempts=1, expected_alert_targets=[target], previous_manifest=previous, post_delivery=True,
+    )
+    assert not result.allowed and not result.public_sync_pending
+    assert result.verified_original_release_id == ""
+    assert result.error_category == category
+    assert fetches == ["original"]
+    assert len(checks) == (0 if is_bundle_error else 1)
+    if checks:
+        assert checks[0]["notification_id"] == target["notification_id"]
+        assert checks[0]["release_id"] == target["release_id"]
 
 
 def test_bootstrap_release_gate_rejects_invalid_contract_and_identity():
