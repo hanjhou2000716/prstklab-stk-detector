@@ -263,7 +263,13 @@ def validate_scheduled_context(
         if not str(dispatch_trace_id or "").strip():
             result["reason"] = "invalid_schedule_context:missing_trace_id"
             return result
-        scheduled = fixed_scheduled_for(name, slot_date_for(name, dispatch_at))
+        try:
+            scheduled = fixed_scheduled_for(name, slot_date_for(name, dispatch_at))
+        except ValueError as exc:
+            if name != "us_premarket" or str(exc) != "market_closed":
+                raise
+            result["reason"] = "invalid_schedule_context:market_closed"
+            return result
     elif version == EXPLICIT_TIMESTAMP_SCHEDULE_CONTRACT_VERSION:
         parsed_scheduled = parse_scheduled_for(scheduled_for_at)
         if parsed_scheduled is None:
