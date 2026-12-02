@@ -1,9 +1,11 @@
+import json
 from datetime import datetime
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from src import market_data, taifex_daily, taiwan_market_statistics
+from src import market_data, prepare_timing, scheduled_delivery, taifex_daily, taiwan_market_statistics
 from src.market_data import build_market_snapshot
 from src.market_source_watch import TAIPEI, watch_quote_updates
 
@@ -78,6 +80,51 @@ def offline_market_snapshot(monkeypatch):
     })
 
     return captured_news
+
+
+def test_preopen_preparation_separates_provider_projection_briefing_and_write(
+    offline_market_snapshot, monkeypatch, tmp_path, capsys,
+):
+    elapsed_ms = 0
+
+    def spend(ms, value):
+        nonlocal elapsed_ms
+        elapsed_ms += ms
+        return value
+
+    def write(snapshot, path):
+        path.write_text(json.dumps(snapshot), encoding="utf-8")
+        return spend(11, True)
+
+    monkeypatch.setenv(prepare_timing.TIMING_ENV, "1")
+    monkeypatch.setenv("RAW_OBSERVATION_ROOT", "")
+    monkeypatch.setattr(prepare_timing, "time", SimpleNamespace(monotonic_ns=lambda: elapsed_ms * 1_000_000))
+    monkeypatch.setattr("src.twse_quotes.fetch_twse_stock_day_all", lambda **_kwargs: {})
+    monkeypatch.setattr("src.tpex_index.fetch_tpex_recent_close_fallback", lambda: None)
+    monkeypatch.setattr("src.official_events.fetch_official_events", lambda: spend(42, {"items": [], "errors": []}))
+    monkeypatch.setattr(scheduled_delivery, "_railway_observations_configured", lambda: False)
+    monkeypatch.setattr(scheduled_delivery, "load_external_observations", lambda _path: spend(108, ([], 0)))
+    monkeypatch.setattr(scheduled_delivery, "validate_financialjuice_release", lambda _snapshot: spend(7, {"ok": True}))
+    monkeypatch.setattr(scheduled_delivery, "build_briefing_snapshot", lambda *_args: spend(19, {}))
+    monkeypatch.setattr(scheduled_delivery, "write_snapshot", write)
+    monkeypatch.setattr(scheduled_delivery, "_pick_event", lambda *_args: None)
+    monkeypatch.setattr(scheduled_delivery, "merge_published_metadata", lambda *_args, **_kwargs: True)
+    snapshot_path = tmp_path / "market.json"
+
+    scheduled_delivery.prepare("pre_open", snapshot_path, notification_requested=False)
+
+    phases = {
+        row["phase"]: row["elapsed_ms"]
+        for row in prepare_timing.read_prepare_phases(capsys.readouterr().out)
+    }
+    assert phases["snapshot_start"] == 0
+    assert phases["risk_feeds"] == 42
+    assert phases["snapshot_observation"] == phases["external_observations"] == 42
+    assert phases["external_projection_validation"] == 150
+    assert phases["briefing_generation"] == 157
+    assert phases["delivery_decision"] == phases["snapshot_write"] == 176
+    assert phases["snapshot_written"] == 187
+    assert json.loads(snapshot_path.read_text(encoding="utf-8"))["briefing"]["delivery_policy"] == "scheduled_anchor"
 
 
 def test_risk_source_failure_is_not_labeled_as_a_market_quote_failure(offline_market_snapshot):

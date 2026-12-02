@@ -1502,3 +1502,40 @@ def test_definitive_http_400_create_is_classified_as_rejected_without_retry():
         captured.value.manifest_sha256, captured.value.artifact_manifest_sha256,
     ) == "verified_match"
     assert len(creates) == 1
+
+
+@pytest.mark.parametrize(("case", "message"), [
+    ("member_count", "too many entries"),
+    ("expanded_size", "contents exceed the verification size budget"),
+    ("member_size", "tar member exceeds the verification size limit"),
+    ("zip_size", "archive exceeds the verification size limit"),
+    ("truncated_tar", "Pages artifact tar is invalid"),
+])
+def test_uploaded_pages_archive_enforces_each_independent_size_boundary(monkeypatch, tmp_path, case, message):
+    archive = _pages_artifact_archive(MANIFEST_PATH.read_bytes())
+    if case == "member_count":
+        monkeypatch.setattr(pages_deployment, "MAX_PAGES_ARTIFACT_TAR_MEMBERS", 1)
+    elif case == "expanded_size":
+        monkeypatch.setattr(pages_deployment, "DEFAULT_MAX_BYTES", 1)
+    elif case == "member_size":
+        # Leave the ZIP wrapper within its limit, but give the tar a member
+        # with a header too large to be accepted under the same bound.
+        with zipfile.ZipFile(BytesIO(archive)) as loaded:
+            raw = loaded.read("artifact.tar")
+        monkeypatch.setattr(pages_deployment, "MAX_PAGES_ARTIFACT_TAR_BYTES", 1)
+        tar_path = tmp_path / "artifact.tar"
+        tar_path.write_bytes(raw)
+        with pytest.raises(PagesDeploymentError, match=message):
+            pages_deployment._extract_manifest_from_pages_tar(tar_path)
+        return
+    elif case == "zip_size":
+        monkeypatch.setattr(pages_deployment, "MAX_PAGES_ARTIFACT_ARCHIVE_BYTES", len(archive) - 1)
+    else:
+        output = BytesIO()
+        with zipfile.ZipFile(output, "w") as packed:
+            packed.writestr("artifact.tar", b"truncated tar archive")
+        archive = output.getvalue()
+    with pytest.raises(PagesDeploymentError, match=message):
+        pages_deployment._manifest_from_pages_artifact_archive(
+            archive, expected_digest="sha256:" + hashlib.sha256(archive).hexdigest(),
+        )

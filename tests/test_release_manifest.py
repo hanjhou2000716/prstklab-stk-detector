@@ -318,6 +318,63 @@ def test_local_release_bundle_fails_closed_on_snapshot_identity_mismatch(tmp_pat
     assert "market snapshot identity does not match the manifest" in errors
 
 
+@pytest.mark.parametrize(("case", "error"), [
+    ("verified", None),
+    ("missing", "release manifest unavailable: FileNotFoundError"),
+    ("array", "release manifest is not an object"),
+    ("summary", "scheduled public summary violates the message contract"),
+    ("invalid", "release manifest contains validation errors"),
+    ("renamed", "release identity is missing"),
+    ("market_removed", "market snapshot unavailable: FileNotFoundError"),
+    ("market_array", "market snapshot is not an object"),
+    ("hash_shape", "manifest hash invalid: market.json"),
+    ("blank_path", "manifest path empty: market.json"),
+])
+def test_preupload_cli_checks_current_snapshot_content_and_never_rewrites_it(tmp_path, monkeypatch, capsys, case, error):
+    from src import release_manifest
+
+    _artifacts(tmp_path)
+    manifest = build_release_manifest(root=tmp_path)
+    manifest_path = tmp_path / "site" / "data" / "release-manifest.json"
+    market_path = tmp_path / "site" / manifest["artifact_paths"]["market.json"]
+    if case == "summary":
+        market = json.loads(market_path.read_bytes())
+        market["briefing"] = {"notification_eligible": True, "public_short_message": "會被截斷…"}
+        market_path.write_text(json.dumps(market), encoding="utf-8")
+        manifest["artifact_hashes"]["market.json"] = sha256_file(market_path)
+        manifest["market_snapshot_id"] = content_snapshot_id(market, "market")
+    elif case == "invalid":
+        manifest.update(status="invalid", validation_errors=["fixture failure"])
+    elif case == "renamed":
+        manifest.pop("release_id")
+    elif case == "market_removed":
+        market_path.unlink()
+    elif case == "market_array":
+        market_path.write_text("[]", encoding="utf-8")
+        manifest["artifact_hashes"]["market.json"] = sha256_file(market_path)
+    elif case == "hash_shape":
+        manifest["artifact_hashes"]["market.json"] = "malformed"
+    elif case == "blank_path":
+        manifest["artifact_paths"]["market.json"] = ""
+    if case == "array":
+        manifest_path.write_text("[]", encoding="utf-8")
+    elif case != "missing":
+        write_release_manifest(manifest, manifest_path)
+    else:
+        manifest_path.unlink(missing_ok=True)
+    before = manifest_path.read_bytes() if manifest_path.exists() else None
+    monkeypatch.setattr("sys.argv", ["release_manifest", "--verify-only", "--root", str(tmp_path)])
+    assert release_manifest.main() == (1 if error else 0)
+    stdout = capsys.readouterr().out
+    if error is None:
+        assert f"release_id={manifest['release_id']}" in stdout
+        assert f"market_snapshot_id={manifest['market_snapshot_id']}" in stdout
+    else:
+        assert f"release_bundle_error={error}" in stdout
+        assert "release_bundle_status=ready" not in stdout
+    assert (manifest_path.read_bytes() if manifest_path.exists() else None) == before
+
+
 
 
 def test_release_bound_alert_artifact_rebuild_preserves_exact_existing_bytes(tmp_path):
@@ -444,6 +501,42 @@ def test_required_background_identity_conflict_fails_closed(tmp_path):
     assert manifest["status"] == "invalid"
     assert manifest["alert_projection_status"] == "blocked"
     assert any("alert_projection_identity_conflict" in error for error in manifest["validation_errors"])
+
+
+def test_two_required_projections_record_identity_routes_without_exposing_source_inputs(tmp_path):
+    _artifacts(tmp_path)
+    market_path = tmp_path / "site" / "data" / "market.json"
+    market = json.loads(market_path.read_text(encoding="utf-8"))
+    shared_key = "a" * 32
+    shared = {"kind": "official_event", "source_key": "official-fixture", "required_for_release": True}
+    market["events"] = {"items": [
+        {**shared, "notification_key": shared_key, "event_key": "first-upstream-key",
+         "title": "First fixture title", "event": "First official statement",
+         "source_trace": "private-trace-one", "observation_id": "observation-one"},
+        {**shared, "notification_id": shared_key,
+         "title": "Second fixture title", "event": "Second official statement",
+         "source_trace": "private-trace-two", "observation_id": "observation-two"},
+    ]}
+    market_path.write_text(json.dumps(market), encoding="utf-8")
+
+    manifest = build_release_manifest(root=tmp_path)
+    result = release_build_result(manifest, started_at="2026-12-01T06:42:00Z")
+
+    assert manifest["status"] == "invalid"
+    conflict, = result["fatal_alert_conflicts"]
+    assert conflict["notification_id"] == shared_key
+    assert conflict["conflict_origin"] == "candidate_projections"
+    assert conflict["left_projection"]["identity_origin"] == "notification_key"
+    assert conflict["right_projection"]["identity_origin"] == "notification_id"
+    assert {"title", "event", "observation_id"} <= set(conflict["differing_fields"])
+    left_trace = conflict["left_projection"]["input_fingerprints"]["source_trace"]
+    right_trace = conflict["right_projection"]["input_fingerprints"]["source_trace"]
+    assert left_trace != right_trace
+    evidence = json.dumps(result)
+    assert "private-trace-" not in evidence
+    assert "First official statement" not in evidence
+    alert_dir = tmp_path / "site" / "data" / "alerts"
+    assert not list(alert_dir.glob("*.json"))
 
 
 def test_manifest_publishes_release_specific_immutable_alert_details(tmp_path):

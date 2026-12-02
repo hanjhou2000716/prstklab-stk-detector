@@ -170,10 +170,10 @@ def watch_quote_updates(
                 differences[field] = {"before": before, "after": after}
         if ticker == "TXF":
             for field in ("contract_month", "session"):
-                before = str(previous.get(field) or "")
-                after = str(candidate.get(field) or "")
-                if before != after:
-                    differences[field] = {"before": before or None, "after": after}
+                before_label = str(previous.get(field) or "")
+                after_label = str(candidate.get(field) or "")
+                if before_label != after_label:
+                    differences[field] = {"before": before_label or None, "after": after_label}
         if differences:
             overrides[key] = candidate
             updates[ticker] = {

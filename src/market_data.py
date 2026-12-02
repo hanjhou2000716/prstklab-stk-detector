@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 from src.intel_contract import normalize_quote_record
+from src.prepare_timing import mark_prepare_phase
 
 SESSION_POLICIES = {
     "taiwan": {"calendar": "XTAI", "timezone": "Asia/Taipei"},
@@ -1241,6 +1242,7 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
             "message": str(taifex_status.get("calendar_error") or "TAIFEX行事曆未涵蓋本日"),
             "scope": "market_calendar",
         })
+    mark_prepare_phase("market_quotes")
     quotes: list[dict[str, Any]] = []
     for item in WATCHLIST:
         try:
@@ -1257,6 +1259,7 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
     # and securities.  Fetch it only when the first pass actually exposes a
     # stale/unavailable Taiwan row, keeping local tests and healthy refreshes
     # free of an unnecessary provider call.
+    mark_prepare_phase("official_market_feeds")
     missing_taiwan_watch = any(
         str(item.get("ticker") or "") in {"006208", "00685L", "2330"}
         and str(item.get("ticker") or "") not in {str(row.get("ticker") or "") for row in quotes}
@@ -1298,6 +1301,7 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
             from src.taifex_daily import fetch_latest_verified_txf, validated_txf_backup
 
             txf_attempts: list[dict[str, str]] = []
+            txf: dict[str, Any] | None
             watched_txf = verified_same_day_close(watch_closes.get("futures_quote"), "TXF", now=taipei_now)
             # Reuse the watcher's selection only when both official sources
             # agreed on this date. Otherwise run the normal cross-check.
@@ -1435,12 +1439,16 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
     )
     macro_quotes = _apply_supabase_backup(macro_quotes, backup_store, now=scan_started_at)
     macro_quotes = annotate_quote_freshness(macro_quotes, now=scan_started_at)
+    mark_prepare_phase("official_events")
     official_events = fetch_official_events()
+    mark_prepare_phase("risk_feeds")
     risk = build_risk_snapshot()
     # Bind the current official event scan into news ranking before the
     # snapshot is built.  Otherwise the graph could only see the previous
     # release's ledger and miss a newly published Fed/MOPS/geopolitical item.
+    mark_prepare_phase("news_feeds")
     news = build_news_snapshot(official_events=official_events)
+    mark_prepare_phase("secondary_market_feeds")
     phase_two = build_phase_two_snapshot()
     # Phase 5: crypto spot prices are independently checked after the regular
     # Yahoo/index pass. Re-annotate freshness because Binance is intraday.
@@ -1506,6 +1514,7 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
             "source_attempts": taiex_source_attempts,
             "scope": "index",
         })
+    mark_prepare_phase("snapshot_event_projection")
     source_catalog = build_adapter_catalog()
     quotes = bind_adapter_contract(quotes, source_catalog)
     indices = bind_adapter_contract(indices, source_catalog)
@@ -1582,6 +1591,7 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
     # from silently reinterpreting historical symbols.
     instrument_master_artifact = InstrumentMaster().artifact()
     live_phase, _live_slot_date = live_market_phase_at(scan_completed_at)
+    mark_prepare_phase("snapshot_assembly")
     snapshot = {
         "generated_at": scan_completed_at.isoformat(),
         "scan": {
@@ -1624,6 +1634,7 @@ def build_market_snapshot(*, official_close_overrides: dict[str, Any] | None = N
         "raw_observation_store": raw_observation_store_summary(),
         "errors": errors,
     }
+    mark_prepare_phase("snapshot_observation")
     observation = record_market_snapshot_observation(snapshot)
     snapshot["raw_observation_store"] = {
         **snapshot.get("raw_observation_store", {}),

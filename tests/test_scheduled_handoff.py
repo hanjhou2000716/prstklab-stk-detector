@@ -1,6 +1,13 @@
-from datetime import datetime
+import json
+from datetime import datetime, timedelta
+from io import BytesIO
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 
+import pytest
+
+from src import scheduled_handoff
 from src.scheduled_handoff import (
     HandoffError,
     build_handoff_payload,
@@ -145,3 +152,94 @@ def test_explicit_dispatch_rejection_does_not_search_or_retry():
         )
     assert result["status"] == "rejected"
     assert calls == ["POST"]
+
+
+@pytest.mark.parametrize(("case", "expected"), [
+    ("queued", "handoff_child_not_confirmed_before_deadline"),
+    ("revision", "handoff_child_revision_mismatch"),
+    ("branch", "handoff_child_branch_mismatch"),
+    ("rejected", "handoff_request_rejected_http_422"),
+    ("ambiguous", "handoff_child_completed"),
+    ("failed", "handoff_child_failure"),
+])
+def test_handoff_reconciles_only_the_original_dispatch_within_the_deadline(monkeypatch, case, expected):
+    payload = _payload()
+    calls = []
+    now = datetime.fromisoformat("2026-09-25T13:29:53+00:00")
+    deadline = datetime.fromisoformat("2026-09-25T13:30:00+00:00")
+    sleeps = []
+
+    class Response(BytesIO):
+        status = 200
+
+    def opener(request, *, timeout):
+        assert timeout == 15
+        calls.append(request.get_method())
+        if request.get_method() == "POST":
+            assert urlsplit(request.full_url).path.endswith("/dispatches")
+            assert json.loads(request.data) == payload
+            if case in {"rejected", "ambiguous"}:
+                raise HTTPError(request.full_url, 422 if case == "rejected" else 503, "", {}, None)
+            response = Response()
+            response.status = 204
+            return response
+        return Response(json.dumps({"workflow_runs": [None, {
+            "path": scheduled_handoff.HANDOFF_WORKFLOW_PATH, "workflow_id": scheduled_handoff.HANDOFF_WORKFLOW_ID,
+            "event": "repository_dispatch", "display_title": payload["client_payload"]["handoff_id"],
+            "status": "queued" if case == "queued" else "completed",
+            "conclusion": "failure" if case == "failed" else "success", "id": 50,
+            "head_branch": "different" if case == "branch" else "main",
+            "head_sha": "c" * 40 if case == "revision" else "b" * 40,
+        }]}).encode())
+
+    def sleep(seconds):
+        nonlocal now
+        sleeps.append(seconds)
+        now += timedelta(seconds=seconds)
+
+    monkeypatch.setattr(scheduled_handoff, "urlopen", opener)
+    result = dispatch_and_wait(
+        payload, repository="owner/repo", token="fake", deadline=deadline,
+        now_fn=lambda: now, sleep_fn=sleep,
+    )
+    assert result["reason"] == expected
+    assert calls.count("POST") == 1
+    assert calls.count("GET") == (0 if case == "rejected" else 2 if case == "queued" else 1)
+    assert sleeps == ([5, 2] if case == "queued" else [])
+    if case == "ambiguous":
+        assert result["request_outcome"] == "unknown"
+        assert result["child_run_id"] == 50
+
+
+@pytest.mark.parametrize(("overrides", "expected"), [
+    ({"id": "invalid"}, "handoff_parent_identity_mismatch"),
+    ({"repository": {"full_name": "other/repo"}}, "handoff_parent_repository_mismatch"),
+    ({"workflow_id": 42}, "handoff_parent_workflow_mismatch"),
+    ({"event": "workflow_dispatch"}, "handoff_parent_trigger_mismatch"),
+    ({"head_sha": "c" * 40}, "handoff_parent_revision_mismatch"),
+    ({"created_at": "2026-09-25T12:50:00Z"}, "handoff_parent_outside_slot"),
+])
+def test_handoff_validation_cli_rejects_foreign_or_stale_parent(monkeypatch, tmp_path, overrides, expected):
+    output = tmp_path / "outputs.txt"
+    client_payload = _payload()["client_payload"]
+    monkeypatch.setattr("sys.argv", ["scheduled_handoff", "validate"])
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setenv("GITHUB_TOKEN", "fake")
+    monkeypatch.setenv("GITHUB_SHA", "b" * 40)
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("HANDOFF_CLIENT_PAYLOAD", json.dumps(client_payload))
+    monkeypatch.setattr(scheduled_handoff, "_utc_now", lambda: datetime.fromisoformat("2026-09-25T13:05:00Z"))
+    parent = {
+        "id": 1234, "repository": {"full_name": "owner/repo"}, "path": scheduled_handoff.HANDOFF_WORKFLOW_PATH,
+        "workflow_id": scheduled_handoff.HANDOFF_WORKFLOW_ID, "head_branch": "main", "event": "schedule",
+        "status": "in_progress", "head_sha": "a" * 40, "created_at": "2026-09-25T13:01:00Z", **overrides,
+    }
+
+    def read(url, *, method, token):
+        assert urlsplit(url).path.endswith("/actions/runs/1234")
+        assert method == "GET"
+        return 200, parent
+
+    monkeypatch.setattr(scheduled_handoff, "_http_json", read)
+    assert scheduled_handoff.main() == 1
+    assert output.read_text(encoding="utf-8").splitlines() == ["valid=false", f"reason={expected}"]
