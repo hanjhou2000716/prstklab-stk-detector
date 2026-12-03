@@ -539,46 +539,91 @@ def _select_run_artifact_binding(
     request_json: Callable[..., Any],
     expected_source_revision: str = "",
     expected_artifact_id: str = "",
+    remaining_budget: Callable[[], float] | None = None,
+    sleeper: Callable[[float], None] = time.sleep,
 ) -> tuple[str, str]:
     if not run_id or not artifact_name:
         raise PagesDeploymentError("workflow run ID and Pages artifact name are required")
     expected_id = str(expected_artifact_id or "").strip()
-    if expected_id and not expected_id.isdigit():
-        raise PagesDeploymentError("uploaded Pages artifact ID is invalid")
-    artifacts: list[dict[str, Any]] = []
-    for page in range(1, 11):
-        payload = request_json(
-            f"{api_url.rstrip('/')}/repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100&page={page}",
-            token=token,
-        )
-        if not isinstance(payload, dict) or not isinstance(payload.get("artifacts"), list):
-            raise PagesDeploymentError("workflow artifact listing response is invalid")
-        batch = [row for row in payload["artifacts"] if isinstance(row, dict)]
-        artifacts.extend(batch)
-        if len(batch) < 100:
+    def selection_error(message: str, code: str) -> PagesDeploymentError:
+        return PagesDeploymentError(message, error_code=f"pages_artifact_{code}", artifact_id=expected_id)
+
+    if expected_id and not re.fullmatch(r"[1-9][0-9]*", expected_id):
+        raise PagesDeploymentError("uploaded Pages artifact ID is invalid", error_code="pages_artifact_id_invalid")
+    remaining = remaining_budget or _artifact_read_budget(
+        PAGES_ARTIFACT_READ_MAX_TIMEOUT_SECONDS, None, time.monotonic, time.time,
+    )
+    for attempt in range(PAGES_ARTIFACT_READ_MAX_ATTEMPTS if expected_id else 1):
+        artifacts: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        total_count: int | None = None
+        for page in range(1, 11):
+            timeout = min(15, math.floor(remaining()))
+            if timeout < 1:
+                raise selection_error("workflow artifact listing ran out of time", "selection_deadline_exhausted")
+            payload = request_json(
+                f"{api_url.rstrip('/')}/repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100&page={page}",
+                token=token, timeout=timeout,
+            )
+            if remaining() <= 0:
+                raise selection_error("workflow artifact listing ran out of time", "selection_deadline_exhausted")
+            if not isinstance(payload, dict) or not isinstance(payload.get("artifacts"), list):
+                raise selection_error("workflow artifact listing response is invalid", "listing_invalid")
+            batch = payload["artifacts"]
+            count = payload.get("total_count")
+            if count is not None and (type(count) is not int or count < 0):
+                raise selection_error("workflow artifact listing count is invalid", "listing_invalid")
+            if page == 1:
+                total_count = count
+            if count != total_count or len(batch) > 100:
+                raise selection_error("workflow artifact listing changed during pagination", "listing_incomplete")
+            for row in batch:
+                row_id = str(row.get("id") or "") if isinstance(row, dict) else ""
+                if not re.fullmatch(r"[1-9][0-9]*", row_id):
+                    raise selection_error("workflow artifact listing contains an invalid ID", "listing_invalid")
+                if row_id in seen_ids:
+                    raise selection_error("workflow artifact listing repeated an artifact ID", "listing_duplicate_id")
+                seen_ids.add(row_id)
+                if row_id == expected_id and row.get("name") != artifact_name:
+                    raise selection_error("uploaded Pages artifact has a different name", "name_mismatch")
+            artifacts.extend(batch)
+            if total_count is not None and len(artifacts) > total_count:
+                raise selection_error("workflow artifact listing exceeded its reported count", "listing_incomplete")
+            if len(artifacts) == total_count or len(batch) < 100:
+                if total_count is not None and len(artifacts) != total_count:
+                    raise selection_error("workflow artifact listing ended before its reported count", "listing_incomplete")
+                break
+        else:
+            raise selection_error("workflow artifact listing exceeded the bounded page limit", "listing_incomplete")
+        matches = [row for row in artifacts if row.get("name") == artifact_name]
+        if len(matches) > 1:
+            raise selection_error("expected exactly one matching Pages artifact, found multiple", "name_ambiguous")
+        if matches:
             break
-    else:
-        raise PagesDeploymentError("workflow artifact listing exceeded the bounded page limit")
-    matches = [row for row in artifacts if str(row.get("name") or "") == artifact_name]
-    if len(matches) != 1:
-        raise PagesDeploymentError("the current workflow run must contain exactly one matching Pages artifact")
+        if not expected_id or attempt == PAGES_ARTIFACT_READ_MAX_ATTEMPTS - 1:
+            raise selection_error("expected exactly one matching Pages artifact, found none", "not_visible")
+        delay = PAGES_ARTIFACT_READ_BACKOFF_SECONDS[attempt]
+        if remaining() < delay + 1:
+            raise selection_error("workflow artifact listing ran out of time before recheck", "selection_deadline_exhausted")
+        sleeper(delay)
     artifact = matches[0]
     artifact_id = str(artifact.get("id") or "").strip()
-    if not artifact_id.isdigit() or artifact.get("expired") is True:
-        raise PagesDeploymentError("the matching Pages artifact has no valid ID or has expired")
     if expected_id and artifact_id != expected_id:
-        raise PagesDeploymentError("the listed Pages artifact ID differs from the upload step output")
+        raise selection_error("the listed Pages artifact ID differs from the upload step output", "id_mismatch")
+    if artifact.get("expired") is True:
+        raise selection_error("the matching Pages artifact has expired", "expired")
+    if artifact.get("expired") is not False:
+        raise selection_error("the matching Pages artifact lacks valid expiry metadata", "listing_invalid")
     artifact_digest = str(artifact.get("digest") or "").strip().lower()
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", artifact_digest):
-        raise PagesDeploymentError("the matching Pages artifact has no verified SHA-256 digest")
+        raise selection_error("the matching Pages artifact has no verified SHA-256 digest", "digest_invalid")
     workflow_run = artifact.get("workflow_run")
     artifact_run_id = str(workflow_run.get("id") or "").strip() if isinstance(workflow_run, dict) else ""
     artifact_revision = str(workflow_run.get("head_sha") or "").strip().lower() if isinstance(workflow_run, dict) else ""
-    if (
-        artifact_run_id != str(run_id)
-        or (expected_source_revision and artifact_revision != expected_source_revision.lower())
-    ):
-        raise PagesDeploymentError("the matching Pages artifact belongs to a different run or source revision")
+    if artifact_run_id != str(run_id):
+        raise selection_error("the matching Pages artifact belongs to a different run or source revision", "run_mismatch")
+    if expected_source_revision and artifact_revision != expected_source_revision.lower():
+        raise selection_error("the matching Pages artifact belongs to a different run or source revision", "revision_mismatch")
     return artifact_id, artifact_digest
 
 
@@ -762,26 +807,12 @@ def _safe_artifact_request_id(headers: Any, host_class: str) -> str:
     return ""
 
 
-def _download_pages_artifact_manifest(
-    *,
-    api_url: str,
-    repository: str,
-    token: str,
-    artifact_id: str,
-    artifact_digest: str,
-    timeout: float = PAGES_ARTIFACT_READ_MAX_TIMEOUT_SECONDS,
-    deadline_epoch: float | None = None,
-    sleeper: Callable[[float], None] = time.sleep,
-    monotonic: Callable[[], float] = time.monotonic,
-    wall_clock: Callable[[], float] = time.time,
-    diagnostics: dict[str, Any] | None = None,
-) -> bytes:
-    """Read one exact artifact with bounded transient-GET retries.
-
-    Retrying this idempotent GET never retries the later Pages deployment POST.
-    Every attempt uses the same artifact ID and retains all digest/manifest checks.
-    """
-    endpoint = f"{api_url.rstrip('/')}/repos/{repository}/actions/artifacts/{artifact_id}/zip"
+def _artifact_read_budget(
+    timeout: float,
+    deadline_epoch: float | None,
+    monotonic: Callable[[], float],
+    wall_clock: Callable[[], float],
+) -> Callable[[], float]:
     try:
         timeout_value = float(timeout)
         deadline_value = float(deadline_epoch) if deadline_epoch is not None else None
@@ -801,13 +832,35 @@ def _download_pages_artifact_manifest(
         )
     total_budget = min(PAGES_ARTIFACT_READ_MAX_TIMEOUT_SECONDS, timeout_value)
     started = monotonic()
-    result = diagnostics if diagnostics is not None else {}
 
     def remaining_budget() -> float:
         remaining = total_budget - max(0.0, monotonic() - started)
         if deadline_value is not None:
             remaining = min(remaining, deadline_value - wall_clock())
         return max(0.0, remaining)
+
+    return remaining_budget
+
+
+def _download_pages_artifact_manifest(
+    *,
+    api_url: str,
+    repository: str,
+    token: str,
+    artifact_id: str,
+    artifact_digest: str,
+    timeout: float = PAGES_ARTIFACT_READ_MAX_TIMEOUT_SECONDS,
+    deadline_epoch: float | None = None,
+    sleeper: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
+    wall_clock: Callable[[], float] = time.time,
+    diagnostics: dict[str, Any] | None = None,
+    remaining_budget: Callable[[], float] | None = None,
+) -> bytes:
+    """Read the exact artifact ID with bounded transient GET retries."""
+    endpoint = f"{api_url.rstrip('/')}/repos/{repository}/actions/artifacts/{artifact_id}/zip"
+    remaining_budget = remaining_budget or _artifact_read_budget(timeout, deadline_epoch, monotonic, wall_clock)
+    result = diagnostics if diagnostics is not None else {}
 
     def set_diagnostics(attempts: int, status: int, host_class: str, request_id: str) -> None:
         result.update({
@@ -1006,6 +1059,9 @@ def create_deployment(
     revision = str(source_revision or "").strip().lower()
     if not repository or not token or not re.fullmatch(r"[0-9a-f]{40,64}", revision):
         raise PagesDeploymentError("repository, GitHub token, and full source revision are required")
+    artifact_budget = _artifact_read_budget(
+        artifact_read_timeout_seconds, artifact_read_deadline_epoch, monotonic, wall_clock,
+    )
     artifact_id, artifact_digest = _select_run_artifact_binding(
         api_url=api_url,
         repository=repository,
@@ -1015,6 +1071,8 @@ def create_deployment(
         request_json=request_json,
         expected_source_revision=revision,
         expected_artifact_id=expected_artifact_id,
+        remaining_budget=artifact_budget,
+        sleeper=sleeper,
     )
     artifact_read_diagnostics: dict[str, Any] = {}
     try:
@@ -1022,12 +1080,9 @@ def create_deployment(
         deployed_manifest_bytes = _download_pages_artifact_manifest(
             api_url=api_url, repository=repository, token=token,
             artifact_id=artifact_id, artifact_digest=artifact_digest,
-            timeout=artifact_read_timeout_seconds,
-            deadline_epoch=artifact_read_deadline_epoch,
             sleeper=sleeper,
-            monotonic=monotonic,
-            wall_clock=wall_clock,
             diagnostics=artifact_read_diagnostics,
+            remaining_budget=artifact_budget,
         )
         deployed_manifest, artifact_manifest_sha256 = _manifest_identity_from_bytes(deployed_manifest_bytes)
     except PagesDeploymentError as exc:
@@ -1131,7 +1186,11 @@ def create_deployment(
 
     require_open_delivery_window()
     if build_version and build_version != bound_build_version:
-        raise PagesDeploymentError("requested Pages build version does not match the frozen deployment identity")
+        raise PagesDeploymentError(
+            "requested Pages build version does not match the frozen deployment identity",
+            error_code="pages_artifact_build_version_mismatch",
+            artifact_id=artifact_id,
+        )
     try:
         oidc = _get_oidc_token(
             request_url=oidc_request_url,
