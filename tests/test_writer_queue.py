@@ -890,6 +890,46 @@ def test_wait_for_slot_permanent_502_fails_within_original_budget(monkeypatch):
     assert calls and set(calls) == {12.0}
 
 
+def test_preopen_502_recovery_preserves_original_prepare_and_delivery_reserve(monkeypatch):
+    # Synthetic timeline based on the 12/4 pre-open queue's 467-second budget.
+    budget, deadline = writer_queue._scheduled_queue_budget(
+        {
+            "scheduled_slot": "pre_open",
+            "scheduled_for_at": "2026-12-04T08:45:00+08:00",
+            "delivery_intent": "notify_candidate",
+        },
+        requested_seconds=3300,
+        now=datetime.fromisoformat("2026-12-04T08:54:13+08:00"),
+    )
+    assert budget == 467
+    assert deadline == "2026-12-04T01:15:00+00:00"
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    deadlines = []
+
+    def fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        if len(deadlines) == 1:
+            now[0] += 90.0
+            raise WriterQueueError(
+                "writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted; recovery_rounds=4"
+            )
+        return []
+
+    result = wait_for_slot(
+        current_run_id=11,
+        current_created_at=datetime(2026, 12, 4, 0, 51, tzinfo=UTC),
+        timeout_seconds=budget,
+        settle_seconds=0,
+        fetcher=fetcher,
+        sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+    )
+    assert result.status == "acquired"
+    assert result.complete_snapshots == 2
+    assert len(deadlines) == 3 and set(deadlines) == {467.0}
+    assert now[0] < budget
+
+
 def test_wait_for_slot_verifies_previous_blocker_after_502(monkeypatch):
     now = [0.0]
     monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
