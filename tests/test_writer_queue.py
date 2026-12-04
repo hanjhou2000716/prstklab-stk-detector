@@ -1083,6 +1083,33 @@ def test_scheduled_queue_wait_preserves_slot_delivery_reserve():
     assert expired[0] == 0
 
 
+@pytest.mark.parametrize(("remaining", "expected_timeout"), [(0.25, 0.25), (30.0, 15.0)])
+def test_main_revision_request_respects_queue_deadline(monkeypatch, remaining, expected_timeout):
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: 100.0)
+    seen = []
+
+    def fake_open(_request, *, timeout):
+        seen.append(timeout)
+        return io.BytesIO(b'{"sha":"same-sha"}')
+
+    monkeypatch.setattr(writer_queue, "urlopen", fake_open)
+    assert writer_queue._fetch_main_revision(
+        api_url="https://api.github.test", repository="owner/repo", token="fixture",
+        deadline_monotonic=100.0 + remaining,
+    ) == "same-sha"
+    assert seen == [expected_timeout]
+
+
+def test_main_revision_never_requests_after_queue_deadline(monkeypatch):
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(writer_queue, "urlopen", lambda *_args, **_kwargs: pytest.fail("unexpected request"))
+    with pytest.raises(WriterQueueError, match="writer_queue_revision_deadline_exhausted"):
+        writer_queue._fetch_main_revision(
+            api_url="https://api.github.test", repository="owner/repo", token="fixture",
+            deadline_monotonic=100.0,
+        )
+
+
 def test_scheduled_notification_queue_requires_immutable_anchor():
     with pytest.raises(writer_queue.WriterQueueError, match="scheduled_queue_anchor_missing"):
         writer_queue._scheduled_queue_budget(
@@ -1221,6 +1248,32 @@ def test_writer_queue_cli_stops_before_publication_when_main_moves(monkeypatch, 
     assert "stale_workflow_superseded" in output
     assert "queue_status=superseded" in output_path.read_text(encoding="utf-8")
     assert "should_continue=false" in output_path.read_text(encoding="utf-8")
+
+
+def test_writer_queue_cli_blocks_when_final_revision_returns_at_deadline(monkeypatch, tmp_path):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setenv("GITHUB_TOKEN", "fixture")
+    monkeypatch.setenv("GITHUB_SHA", "same-sha")
+    output_path = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output_path))
+    monkeypatch.setattr(sys, "argv", ["writer_queue", "--run-id", "11", "--settle-seconds", "0"])
+    monkeypatch.setattr(writer_queue, "_scheduled_queue_budget", lambda *_args, **_kwargs: (10, ""))
+    monkeypatch.setattr(writer_queue, "wait_for_slot", lambda **_kwargs: QueueResult(2, 2, ()))
+    deadlines = []
+
+    def revision_fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        now[0] = 10.0
+        return "same-sha"
+
+    monkeypatch.setattr(writer_queue, "_fetch_main_revision", revision_fetcher)
+    assert main() == 1
+    assert deadlines == [10.0]
+    output = output_path.read_text(encoding="utf-8")
+    assert "should_continue=false" in output
+    assert "writer_queue_revision_deadline_exhausted" in output
 
 
 def test_us_premarket_superseded_run_dispatches_one_fixed_slot_successor(monkeypatch, capsys, tmp_path):

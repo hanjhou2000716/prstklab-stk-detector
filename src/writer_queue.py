@@ -1596,7 +1596,9 @@ def _scheduled_queue_budget(
     return max(0, min(max(0, requested_seconds), available)), deadline.isoformat()
 
 
-def _fetch_main_revision(*, api_url: str, repository: str, token: str) -> str:
+def _fetch_main_revision(
+    *, api_url: str, repository: str, token: str, deadline_monotonic: float | None = None,
+) -> str:
     """Return the current production ``main`` SHA from GitHub."""
     if not repository or not token:
         raise WriterQueueError("GITHUB_REPOSITORY and GITHUB_TOKEN are required for the revision fence")
@@ -1610,8 +1612,14 @@ def _fetch_main_revision(*, api_url: str, repository: str, token: str) -> str:
             "User-Agent": "prstk-production-revision-fence",
         },
     )
+    timeout = 15.0
+    if deadline_monotonic is not None:
+        remaining = deadline_monotonic - time.monotonic()
+        if remaining <= 0:
+            raise WriterQueueError("writer_queue_revision_deadline_exhausted")
+        timeout = min(timeout, remaining)
     try:
-        with urlopen(request, timeout=15) as response:
+        with urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
         raise WriterQueueError(f"GitHub production revision lookup failed: {type(exc).__name__}") from exc
@@ -1685,6 +1693,7 @@ def _queue_revision(
     waited_seconds: int,
     checks: int,
     blockers: tuple[int, ...] = (),
+    deadline_monotonic: float | None = None,
 ) -> QueueResult | None:
     """Return a terminal superseded result when main moved during the wait.
 
@@ -1696,7 +1705,9 @@ def _queue_revision(
     """
     if not run_sha or revision_fetcher is None:
         return None
-    main_sha = revision_fetcher(api_url=api_url, repository=repository, token=token)
+    main_sha = revision_fetcher(
+        api_url=api_url, repository=repository, token=token, deadline_monotonic=deadline_monotonic,
+    )
     verdict = evaluate_production_revision(run_sha=run_sha, main_sha=main_sha)
     if verdict["allowed"]:
         return None
@@ -1768,6 +1779,7 @@ def wait_for_slot(
             revision_fetcher=revision_fetcher,
             waited_seconds=0,
             checks=0,
+            deadline_monotonic=started + timeout_seconds,
         )
         if early_revision is not None:
             return early_revision
@@ -1903,6 +1915,7 @@ def wait_for_slot(
             waited_seconds=elapsed,
             checks=checks,
             blockers=_run_ids(blockers),
+            deadline_monotonic=started + timeout_seconds,
         )
         if revision is not None:
             return revision
@@ -2173,7 +2186,10 @@ def main() -> int:
             api_url=os.getenv("GITHUB_API_URL", "https://api.github.com"),
             repository=os.getenv("GITHUB_REPOSITORY", ""),
             token=os.getenv("GITHUB_TOKEN", ""),
+            deadline_monotonic=queue_started + queue_timeout_seconds,
         )
+        if time.monotonic() >= queue_started + queue_timeout_seconds:
+            raise WriterQueueError("writer_queue_revision_deadline_exhausted")
         revision = evaluate_production_revision(
             run_sha=run_sha,
             main_sha=main_revision,
