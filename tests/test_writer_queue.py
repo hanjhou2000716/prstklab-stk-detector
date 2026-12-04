@@ -843,6 +843,94 @@ def test_wait_for_slot_requires_two_complete_empty_snapshots():
     assert sleeps == [2]
 
 
+def test_wait_for_slot_restarts_empty_snapshot_count_after_recovered_502(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    error = WriterQueueError("writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted; recovery_rounds=4")
+    responses = iter([[], error, [], []])
+    deadlines = []
+
+    def fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        result = next(responses)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    result = wait_for_slot(
+        current_run_id=11, current_created_at=datetime(2026, 8, 31, 8, 1, tzinfo=UTC),
+        timeout_seconds=30, settle_seconds=0, fetcher=fetcher,
+        sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+    )
+    assert result.status == "acquired"
+    assert result.complete_snapshots == 3
+    assert result.recovery_rounds == 4
+    assert len(deadlines) == 4
+    assert set(deadlines) == {30.0}
+    assert now[0] < 30
+
+
+def test_wait_for_slot_permanent_502_fails_within_original_budget(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    calls = []
+
+    def fetcher(**kwargs):
+        calls.append(kwargs["deadline_monotonic"])
+        raise WriterQueueError(
+            "writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted; recovery_rounds=4"
+        )
+
+    with pytest.raises(WriterQueueError, match="writer_queue_transient_http_502"):
+        wait_for_slot(
+            current_run_id=11, timeout_seconds=12, settle_seconds=0, fetcher=fetcher,
+            sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+        )
+    assert now[0] == 12
+    assert calls and set(calls) == {12.0}
+
+
+def test_wait_for_slot_verifies_previous_blocker_after_502(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    error = WriterQueueError("writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted")
+    responses = iter([[_run(10)], error, [], []])
+    verified = []
+
+    def fetcher(**_kwargs):
+        result = next(responses)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    result = wait_for_slot(
+        current_run_id=11, current_created_at=datetime(2026, 8, 31, 8, 1, tzinfo=UTC),
+        timeout_seconds=30, poll_seconds=1, settle_seconds=0, fetcher=fetcher,
+        sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+        blocker_verifier=lambda row, **_kwargs: verified.append(row["id"]) or False,
+    )
+    assert result.status == "acquired"
+    assert verified == [10]
+
+
+@pytest.mark.parametrize("reason", [
+    "writer_queue_job_contract_invalid",
+    "writer_queue_api_http_403",
+    "writer_queue_transient_http_503:fixture; writer_queue_recovery_exhausted",
+    "writer_queue_transient_http_502:fixture",
+])
+def test_wait_for_slot_does_not_retry_unrelated_queue_failure(reason):
+    calls = []
+
+    def fetcher(**_kwargs):
+        calls.append(True)
+        raise WriterQueueError(reason)
+
+    with pytest.raises(WriterQueueError, match=reason):
+        wait_for_slot(current_run_id=11, timeout_seconds=30, settle_seconds=0, fetcher=fetcher)
+    assert len(calls) == 1
+
+
 def test_disappeared_blocker_requires_authoritative_terminal_verification():
     rows = [[_run(10)], [], []]
     verified = []

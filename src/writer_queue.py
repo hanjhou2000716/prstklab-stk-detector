@@ -1757,6 +1757,7 @@ def wait_for_slot(
     stable_empty = 0
     known_blockers: dict[tuple[int, str], dict[str, object]] = {}
     deferred_candidates: dict[tuple[int, str], dict[str, object]] = {}
+    last_transient_502: WriterQueueError | None = None
     run_sha = str(run_sha or "").strip().lower()
     if revision_fetcher is not None:
         early_revision = _queue_revision(
@@ -1776,6 +1777,8 @@ def wait_for_slot(
         elapsed = int(max(0, time.monotonic() - started))
         remaining = timeout_seconds - elapsed
         if remaining <= 0:
+            if last_transient_502 is not None:
+                raise last_transient_502
             ids = tuple(sorted({key[0] for key in known_blockers}))
             raise WriterQueueTimeout(
                 ids, elapsed, complete_snapshots,
@@ -1787,12 +1790,33 @@ def wait_for_slot(
                 ),
             )
         checks += 1
-        rows = fetcher(
-            api_url=resolved_api_url,
-            repository=resolved_repository,
-            token=resolved_token,
-            deadline_monotonic=started + timeout_seconds,
-        )
+        try:
+            rows = fetcher(
+                api_url=resolved_api_url,
+                repository=resolved_repository,
+                token=resolved_token,
+                deadline_monotonic=started + timeout_seconds,
+            )
+        except WriterQueueError as exc:
+            reason = str(exc)
+            if not (
+                reason.startswith("writer_queue_transient_http_502")
+                and "writer_queue_recovery_exhausted" in reason
+            ):
+                raise
+            # Never admit using a partial snapshot.  A recovered 502 must be
+            # followed by two new complete empty snapshots, inside the
+            # existing scheduled queue budget and its delivery reserve.
+            stable_empty = 0
+            last_transient_502 = exc
+            recovery_match = re.search(r"(?:^|;)\s*recovery_rounds=(\d+)", reason)
+            recovery_rounds += int(recovery_match.group(1)) if recovery_match else 1
+            retry_remaining = timeout_seconds - max(0.0, time.monotonic() - started)
+            if retry_remaining <= 0:
+                raise
+            sleeper(min(5.0, retry_remaining))
+            continue
+        last_transient_502 = None
         recovery_rounds += int(getattr(rows, "recovery_rounds", 0) or 0)
         complete_snapshots += 1
         for candidate in getattr(rows, "deferred_candidates", ()):
