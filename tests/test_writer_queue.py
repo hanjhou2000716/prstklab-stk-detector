@@ -930,6 +930,38 @@ def test_preopen_502_recovery_preserves_original_prepare_and_delivery_reserve(mo
     assert now[0] < budget
 
 
+@pytest.mark.parametrize("delayed_phase", ["snapshot", "revision"])
+def test_wait_for_slot_does_not_admit_after_queue_budget(delayed_phase, monkeypatch):
+    now = [0.0]
+    snapshots = [0]
+    revisions = [0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+
+    def fetcher(**_kwargs):
+        snapshots[0] += 1
+        if delayed_phase == "snapshot" and snapshots[0] == 2:
+            now[0] = 10.0
+        return []
+
+    def revision_fetcher(**_kwargs):
+        revisions[0] += 1
+        if delayed_phase == "revision" and revisions[0] == 3:
+            now[0] = 10.0
+        return "same-sha"
+
+    with pytest.raises(writer_queue.WriterQueueTimeout):
+        wait_for_slot(
+            current_run_id=11,
+            current_created_at=datetime(2026, 12, 4, 0, 51, tzinfo=UTC),
+            timeout_seconds=10,
+            settle_seconds=0,
+            fetcher=fetcher,
+            sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+            run_sha="same-sha",
+            revision_fetcher=revision_fetcher,
+        )
+
+
 def test_wait_for_slot_verifies_previous_blocker_after_502(monkeypatch):
     now = [0.0]
     monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])

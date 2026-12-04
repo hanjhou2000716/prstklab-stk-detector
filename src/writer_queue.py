@@ -1906,6 +1906,21 @@ def wait_for_slot(
         )
         if revision is not None:
             return revision
+        # The snapshot, blocker verification, or revision lookup can finish
+        # at the deadline.  Never grant admission based on a result that
+        # arrived after the reserved preparation/delivery window began.
+        elapsed_seconds = max(0.0, time.monotonic() - started)
+        elapsed = int(elapsed_seconds)
+        if elapsed_seconds >= timeout_seconds:
+            raise WriterQueueTimeout(
+                _run_ids(blockers), elapsed, complete_snapshots,
+                recovery_rounds=recovery_rounds,
+                blocker_details=_blocker_details(blockers),
+                deferred_candidates=(
+                    {"run_id": run_id, "attempt": attempt, **details}
+                    for (run_id, attempt), details in deferred_candidates.items()
+                ),
+            )
         if not blockers:
             stable_empty += 1
             if stable_empty >= max(2, stable_empty_snapshots):
