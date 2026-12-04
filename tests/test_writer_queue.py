@@ -962,6 +962,30 @@ def test_wait_for_slot_does_not_admit_after_queue_budget(delayed_phase, monkeypa
         )
 
 
+def test_wait_for_slot_respects_earlier_outer_deadline(monkeypatch):
+    now = [5.0]
+    deadlines = []
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+
+    def fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        now[0] = 9.0
+        return []
+
+    with pytest.raises(writer_queue.WriterQueueTimeout):
+        wait_for_slot(
+            current_run_id=11,
+            current_created_at=datetime(2026, 12, 4, 0, 51, tzinfo=UTC),
+            timeout_seconds=10,
+            deadline_monotonic=10.0,
+            settle_seconds=0,
+            fetcher=fetcher,
+            sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+        )
+    assert deadlines == [10.0]
+    assert now[0] == 10.0
+
+
 def test_wait_for_slot_verifies_previous_blocker_after_502(monkeypatch):
     now = [0.0]
     monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])

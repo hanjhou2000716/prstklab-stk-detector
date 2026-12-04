@@ -1756,12 +1756,16 @@ def wait_for_slot(
     stable_empty_snapshots: int = 2,
     current_attempt: int | None = None,
     require_current_attempt: bool = False,
+    deadline_monotonic: float | None = None,
 ) -> QueueResult:
     """Wait for two complete queue snapshots and verify disappeared blockers."""
     resolved_api_url: str = api_url or os.getenv("GITHUB_API_URL") or "https://api.github.com"
     resolved_repository: str = repository or os.getenv("GITHUB_REPOSITORY") or ""
     resolved_token: str = token or os.getenv("GITHUB_TOKEN") or ""
     started = time.monotonic()
+    queue_deadline = started + timeout_seconds
+    if deadline_monotonic is not None:
+        queue_deadline = min(queue_deadline, deadline_monotonic)
     checks = 0
     complete_snapshots = 0
     recovery_rounds = 0
@@ -1779,15 +1783,15 @@ def wait_for_slot(
             revision_fetcher=revision_fetcher,
             waited_seconds=0,
             checks=0,
-            deadline_monotonic=started + timeout_seconds,
+            deadline_monotonic=queue_deadline,
         )
         if early_revision is not None:
             return early_revision
     if settle_seconds > 0:
-        sleeper(min(settle_seconds, max(timeout_seconds, 0)))
+        sleeper(min(settle_seconds, max(0.0, queue_deadline - time.monotonic())))
     while True:
         elapsed = int(max(0, time.monotonic() - started))
-        remaining = timeout_seconds - elapsed
+        remaining = queue_deadline - time.monotonic()
         if remaining <= 0:
             if last_transient_502 is not None:
                 raise last_transient_502
@@ -1807,7 +1811,7 @@ def wait_for_slot(
                 api_url=resolved_api_url,
                 repository=resolved_repository,
                 token=resolved_token,
-                deadline_monotonic=started + timeout_seconds,
+                deadline_monotonic=queue_deadline,
             )
         except WriterQueueError as exc:
             reason = str(exc)
@@ -1823,7 +1827,7 @@ def wait_for_slot(
             last_transient_502 = exc
             recovery_match = re.search(r"(?:^|;)\s*recovery_rounds=(\d+)", reason)
             recovery_rounds += int(recovery_match.group(1)) if recovery_match else 1
-            retry_remaining = timeout_seconds - max(0.0, time.monotonic() - started)
+            retry_remaining = queue_deadline - time.monotonic()
             if retry_remaining <= 0:
                 raise
             sleeper(min(5.0, retry_remaining))
@@ -1876,7 +1880,7 @@ def wait_for_slot(
                     api_url=resolved_api_url,
                     repository=resolved_repository,
                     token=resolved_token,
-                    deadline_monotonic=started + timeout_seconds,
+                    deadline_monotonic=queue_deadline,
                 )
             elif fetcher is _fetch_runs:
                 still_active = _fetch_run_attempt(
@@ -1884,7 +1888,7 @@ def wait_for_slot(
                     api_url=resolved_api_url,
                     repository=resolved_repository,
                     token=resolved_token,
-                    deadline_monotonic=started + timeout_seconds,
+                    deadline_monotonic=queue_deadline,
                 )
             else:
                 # An injected fetcher is a deterministic test seam; production
@@ -1915,7 +1919,7 @@ def wait_for_slot(
             waited_seconds=elapsed,
             checks=checks,
             blockers=_run_ids(blockers),
-            deadline_monotonic=started + timeout_seconds,
+            deadline_monotonic=queue_deadline,
         )
         if revision is not None:
             return revision
@@ -1924,7 +1928,7 @@ def wait_for_slot(
         # arrived after the reserved preparation/delivery window began.
         elapsed_seconds = max(0.0, time.monotonic() - started)
         elapsed = int(elapsed_seconds)
-        if elapsed_seconds >= timeout_seconds:
+        if started + elapsed_seconds >= queue_deadline:
             raise WriterQueueTimeout(
                 _run_ids(blockers), elapsed, complete_snapshots,
                 recovery_rounds=recovery_rounds,
@@ -1949,7 +1953,7 @@ def wait_for_slot(
                         for _key, details in sorted(deferred_candidates.items())
                     ],
                     "queue_budget_seconds": timeout_seconds,
-                    "remaining_seconds": max(0, timeout_seconds - elapsed),
+                    "remaining_seconds": max(0, int(queue_deadline - time.monotonic())),
                 }, sort_keys=True))
                 return QueueResult(
                     elapsed,
@@ -1972,12 +1976,12 @@ def wait_for_slot(
                         for _key, details in sorted(deferred_candidates.items())
                     ),
                     queue_budget_seconds=timeout_seconds,
-                    remaining_seconds=max(0, timeout_seconds - elapsed),
+                    remaining_seconds=max(0, int(queue_deadline - time.monotonic())),
                 )
-            sleeper(min(2, max(0, timeout_seconds - elapsed)))
+            sleeper(min(2, max(0.0, queue_deadline - time.monotonic())))
             continue
         stable_empty = 0
-        remaining = timeout_seconds - elapsed
+        remaining = queue_deadline - time.monotonic()
         if remaining <= 0:
             ids = _run_ids(blockers)
             raise WriterQueueTimeout(
@@ -2159,6 +2163,7 @@ def main() -> int:
             current_created_at=created,
             current_attempt_started_at=attempt_started,
             timeout_seconds=queue_timeout_seconds,
+            deadline_monotonic=queue_started + queue_timeout_seconds,
             poll_seconds=max(1, args.poll_seconds),
             settle_seconds=max(0, args.settle_seconds),
             run_sha=run_sha,
