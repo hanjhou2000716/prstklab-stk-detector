@@ -1596,7 +1596,9 @@ def _scheduled_queue_budget(
     return max(0, min(max(0, requested_seconds), available)), deadline.isoformat()
 
 
-def _fetch_main_revision(*, api_url: str, repository: str, token: str) -> str:
+def _fetch_main_revision(
+    *, api_url: str, repository: str, token: str, deadline_monotonic: float | None = None,
+) -> str:
     """Return the current production ``main`` SHA from GitHub."""
     if not repository or not token:
         raise WriterQueueError("GITHUB_REPOSITORY and GITHUB_TOKEN are required for the revision fence")
@@ -1610,8 +1612,14 @@ def _fetch_main_revision(*, api_url: str, repository: str, token: str) -> str:
             "User-Agent": "prstk-production-revision-fence",
         },
     )
+    timeout = 15.0
+    if deadline_monotonic is not None:
+        remaining = deadline_monotonic - time.monotonic()
+        if remaining <= 0:
+            raise WriterQueueError("writer_queue_revision_deadline_exhausted")
+        timeout = min(timeout, remaining)
     try:
-        with urlopen(request, timeout=15) as response:
+        with urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
         raise WriterQueueError(f"GitHub production revision lookup failed: {type(exc).__name__}") from exc
@@ -1685,6 +1693,7 @@ def _queue_revision(
     waited_seconds: int,
     checks: int,
     blockers: tuple[int, ...] = (),
+    deadline_monotonic: float | None = None,
 ) -> QueueResult | None:
     """Return a terminal superseded result when main moved during the wait.
 
@@ -1696,7 +1705,9 @@ def _queue_revision(
     """
     if not run_sha or revision_fetcher is None:
         return None
-    main_sha = revision_fetcher(api_url=api_url, repository=repository, token=token)
+    main_sha = revision_fetcher(
+        api_url=api_url, repository=repository, token=token, deadline_monotonic=deadline_monotonic,
+    )
     verdict = evaluate_production_revision(run_sha=run_sha, main_sha=main_sha)
     if verdict["allowed"]:
         return None
@@ -1745,18 +1756,23 @@ def wait_for_slot(
     stable_empty_snapshots: int = 2,
     current_attempt: int | None = None,
     require_current_attempt: bool = False,
+    deadline_monotonic: float | None = None,
 ) -> QueueResult:
     """Wait for two complete queue snapshots and verify disappeared blockers."""
     resolved_api_url: str = api_url or os.getenv("GITHUB_API_URL") or "https://api.github.com"
     resolved_repository: str = repository or os.getenv("GITHUB_REPOSITORY") or ""
     resolved_token: str = token or os.getenv("GITHUB_TOKEN") or ""
     started = time.monotonic()
+    queue_deadline = started + timeout_seconds
+    if deadline_monotonic is not None:
+        queue_deadline = min(queue_deadline, deadline_monotonic)
     checks = 0
     complete_snapshots = 0
     recovery_rounds = 0
     stable_empty = 0
     known_blockers: dict[tuple[int, str], dict[str, object]] = {}
     deferred_candidates: dict[tuple[int, str], dict[str, object]] = {}
+    last_transient_502: WriterQueueError | None = None
     run_sha = str(run_sha or "").strip().lower()
     if revision_fetcher is not None:
         early_revision = _queue_revision(
@@ -1767,15 +1783,18 @@ def wait_for_slot(
             revision_fetcher=revision_fetcher,
             waited_seconds=0,
             checks=0,
+            deadline_monotonic=queue_deadline,
         )
         if early_revision is not None:
             return early_revision
     if settle_seconds > 0:
-        sleeper(min(settle_seconds, max(timeout_seconds, 0)))
+        sleeper(min(settle_seconds, max(0.0, queue_deadline - time.monotonic())))
     while True:
         elapsed = int(max(0, time.monotonic() - started))
-        remaining = timeout_seconds - elapsed
+        remaining = queue_deadline - time.monotonic()
         if remaining <= 0:
+            if last_transient_502 is not None:
+                raise last_transient_502
             ids = tuple(sorted({key[0] for key in known_blockers}))
             raise WriterQueueTimeout(
                 ids, elapsed, complete_snapshots,
@@ -1787,12 +1806,33 @@ def wait_for_slot(
                 ),
             )
         checks += 1
-        rows = fetcher(
-            api_url=resolved_api_url,
-            repository=resolved_repository,
-            token=resolved_token,
-            deadline_monotonic=started + timeout_seconds,
-        )
+        try:
+            rows = fetcher(
+                api_url=resolved_api_url,
+                repository=resolved_repository,
+                token=resolved_token,
+                deadline_monotonic=queue_deadline,
+            )
+        except WriterQueueError as exc:
+            reason = str(exc)
+            if not (
+                reason.startswith("writer_queue_transient_http_502")
+                and "writer_queue_recovery_exhausted" in reason
+            ):
+                raise
+            # Never admit using a partial snapshot.  A recovered 502 must be
+            # followed by two new complete empty snapshots, inside the
+            # existing scheduled queue budget and its delivery reserve.
+            stable_empty = 0
+            last_transient_502 = exc
+            recovery_match = re.search(r"(?:^|;)\s*recovery_rounds=(\d+)", reason)
+            recovery_rounds += int(recovery_match.group(1)) if recovery_match else 1
+            retry_remaining = queue_deadline - time.monotonic()
+            if retry_remaining <= 0:
+                raise
+            sleeper(min(5.0, retry_remaining))
+            continue
+        last_transient_502 = None
         recovery_rounds += int(getattr(rows, "recovery_rounds", 0) or 0)
         complete_snapshots += 1
         for candidate in getattr(rows, "deferred_candidates", ()):
@@ -1840,7 +1880,7 @@ def wait_for_slot(
                     api_url=resolved_api_url,
                     repository=resolved_repository,
                     token=resolved_token,
-                    deadline_monotonic=started + timeout_seconds,
+                    deadline_monotonic=queue_deadline,
                 )
             elif fetcher is _fetch_runs:
                 still_active = _fetch_run_attempt(
@@ -1848,7 +1888,7 @@ def wait_for_slot(
                     api_url=resolved_api_url,
                     repository=resolved_repository,
                     token=resolved_token,
-                    deadline_monotonic=started + timeout_seconds,
+                    deadline_monotonic=queue_deadline,
                 )
             else:
                 # An injected fetcher is a deterministic test seam; production
@@ -1879,9 +1919,25 @@ def wait_for_slot(
             waited_seconds=elapsed,
             checks=checks,
             blockers=_run_ids(blockers),
+            deadline_monotonic=queue_deadline,
         )
         if revision is not None:
             return revision
+        # The snapshot, blocker verification, or revision lookup can finish
+        # at the deadline.  Never grant admission based on a result that
+        # arrived after the reserved preparation/delivery window began.
+        elapsed_seconds = max(0.0, time.monotonic() - started)
+        elapsed = int(elapsed_seconds)
+        if started + elapsed_seconds >= queue_deadline:
+            raise WriterQueueTimeout(
+                _run_ids(blockers), elapsed, complete_snapshots,
+                recovery_rounds=recovery_rounds,
+                blocker_details=_blocker_details(blockers),
+                deferred_candidates=(
+                    {"run_id": run_id, "attempt": attempt, **details}
+                    for (run_id, attempt), details in deferred_candidates.items()
+                ),
+            )
         if not blockers:
             stable_empty += 1
             if stable_empty >= max(2, stable_empty_snapshots):
@@ -1897,7 +1953,7 @@ def wait_for_slot(
                         for _key, details in sorted(deferred_candidates.items())
                     ],
                     "queue_budget_seconds": timeout_seconds,
-                    "remaining_seconds": max(0, timeout_seconds - elapsed),
+                    "remaining_seconds": max(0, int(queue_deadline - time.monotonic())),
                 }, sort_keys=True))
                 return QueueResult(
                     elapsed,
@@ -1920,12 +1976,12 @@ def wait_for_slot(
                         for _key, details in sorted(deferred_candidates.items())
                     ),
                     queue_budget_seconds=timeout_seconds,
-                    remaining_seconds=max(0, timeout_seconds - elapsed),
+                    remaining_seconds=max(0, int(queue_deadline - time.monotonic())),
                 )
-            sleeper(min(2, max(0, timeout_seconds - elapsed)))
+            sleeper(min(2, max(0.0, queue_deadline - time.monotonic())))
             continue
         stable_empty = 0
-        remaining = timeout_seconds - elapsed
+        remaining = queue_deadline - time.monotonic()
         if remaining <= 0:
             ids = _run_ids(blockers)
             raise WriterQueueTimeout(
@@ -2107,6 +2163,7 @@ def main() -> int:
             current_created_at=created,
             current_attempt_started_at=attempt_started,
             timeout_seconds=queue_timeout_seconds,
+            deadline_monotonic=queue_started + queue_timeout_seconds,
             poll_seconds=max(1, args.poll_seconds),
             settle_seconds=max(0, args.settle_seconds),
             run_sha=run_sha,
@@ -2134,7 +2191,10 @@ def main() -> int:
             api_url=os.getenv("GITHUB_API_URL", "https://api.github.com"),
             repository=os.getenv("GITHUB_REPOSITORY", ""),
             token=os.getenv("GITHUB_TOKEN", ""),
+            deadline_monotonic=queue_started + queue_timeout_seconds,
         )
+        if time.monotonic() >= queue_started + queue_timeout_seconds:
+            raise WriterQueueError("writer_queue_revision_deadline_exhausted")
         revision = evaluate_production_revision(
             run_sha=run_sha,
             main_sha=main_revision,
