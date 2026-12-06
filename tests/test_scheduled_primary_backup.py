@@ -110,3 +110,34 @@ def test_weekend_primary_and_native_backup_share_morning_anchor(tmp_path, day):
     )
     assert second["status"] == "already_delivered"
     assert not second.get("pending_recipient_hashes")
+
+
+@pytest.mark.parametrize("anchor", ["taiwan:2026-12-06:morning", "us:2026-12-04:us_premarket"])
+def test_scheduled_partial_receipt_retry_only_targets_missing_recipient(tmp_path, anchor):
+    path = tmp_path / "ledger.json"
+    recipients = ("synthetic-1", "synthetic-2", "synthetic-3", "synthetic-4")
+    first = EventLedger(path)
+    claim = first.claim_scheduled_brief(anchor, decision_fingerprint="fixture", recipient_hashes=recipients)
+    first.complete_notification_claim(
+        claim["notification_key"], delivered_recipient_hashes=recipients[:3],
+        failed_recipient_hashes=recipients[3:],
+    )
+    retry = EventLedger(path).claim_scheduled_brief(
+        anchor, decision_fingerprint="fixture", recipient_hashes=recipients,
+    )
+    assert retry["status"] == "claimed"
+    assert retry["pending_recipient_hashes"] == ["synthetic-4"]
+
+
+@pytest.mark.parametrize("anchor", ["taiwan:2026-12-06:morning", "us:2026-12-04:us_premarket"])
+def test_scheduled_uncertain_receipt_blocks_automatic_retry(tmp_path, anchor):
+    path = tmp_path / "ledger.json"
+    recipients = ("synthetic-1", "synthetic-2", "synthetic-3", "synthetic-4")
+    first = EventLedger(path)
+    claim = first.claim_scheduled_brief(anchor, decision_fingerprint="fixture", recipient_hashes=recipients)
+    first.complete_notification_claim(claim["notification_key"], uncertain=True)
+    retry = EventLedger(path).claim_scheduled_brief(
+        anchor, decision_fingerprint="fixture", recipient_hashes=recipients,
+    )
+    assert retry["status"] == "uncertain"
+    assert not retry.get("pending_recipient_hashes")
