@@ -843,6 +843,190 @@ def test_wait_for_slot_requires_two_complete_empty_snapshots():
     assert sleeps == [2]
 
 
+def test_wait_for_slot_restarts_empty_snapshot_count_after_recovered_502(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    error = WriterQueueError("writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted; recovery_rounds=4")
+    responses = iter([[], error, [], []])
+    deadlines = []
+
+    def fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        result = next(responses)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    result = wait_for_slot(
+        current_run_id=11, current_created_at=datetime(2026, 8, 31, 8, 1, tzinfo=UTC),
+        timeout_seconds=30, settle_seconds=0, fetcher=fetcher,
+        sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+    )
+    assert result.status == "acquired"
+    assert result.complete_snapshots == 3
+    assert result.recovery_rounds == 4
+    assert len(deadlines) == 4
+    assert set(deadlines) == {30.0}
+    assert now[0] < 30
+
+
+def test_wait_for_slot_permanent_502_fails_within_original_budget(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    calls = []
+
+    def fetcher(**kwargs):
+        calls.append(kwargs["deadline_monotonic"])
+        raise WriterQueueError(
+            "writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted; recovery_rounds=4"
+        )
+
+    with pytest.raises(WriterQueueError, match="writer_queue_transient_http_502"):
+        wait_for_slot(
+            current_run_id=11, timeout_seconds=12, settle_seconds=0, fetcher=fetcher,
+            sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+        )
+    assert now[0] == 12
+    assert calls and set(calls) == {12.0}
+
+
+def test_preopen_502_recovery_preserves_original_prepare_and_delivery_reserve(monkeypatch):
+    # Synthetic timeline based on the 12/4 pre-open queue's 467-second budget.
+    budget, deadline = writer_queue._scheduled_queue_budget(
+        {
+            "scheduled_slot": "pre_open",
+            "scheduled_for_at": "2026-12-04T08:45:00+08:00",
+            "delivery_intent": "notify_candidate",
+        },
+        requested_seconds=3300,
+        now=datetime.fromisoformat("2026-12-04T08:54:13+08:00"),
+    )
+    assert budget == 467
+    assert deadline == "2026-12-04T01:15:00+00:00"
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    deadlines = []
+
+    def fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        if len(deadlines) == 1:
+            now[0] += 90.0
+            raise WriterQueueError(
+                "writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted; recovery_rounds=4"
+            )
+        return []
+
+    result = wait_for_slot(
+        current_run_id=11,
+        current_created_at=datetime(2026, 12, 4, 0, 51, tzinfo=UTC),
+        timeout_seconds=budget,
+        settle_seconds=0,
+        fetcher=fetcher,
+        sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+    )
+    assert result.status == "acquired"
+    assert result.complete_snapshots == 2
+    assert len(deadlines) == 3 and set(deadlines) == {467.0}
+    assert now[0] < budget
+
+
+@pytest.mark.parametrize("delayed_phase", ["snapshot", "revision"])
+def test_wait_for_slot_does_not_admit_after_queue_budget(delayed_phase, monkeypatch):
+    now = [0.0]
+    snapshots = [0]
+    revisions = [0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+
+    def fetcher(**_kwargs):
+        snapshots[0] += 1
+        if delayed_phase == "snapshot" and snapshots[0] == 2:
+            now[0] = 10.0
+        return []
+
+    def revision_fetcher(**_kwargs):
+        revisions[0] += 1
+        if delayed_phase == "revision" and revisions[0] == 3:
+            now[0] = 10.0
+        return "same-sha"
+
+    with pytest.raises(writer_queue.WriterQueueTimeout):
+        wait_for_slot(
+            current_run_id=11,
+            current_created_at=datetime(2026, 12, 4, 0, 51, tzinfo=UTC),
+            timeout_seconds=10,
+            settle_seconds=0,
+            fetcher=fetcher,
+            sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+            run_sha="same-sha",
+            revision_fetcher=revision_fetcher,
+        )
+
+
+def test_wait_for_slot_respects_earlier_outer_deadline(monkeypatch):
+    now = [5.0]
+    deadlines = []
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+
+    def fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        now[0] = 9.0
+        return []
+
+    with pytest.raises(writer_queue.WriterQueueTimeout):
+        wait_for_slot(
+            current_run_id=11,
+            current_created_at=datetime(2026, 12, 4, 0, 51, tzinfo=UTC),
+            timeout_seconds=10,
+            deadline_monotonic=10.0,
+            settle_seconds=0,
+            fetcher=fetcher,
+            sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+        )
+    assert deadlines == [10.0]
+    assert now[0] == 10.0
+
+
+def test_wait_for_slot_verifies_previous_blocker_after_502(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    error = WriterQueueError("writer_queue_transient_http_502:fixture; writer_queue_recovery_exhausted")
+    responses = iter([[_run(10)], error, [], []])
+    verified = []
+
+    def fetcher(**_kwargs):
+        result = next(responses)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    result = wait_for_slot(
+        current_run_id=11, current_created_at=datetime(2026, 8, 31, 8, 1, tzinfo=UTC),
+        timeout_seconds=30, poll_seconds=1, settle_seconds=0, fetcher=fetcher,
+        sleeper=lambda seconds: now.__setitem__(0, now[0] + seconds),
+        blocker_verifier=lambda row, **_kwargs: verified.append(row["id"]) or False,
+    )
+    assert result.status == "acquired"
+    assert verified == [10]
+
+
+@pytest.mark.parametrize("reason", [
+    "writer_queue_job_contract_invalid",
+    "writer_queue_api_http_403",
+    "writer_queue_transient_http_503:fixture; writer_queue_recovery_exhausted",
+    "writer_queue_transient_http_502:fixture",
+])
+def test_wait_for_slot_does_not_retry_unrelated_queue_failure(reason):
+    calls = []
+
+    def fetcher(**_kwargs):
+        calls.append(True)
+        raise WriterQueueError(reason)
+
+    with pytest.raises(WriterQueueError, match=reason):
+        wait_for_slot(current_run_id=11, timeout_seconds=30, settle_seconds=0, fetcher=fetcher)
+    assert len(calls) == 1
+
+
 def test_disappeared_blocker_requires_authoritative_terminal_verification():
     rows = [[_run(10)], [], []]
     verified = []
@@ -921,6 +1105,33 @@ def test_scheduled_queue_wait_preserves_slot_delivery_reserve():
         now=datetime.fromisoformat("2026-09-29T14:45:00+08:00"),
     )
     assert expired[0] == 0
+
+
+@pytest.mark.parametrize(("remaining", "expected_timeout"), [(0.25, 0.25), (30.0, 15.0)])
+def test_main_revision_request_respects_queue_deadline(monkeypatch, remaining, expected_timeout):
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: 100.0)
+    seen = []
+
+    def fake_open(_request, *, timeout):
+        seen.append(timeout)
+        return io.BytesIO(b'{"sha":"same-sha"}')
+
+    monkeypatch.setattr(writer_queue, "urlopen", fake_open)
+    assert writer_queue._fetch_main_revision(
+        api_url="https://api.github.test", repository="owner/repo", token="fixture",
+        deadline_monotonic=100.0 + remaining,
+    ) == "same-sha"
+    assert seen == [expected_timeout]
+
+
+def test_main_revision_never_requests_after_queue_deadline(monkeypatch):
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(writer_queue, "urlopen", lambda *_args, **_kwargs: pytest.fail("unexpected request"))
+    with pytest.raises(WriterQueueError, match="writer_queue_revision_deadline_exhausted"):
+        writer_queue._fetch_main_revision(
+            api_url="https://api.github.test", repository="owner/repo", token="fixture",
+            deadline_monotonic=100.0,
+        )
 
 
 def test_scheduled_notification_queue_requires_immutable_anchor():
@@ -1061,6 +1272,32 @@ def test_writer_queue_cli_stops_before_publication_when_main_moves(monkeypatch, 
     assert "stale_workflow_superseded" in output
     assert "queue_status=superseded" in output_path.read_text(encoding="utf-8")
     assert "should_continue=false" in output_path.read_text(encoding="utf-8")
+
+
+def test_writer_queue_cli_blocks_when_final_revision_returns_at_deadline(monkeypatch, tmp_path):
+    now = [0.0]
+    monkeypatch.setattr(writer_queue.time, "monotonic", lambda: now[0])
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setenv("GITHUB_TOKEN", "fixture")
+    monkeypatch.setenv("GITHUB_SHA", "same-sha")
+    output_path = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output_path))
+    monkeypatch.setattr(sys, "argv", ["writer_queue", "--run-id", "11", "--settle-seconds", "0"])
+    monkeypatch.setattr(writer_queue, "_scheduled_queue_budget", lambda *_args, **_kwargs: (10, ""))
+    monkeypatch.setattr(writer_queue, "wait_for_slot", lambda **_kwargs: QueueResult(2, 2, ()))
+    deadlines = []
+
+    def revision_fetcher(**kwargs):
+        deadlines.append(kwargs["deadline_monotonic"])
+        now[0] = 10.0
+        return "same-sha"
+
+    monkeypatch.setattr(writer_queue, "_fetch_main_revision", revision_fetcher)
+    assert main() == 1
+    assert deadlines == [10.0]
+    output = output_path.read_text(encoding="utf-8")
+    assert "should_continue=false" in output
+    assert "writer_queue_revision_deadline_exhausted" in output
 
 
 def test_us_premarket_superseded_run_dispatches_one_fixed_slot_successor(monkeypatch, capsys, tmp_path):
