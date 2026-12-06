@@ -39,6 +39,11 @@ def test_us_primary_and_native_backup_share_anchor_and_receipt(tmp_path, instant
     key = anchor_key("us_premarket", primary["slot_date"])
     first = ledger.claim_scheduled_brief(key, decision_fingerprint="fixture", recipient_hashes=recipients)
     assert first["status"] == "claimed"
+    concurrent = EventLedger(tmp_path / "ledger.json").claim_scheduled_brief(
+        anchor_key("us_premarket", backup["slot_date"]),
+        decision_fingerprint="fixture", recipient_hashes=recipients,
+    )
+    assert concurrent["status"] == "in_flight"
     ledger.complete_notification_claim(first["notification_key"], delivered_recipient_hashes=recipients)
     second = EventLedger(tmp_path / "ledger.json").claim_scheduled_brief(
         anchor_key("us_premarket", backup["slot_date"]),
@@ -95,6 +100,10 @@ def test_weekend_primary_and_native_backup_share_morning_anchor(tmp_path, day):
     key = anchor_key("morning", day)
     first = ledger.claim_scheduled_brief(key, decision_fingerprint="fixture", recipient_hashes=recipients)
     assert first["status"] == "claimed"
+    concurrent = EventLedger(tmp_path / "ledger.json").claim_scheduled_brief(
+        key, decision_fingerprint="fixture", recipient_hashes=recipients,
+    )
+    assert concurrent["status"] == "in_flight"
     ledger.complete_notification_claim(first["notification_key"], delivered_recipient_hashes=recipients)
     second = EventLedger(tmp_path / "ledger.json").claim_scheduled_brief(
         key, decision_fingerprint="fixture", recipient_hashes=recipients,
