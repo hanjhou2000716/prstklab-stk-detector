@@ -68,6 +68,24 @@ def test_winter_early_us_dispatch_is_rejected_and_holiday_is_not_due():
     assert diagnose(holiday)["context"] is None
 
 
+def test_us_external_backup_at_three_minutes_keeps_anchor_but_past_five_fails():
+    anchor = datetime.fromisoformat("2026-12-04T09:00:00-05:00")
+    def diagnose(delay):
+        now = anchor + timedelta(seconds=delay)
+        return resolve_schedule_diagnostic(
+            "us_premarket", now, trigger_kind="repository_dispatch", contract_version="4",
+            time_zone="America/New_York", dispatch_unix=str(int(now.timestamp())),
+            dispatch_trace_id="offline-fixture",
+        )
+    allowed = diagnose(180)
+    assert allowed["valid"] is True
+    assert allowed["context"]["scheduled_for_at"] == anchor.isoformat()
+    assert allowed["context"]["delivery_intent"] == "notify_candidate"
+    rejected = diagnose(301)
+    assert rejected["valid"] is False
+    assert rejected["reason"] == "invalid_schedule_context:slot_mismatch"
+
+
 def test_late_native_backup_keeps_original_us_anchor_without_notification():
     start = datetime.fromisoformat("2026-12-04T09:00:00-05:00")
     context = resolve_slot_context(
