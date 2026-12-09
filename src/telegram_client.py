@@ -1085,7 +1085,7 @@ def send_text_briefs_audited(
             receipt = TextDeliveryReceipt(
                 alert_id, release_id, snapshot_id, recipient_hash, "delivered",
                 message_id=result.message_id, observation_id=observation_id,
-                prstk_risk_level=prstk_risk_level, sent_at=result.sent_at,
+                prstk_risk_level=prstk_risk_level, sent_at=_telegram_sent_at(getattr(result, "sent_at", None)),
             )
             receipts.append(_confirm_text_snapshot(receipt, chat_id, confirm_snapshot))
     return tuple(receipts)

@@ -2178,7 +2178,7 @@ def send(
             if (issue := getattr(delivery, "snapshot_error", None) or getattr(delivery, "error_class", None))
             in {"snapshot_publication_failed", "snapshot_confirmation_failed", "snapshot_send_timestamp_missing"}
         ]
-        output["snapshot_issue_count"] = len(snapshot_issues)
+        output["snapshot_issue_count"] = str(len(snapshot_issues))
         output["snapshot_issue_codes"] = ",".join(sorted(set(snapshot_issues)))
     if isinstance(event, dict) and str(event.get("source_key") or "").strip().casefold() == "financialjuice":
         output["financialjuice_delivery_trace"] = {

@@ -1,9 +1,11 @@
+import hashlib
 import json
 from datetime import UTC, datetime
 
 import pytest
 
 from src import scheduled_delivery
+from src.alert_snapshot_publication import SnapshotTransport
 from src.market_digest import build_taiwan_holiday_notice_digest
 from src.release_gate import ReleaseGateResult
 from src.scheduled_delivery import (
@@ -780,7 +782,8 @@ def test_scheduled_delivery_never_falls_back_to_event_on_publish_only_snapshot(t
     assert "notification_reason=late_schedule_publish_only" in text
 
 
-def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monkeypatch):
+@pytest.mark.parametrize("snapshot_enabled", [False, True])
+def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monkeypatch, snapshot_enabled):
     snapshot_path = tmp_path / "market.json"
     manifest_path = tmp_path / "release-manifest.json"
     snapshot_path.write_text(
@@ -790,6 +793,32 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
     manifest_path.write_text("{}", encoding="utf-8")
     output = tmp_path / "output"
     _patch_ready(monkeypatch, output)
+    staged = {}
+    confirmed = []
+    transport = None
+    if snapshot_enabled:
+        data = tmp_path / "data"
+        (data / "alerts").mkdir(parents=True)
+        alert = {
+            "notification_id": "event-1", "release_id": "release-1",
+            "snapshot_id": "market-12345678", "observation_id": "obs-1",
+            "canonical_content_hash": "a" * 64, "title": "原始通知正文",
+        }
+        body = json.dumps(alert, ensure_ascii=False).encode()
+        row = {**alert, "path": "alerts/original.json", "sha256": hashlib.sha256(body).hexdigest()}
+        index = json.dumps({"alerts": [row]}).encode()
+        (data / row["path"]).write_bytes(body)
+        (data / "alert-index.json").write_bytes(index)
+        manifest = {"artifact_hashes": {"alert-index.json": hashlib.sha256(index).hexdigest()}}
+        monkeypatch.setattr(
+            scheduled_delivery, "verify_release_for_delivery",
+            lambda **_: ReleaseGateResult(True, "release-1", "market-12345678", manifest=manifest),
+        )
+        transport = SnapshotTransport(
+            stage=lambda key, html, deadline: staged.__setitem__(key, (html, deadline)),
+            read_public=lambda url: staged[url.rsplit("/", 1)[-1]][0],
+            confirm=lambda key, sent_at: confirmed.append((key, sent_at)),
+        )
     event = {
         "source_key": "official",
         "event_cluster_key": "event-1",
@@ -827,6 +856,14 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
 
     def sender(**kwargs):
         captured.update(kwargs)
+        if snapshot_enabled:
+            red = kwargs["snapshot_link"](kwargs["chat_ids"][0])
+            key = red.rsplit("/", 1)[-1]
+            html, deadline = staged[key]
+            assert red == f"https://example.test/app/notification/{key}"
+            assert "原始通知正文" in html.decode()
+            assert deadline == int(kwargs["delivery_deadline"].timestamp())
+            kwargs["confirm_snapshot"](kwargs["chat_ids"][0], deadline - 1)
         return (TextDeliveryReceipt(
             kwargs["alert_id"], kwargs["release_id"], kwargs["snapshot_id"],
             "hash", "delivered", message_id=1, observation_id=kwargs.get("observation_id", ""),
@@ -837,7 +874,7 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
         "send_text_briefs_audited",
         sender,
     )
-    scheduled_delivery.send(snapshot_path, "morning", manifest_path)
+    scheduled_delivery.send(snapshot_path, "morning", manifest_path, snapshot_transport=transport)
     text = output.read_text(encoding="utf-8")
     assert "sent=true" in text
     assert "delivery_mode=text" in text
@@ -851,6 +888,10 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
         snapshot_id="market-12345678",
         observation_id="obs-1",
     )
+    if snapshot_enabled:
+        assert captured["dashboard_url"] == "https://example.test/app"
+        assert len(confirmed) == 1
+        assert "snapshot_issue_count=0" in text
 
 
 def test_scheduled_market_delivery_does_not_require_fresh_research(tmp_path, monkeypatch):
