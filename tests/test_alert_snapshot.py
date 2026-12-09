@@ -26,8 +26,13 @@ def test_verified_snapshot_renders_original_content_and_links(slot):
         **identity.fields(),
         "canonical_content_hash": "a" * 64,
         "title": "原文 <script>",
+        "report_summary": {"text": "原始報告總結"},
+        "briefing": {"session_news_summary": {"headline": "原始新聞", "summary": "市場背景"}},
         "created_at": "2026-12-09T14:42:00+08:00",
-        "market_evidence": [{"ticker": "TAIEX", "price": 41000}],
+        "market_evidence": [{
+            "ticker": "TAIEX", "price": 41000, "change_percent": -0.25,
+            "source_url": "https://exchange.example/close?day=2026-12-09",
+        }],
         "source_evidence": [{"url": "source?x=1&y=2"}, {"url": "javascript:alert(1)"}],
     }
     body = json.dumps(alert).encode()
@@ -35,7 +40,9 @@ def test_verified_snapshot_renders_original_content_and_links(slot):
     live_url = "https://example.test/detector/"
     html = render_snapshot_html(body, row, identity, live_url=live_url)
     assert "原文 &lt;script&gt;" in html
-    assert "TAIEX · 41000" in html
+    assert "原始報告總結" in html and "原始新聞" in html and "市場背景" in html
+    assert "TAIEX · 41000 · -0.25" in html
+    assert 'href="https://exchange.example/close?day=2026-12-09"' in html
     assert 'href="https://example.test/detector/source?x=1&amp;y=2"' in html
     assert 'href="https://example.test/detector/"' in html
     assert "javascript:" not in html

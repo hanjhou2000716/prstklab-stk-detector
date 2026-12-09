@@ -101,20 +101,34 @@ def render_snapshot_html(
         raise AlertArchiveError("snapshot_live_url_invalid")
     title = escape(str(alert.get("title") or "Detector 通知快照"))
     sections = []
+    report = alert.get("report_summary")
+    briefing = alert.get("briefing")
+    session = briefing.get("session_news_summary") if isinstance(briefing, dict) else None
+    narrative = [alert.get(key) for key in (
+        "public_short_message", "event", "why_important", "possible_linkage", "stock_observation",
+    )]
+    if isinstance(report, dict):
+        narrative.append(report.get("text"))
+    if isinstance(session, dict):
+        narrative.extend((session.get("headline"), session.get("summary")))
     for value in dict.fromkeys(
-        str(alert.get(key) or "").strip()
-        for key in ("public_short_message", "event", "why_important", "possible_linkage", "stock_observation")
+        value.strip() for value in narrative if isinstance(value, str)
     ):
         if value and escape(value) != title:
             sections.append(f"<p>{escape(value)}</p>")
     quotes = []
-    for quote in alert.get("market_evidence") or []:
+    market_evidence = alert.get("market_evidence") or []
+    for quote in market_evidence:
         if isinstance(quote, dict):
-            values = (quote.get(key) for key in ("ticker", "price", "change_pct", "as_of"))
+            values = (
+                quote.get("ticker"), quote.get("price"),
+                quote.get("change_percent", quote.get("change_pct")),
+                quote.get("as_of"),
+            )
             quotes.append("<li>" + " · ".join(escape(str(value)) for value in values if value is not None) + "</li>")
     links = []
     seen = set()
-    for source in [alert, *(alert.get("source_evidence") or [])]:
+    for source in [alert, session, *(alert.get("source_evidence") or []), *market_evidence]:
         if not isinstance(source, dict):
             continue
         href = _source_href(live_url, source.get("source_url") or source.get("url"))

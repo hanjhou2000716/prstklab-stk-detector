@@ -2171,6 +2171,15 @@ def send(
         ),
         "risk": event_risk,
     }
+    if snapshot_transport is not None and fj_delivery is None and not local_snapshot_fallback:
+        snapshot_issues = [
+            issue
+            for delivery in deliveries
+            if (issue := getattr(delivery, "snapshot_error", None) or getattr(delivery, "error_class", None))
+            in {"snapshot_publication_failed", "snapshot_confirmation_failed", "snapshot_send_timestamp_missing"}
+        ]
+        output["snapshot_issue_count"] = len(snapshot_issues)
+        output["snapshot_issue_codes"] = ",".join(sorted(set(snapshot_issues)))
     if isinstance(event, dict) and str(event.get("source_key") or "").strip().casefold() == "financialjuice":
         output["financialjuice_delivery_trace"] = {
             "observation_id_hash": event.get("observation_id_hash"),
