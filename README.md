@@ -779,6 +779,29 @@ remains in the Mini App and receipt. This is a
 presentation-only contract; alert qualification, deduplication, Alert Budget,
 release lineage and safety gates are unchanged.
 
+### Telegram notification snapshot preview
+
+Run the local two-link preview with synthetic data:
+
+```sh
+python -m src.alert_snapshot_preview --site site --database detector-preview.sqlite --sample --base-path /prstklab-stk-detector
+```
+
+Open the printed red link for the fixed notification and the blue link for
+the Detector site. Keep the database outside the static site directory.
+
+The sender integration is opt-in. A review environment needs an HTTPS
+origin serving both the Detector and its notification routes, durable
+snapshot storage, and an authenticated snapshot write endpoint.
+`DETECTOR_SNAPSHOT_ENDPOINT` and `DETECTOR_SNAPSHOT_TOKEN` configure the sender.
+The local preview server is for development. The existing GitHub Pages
+deployment alone does not supply the dynamic routes.
+
+To roll back the sender integration after a future cutover, remove both
+snapshot variables from the sender environment. Keep serving existing
+snapshot links until their original deadlines and allow cleanup to finish.
+Delivery receipts and audit records are outside the snapshot database.
+
 ### Renderer and release recovery
 
 Production photo delivery requires the locked Playwright/Pillow dependencies

@@ -594,6 +594,40 @@ def test_audited_text_delivery_records_success_and_failure_without_fail_fast(mon
     assert receipts[1].error_class == "temporary_transport"
 
 
+def test_audited_snapshot_publication_and_confirmation_are_distinct(monkeypatch):
+    calls = []
+
+    def snapshot_link(chat_id):
+        calls.append(("publish", chat_id))
+        if chat_id == "blocked":
+            raise OSError("publication unavailable")
+        return "https://example.test/app/notification/verified"
+
+    def send(**kwargs):
+        calls.append(("send", kwargs["chat_id"]))
+        assert kwargs["target_url"] == "https://example.test/app/notification/verified"
+        return telegram_client.TelegramResult(message_id=42, sent_at=1796817750)
+
+    def confirm(chat_id, sent_at):
+        calls.append(("confirm", chat_id, sent_at))
+        raise OSError("confirmation unavailable")
+
+    monkeypatch.setattr(telegram_client, "send_brief", send)
+    blocked, delivered = send_text_briefs_audited(
+        token="fake", chat_ids=("blocked", "online"), text="市場事件。",
+        dashboard_url="https://example.test/app", alert_id="alert",
+        release_id="release", snapshot_id="snapshot",
+        snapshot_link=snapshot_link, confirm_snapshot=confirm,
+    )
+    assert calls == [
+        ("publish", "blocked"), ("publish", "online"),
+        ("send", "online"), ("confirm", "online", 1796817750),
+    ]
+    assert blocked.status == "failed" and blocked.error_class == "snapshot_publication_failed"
+    assert delivered.status == "delivered" and delivered.message_id == 42
+    assert delivered.snapshot_error == "snapshot_confirmation_failed"
+
+
 def test_audited_fj_sender_preserves_producer_selected_summary(monkeypatch):
     captured = {}
 

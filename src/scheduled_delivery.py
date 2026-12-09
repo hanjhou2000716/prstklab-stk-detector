@@ -13,6 +13,13 @@ from urllib.parse import urlsplit
 
 from src.alert_budget import decide_alert_budget
 from src.alert_orchestrator import content_is_incomplete, notification_key_for_event, recipient_hash
+from src.alert_snapshot import AlertSnapshotIdentity
+from src.alert_snapshot_publication import (
+    SnapshotTransport,
+    http_snapshot_transport,
+    load_verified_release_snapshot,
+    publish_notification_snapshot,
+)
 from src.briefing_cards import build_briefing_snapshot
 from src.config import get_settings
 from src.creator_provider_registry import creator_ids
@@ -1494,6 +1501,7 @@ def send(
     run_id: str | None = None,
     allow_local_snapshot_fallback: bool = False,
     deployment_identity_verified: bool = True,
+    snapshot_transport: SnapshotTransport | None = None,
 ) -> None:
     """Send after release verification, or use a verified local report on Pages outage."""
     try:
@@ -1936,6 +1944,34 @@ def send(
         else:
             slot_context_value = briefing.get("slot_context")
             slot_context = slot_context_value if isinstance(slot_context_value, dict) else {}
+            deadline = scheduled_delivery_deadline(
+                slot, slot_context, slot_key=delivery_claim_key or effective_slot_key,
+            )
+            snapshot_options: dict[str, Any] = {}
+            if snapshot_transport is not None and not local_snapshot_fallback:
+                transport = snapshot_transport
+                identity = AlertSnapshotIdentity(alert_id, gate.release_id, snapshot_id, observation_id)
+                data_directory = manifest_path.parent
+                if data_directory.name != "data":
+                    data_directory /= "data"
+                source, index_row = load_verified_release_snapshot(data_directory, gate, identity)
+                keys: dict[str, str] = {}
+
+                def snapshot_link(chat_id: str) -> str:
+                    key, url = publish_notification_snapshot(
+                        source, index_row, identity,
+                        delivery_key=f"{delivery_claim_key}:{recipient_hash(chat_id)}",
+                        live_url=settings.dashboard_url,
+                        publish=lambda key, html: transport.stage(key, html, int(deadline.timestamp())),
+                        read_public=transport.read_public,
+                    )
+                    keys[chat_id] = key
+                    return url
+
+                def confirm_snapshot(chat_id: str, sent_at: int) -> None:
+                    transport.confirm(keys[chat_id], sent_at)
+
+                snapshot_options = {"snapshot_link": snapshot_link, "confirm_snapshot": confirm_snapshot}
             deliveries = send_text_briefs_audited(
                 token=settings.telegram_bot_token or "",
                 chat_ids=send_chat_ids,
@@ -1949,10 +1985,9 @@ def send(
                 prstk_risk_level=canonical_prstk_risk_level(event),
                 message_kind="scheduled_brief",
                 notification_key=delivery_claim_key,
-                delivery_deadline=scheduled_delivery_deadline(
-                    slot, slot_context, slot_key=delivery_claim_key or effective_slot_key,
-                ),
+                delivery_deadline=deadline,
                 include_dashboard_button=not local_snapshot_fallback,
+                **snapshot_options,
             )
     except (OSError, ValueError) as exc:
         if event is None or str(event.get("source_key") or event.get("source") or "").strip().casefold() != "financialjuice":
@@ -2240,6 +2275,9 @@ def main() -> int:
             ),
         )
     else:
+        snapshot_endpoint = os.getenv("DETECTOR_SNAPSHOT_ENDPOINT", "")
+        snapshot_token = os.getenv("DETECTOR_SNAPSHOT_TOKEN", "")
+        transport = http_snapshot_transport(snapshot_endpoint, snapshot_token) if snapshot_endpoint or snapshot_token else None
         send(
             args.snapshot,
             args.slot,
@@ -2249,6 +2287,7 @@ def main() -> int:
             slot_key=args.slot_key,
             allow_local_snapshot_fallback=args.allow_local_snapshot_fallback,
             deployment_identity_verified=args.deployment_identity_verified,
+            snapshot_transport=transport,
         )
     return 0
 
