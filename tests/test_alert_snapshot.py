@@ -11,12 +11,46 @@ from src.alert_snapshot import AlertSnapshotIdentity, load_snapshot_source, rend
 from src.alert_snapshot_http import snapshot_response
 from src.alert_snapshot_preview import preview_server
 from src.alert_snapshot_publication import (
+    http_snapshot_transport,
     import_legacy_snapshot,
     load_verified_release_snapshot,
     publish_notification_snapshot,
 )
 from src.alert_snapshot_store import LIFETIME_SECONDS, AlertSnapshotStore
 from src.release_gate import ReleaseGateResult
+
+
+def test_snapshot_transport_keeps_write_token_out_of_public_read(monkeypatch):
+    from types import SimpleNamespace
+
+    calls = []
+
+    def put(url, **kwargs):
+        calls.append((url, kwargs))
+        return SimpleNamespace(status_code=204)
+
+    cached = True
+
+    def get(url, **kwargs):
+        calls.append((url, kwargs))
+        header = "public, max-age=60" if cached else "private, no-store"
+        return SimpleNamespace(status_code=200, headers={"Cache-Control": header}, content=b"snapshot")
+
+    monkeypatch.setattr("src.alert_snapshot_publication.requests.put", put)
+    monkeypatch.setattr("src.alert_snapshot_publication.requests.get", get)
+    transport = http_snapshot_transport("https://example.test/internal/snapshots", "fixture-token")
+    transport.stage("key", b"snapshot", 123)
+    transport.confirm("key", 100)
+    assert calls[0][0].endswith("/key/stage") and calls[0][1]["json"]["deadline"] == 123
+    assert calls[1][0].endswith("/key/confirm") and calls[1][1]["json"]["sent_at"] == 100
+    assert all(call[1]["headers"]["Authorization"] == "Bearer fixture-token" for call in calls)
+    url = "https://example.test/detector/notification/key"
+    with pytest.raises(AlertArchiveError, match="snapshot_public_read_rejected"):
+        transport.read_public(url)
+    cached = False
+    assert transport.read_public(url) == b"snapshot"
+    assert all("Authorization" not in kwargs["headers"] for _, kwargs in calls[2:])
+    assert all(kwargs["allow_redirects"] is False for _, kwargs in calls)
 
 
 @pytest.mark.parametrize("slot", ["morning", "pre_open", "post_close"])

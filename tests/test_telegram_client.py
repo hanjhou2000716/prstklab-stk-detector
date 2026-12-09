@@ -1039,16 +1039,50 @@ def test_guarded_text_respects_existing_recipient_state(
         lambda *args, **kwargs: telegram_calls.append(args),
     )
 
+    def unexpected_snapshot_call(*_args):
+        pytest.fail("a guarded replay must not publish or confirm a snapshot")
+
     receipt, = send_text_briefs_audited(
         token="token", chat_ids=("1001",), text="市場事件已確認。",
         dashboard_url="https://example.test/app", alert_id="alert",
         release_id="release", snapshot_id="snapshot", notification_key="event-key",
+        snapshot_link=unexpected_snapshot_call, confirm_snapshot=unexpected_snapshot_call,
     )
 
     assert telegram_calls == []
     assert receipt.status == expected_status
     assert receipt.error_class == expected_error
     assert receipt.message_id == message_id
+
+
+def test_guarded_text_records_terminal_failure_when_snapshot_cannot_publish(monkeypatch):
+    from src.telegram_delivery_guard import GuardReservation
+
+    monkeypatch.setattr(
+        "src.telegram_delivery_guard.reserve_and_start",
+        lambda **_kwargs: GuardReservation(True, "sending", "attempt-1"),
+    )
+    records = []
+    monkeypatch.setattr(
+        "src.telegram_delivery_guard.record_result",
+        lambda **kwargs: records.append(kwargs) or kwargs["status"],
+    )
+    monkeypatch.setattr(
+        "src.telegram_client.requests.post",
+        lambda *_args, **_kwargs: pytest.fail("Telegram must not be called"),
+    )
+
+    def unavailable(_chat_id):
+        raise OSError("snapshot service unavailable")
+
+    receipt, = send_text_briefs_audited(
+        token="fixture", chat_ids=("1001",), text="市場事件已確認。",
+        dashboard_url="https://example.test/app", alert_id="alert",
+        release_id="release", snapshot_id="snapshot", notification_key="event-key",
+        snapshot_link=unavailable,
+    )
+    assert len(records) == 1 and records[0]["status"] == "terminal_failed"
+    assert receipt.status == "failed" and receipt.error_class == "snapshot_publication_failed"
 
 
 @pytest.mark.parametrize(
