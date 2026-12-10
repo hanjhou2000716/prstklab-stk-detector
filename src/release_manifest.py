@@ -65,6 +65,7 @@ ALERT_RETENTION_DAYS = 30
 ALERT_LOOKUP_NODE_MAX_BYTES = 64 * 1024
 CANONICAL_HASH_VERSION = 2
 PUBLIC_ALERT_IDENTITY_VERSION = "public-alert-identity-v1"
+YAHOO_ARTICLE_IDENTITY_VERSION = "public-yahoo-article-v1"
 PUBLIC_ALERT_NEWS_SOURCES = frozenset({
     "google_news", "cnyes", "reuters", "yahoo_news", "yahoo_finance", "market_news",
 })
@@ -77,7 +78,9 @@ def _canonical_json(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
-def _public_alert_identity(event: dict[str, Any]) -> tuple[str, str, str]:
+def _public_alert_identity(
+    event: dict[str, Any], *, morning_yahoo_article_ids: bool = False,
+) -> tuple[str, str, str]:
     """Return a release-facing identity for ordinary sourced news only.
 
     Delivery claims remain keyed by the existing event ledger.  The public
@@ -86,10 +89,16 @@ def _public_alert_identity(event: dict[str, Any]) -> tuple[str, str, str]:
     short time bucket.
     """
     source = str(event.get("source_key") or event.get("source") or "").strip().casefold()
+    yahoo_article = (
+        morning_yahoo_article_ids
+        and source == "yahoo taiwan finance"
+        and str(event.get("provider") or "").strip().casefold() == "yahoo_finance"
+        and not any(event.get(key) for key in ("notification_key", "event_key", "notification_id"))
+    )
     kind = str(event.get("kind") or "").strip().casefold()
     if (
         is_financialjuice_row(event)
-        or source not in PUBLIC_ALERT_NEWS_SOURCES
+        or (source not in PUBLIC_ALERT_NEWS_SOURCES and not yahoo_article)
         or kind in {"market_signal", "official_event", "scheduled_briefing", "financialjuice"}
         or source == "financialjuice"
         or event.get("required_for_release") is True
@@ -102,10 +111,26 @@ def _public_alert_identity(event: dict[str, Any]) -> tuple[str, str, str]:
             return "", "", ""
     except (TypeError, ValueError):
         pass
-    canonical_url = normalize_source_url(event_source_url(event))
-    published = _parse_artifact_time(event.get("published_at") or event.get("released_at"))
-    if not source or not canonical_url or published is None:
+    try:
+        canonical_url = normalize_source_url(event_source_url(event))
+    except ValueError:
         return "", "", ""
+    published = _parse_artifact_time(event.get("published_at") or event.get("released_at"))
+    if not canonical_url or published is None:
+        return "", "", ""
+    if yahoo_article:
+        # The feed's article permalink survives editorial revisions. Keep it
+        # separate from the ledger claim and the immutable per-release content.
+        article = urlparse(canonical_url)
+        if (
+            article.scheme != "https"
+            or article.netloc != "tw.stock.yahoo.com"
+            or not re.fullmatch(r"/news/[^/]+\.html", article.path)
+        ):
+            return "", "", ""
+        article_identity = {"version": YAHOO_ARTICLE_IDENTITY_VERSION, "canonical_url": canonical_url}
+        digest = hashlib.sha256(_canonical_json(article_identity)).hexdigest()
+        return f"yahoo-article-v1-{digest}", YAHOO_ARTICLE_IDENTITY_VERSION, digest
     published_at = published.isoformat()
     content = {
         "title": " ".join(str(event.get("title") or event.get("brief_title") or "").split()).casefold(),
@@ -242,11 +267,14 @@ def _alert_projection(
     event: dict[str, Any], *, release_id: str, market_snapshot_id: str, created_at: str,
     session_news_summary: dict[str, Any] | None = None,
     identity_evidence: dict[str, Any] | None = None,
+    morning_yahoo_article_ids: bool = False,
 ) -> dict[str, Any]:
     """Create the immutable public detail for one notification identity."""
     # Use the same identity as the delivery/event ledger. A cluster key groups
     # related stories and is not unique enough for immutable alert filenames.
-    notification_id, public_identity_version, public_identity_fingerprint = _public_alert_identity(event)
+    notification_id, public_identity_version, public_identity_fingerprint = _public_alert_identity(
+        event, morning_yahoo_article_ids=morning_yahoo_article_ids,
+    )
     identity_origin = "public_news"
     if not notification_id:
         notification_id, identity_origin = notification_key_and_origin(event)
@@ -569,7 +597,7 @@ def _alert_has_pending_receipt(item: dict[str, Any]) -> bool:
 
 def _publish_alert_artifacts(
     *, root: Path, market: dict[str, Any], release_id: str, created_at: str,
-    resolved: dict[str, Path], hashes: dict[str, str],
+    resolved: dict[str, Path], hashes: dict[str, str], morning_yahoo_article_ids: bool = False,
 ) -> dict[str, Any]:
     """Write release-bound alert details and a bounded historical index.
 
@@ -694,7 +722,7 @@ def _publish_alert_artifacts(
             market_snapshot_id=str(market.get("snapshot_id") or ""),
             created_at=created_at,
             session_news_summary=copy.deepcopy(session_news_summary),
-            identity_evidence=evidence,
+            identity_evidence=evidence, morning_yahoo_article_ids=morning_yahoo_article_ids,
         )
         artifact["notification_view_context"] = copy.deepcopy(notification_view_context)
         add_projection(artifact, optional=_optional_background_news(event, market), evidence=evidence)
@@ -1376,6 +1404,7 @@ def build_release_manifest(
     creator_public_artifact: dict[str, Any] | None = None,
     creator_records: list[dict[str, Any]] | None = None,
     creator_morning_batch: bool = False,
+    morning_yahoo_article_ids: bool = False,
 ) -> dict[str, Any]:
     """Build a manifest without fabricating readiness.
 
@@ -1557,6 +1586,12 @@ def build_release_manifest(
         "artifact_hashes": hashes,
         "policy_version": policy,
     }
+    briefing = market.get("briefing") if isinstance(market, dict) else None
+    use_morning_article_ids = (
+        morning_yahoo_article_ids and isinstance(briefing, dict) and briefing.get("slot") == "morning"
+    )
+    if use_morning_article_ids:
+        release_material["morning_article_identity"] = YAHOO_ARTICLE_IDENTITY_VERSION
     if creator_input_hash:
         release_material["creator_input_hash"] = creator_input_hash
     if external_metadata is not None:
@@ -1577,7 +1612,7 @@ def build_release_manifest(
     if not financialjuice_boundary["fatal_alert_contract_errors"]:
         alert_lookup_descriptor = _publish_alert_artifacts(
             root=root, market=market, release_id=release_id, created_at=created_at,
-            resolved=resolved, hashes=hashes,
+            resolved=resolved, hashes=hashes, morning_yahoo_article_ids=use_morning_article_ids,
         )
         alert_projection_diagnostics.update({
             key: value
@@ -2075,6 +2110,10 @@ def main() -> int:
         "--verify-only", action="store_true",
         help="verify an existing manifest and its referenced artifacts without rebuilding",
     )
+    parser.add_argument(
+        "--morning-yahoo-article-ids", action="store_true",
+        help="separate Yahoo background articles in the scheduled morning release without changing notification keys",
+    )
     parser.add_argument("--result-output", type=Path, default=None, help="atomic release-build-result-v1 destination")
     args = parser.parse_args()
     if args.verify_only:
@@ -2121,6 +2160,7 @@ def main() -> int:
             max_research_age_hours=args.max_research_age_hours,
             creator_records=creator_records,
             creator_morning_batch=args.creator_morning_batch,
+            morning_yahoo_article_ids=args.morning_yahoo_article_ids,
         )
         write_release_manifest(manifest, args.output)
     except Exception as exc:

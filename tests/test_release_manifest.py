@@ -452,6 +452,124 @@ def test_distinct_news_sharing_a_theme_cluster_get_distinct_public_notification_
     assert verify_release_files(manifest, root=tmp_path / "site") == []
 
 
+def test_morning_yahoo_articles_with_shared_legacy_key_publish_independently(tmp_path):
+    # December 10 production diagnostics preserve projection fingerprints only.
+    # These synthetic rows use the verified historical Yahoo producer shape.
+    _artifacts(tmp_path)
+    data_dir = tmp_path / "site" / "data"
+    market_path = data_dir / "market.json"
+    market = json.loads(market_path.read_text(encoding="utf-8"))
+    briefing_id = "briefing-morning-20261210"
+    market["briefing"] = {
+        "slot": "morning",
+        "briefing_id": briefing_id,
+        "observation_id": "briefing-observation-20261210",
+        "notification_eligible": True,
+        "status": "ready",
+        "public_short_message": "Morning report",
+        "canonical_content_hash": hashlib.sha256(b"Morning report").hexdigest(),
+        "canonical_hash_version": 2,
+    }
+    shared = {
+        "kind": "major_event",
+        "source": "Yahoo Taiwan Finance",
+        "provider": "yahoo_finance",
+        "published_at": "2026-12-09T21:12:00Z",
+        "importance": 4,
+        "notification_status": "eligible",
+    }
+    first = {
+        **shared,
+        "title": "台積電新廠進度更新",
+        "event": "第一則：新廠工程進度。",
+        "event_cluster_key": "construction",
+        "observation_id": "construction-1",
+        "source_trace": {"source_url": "https://tw.stock.yahoo.com/news/construction.html"},
+    }
+    second = {
+        **shared,
+        "title": "台積電供應商公布新訂單",
+        "event": "第二則：供應商公布訂單。",
+        "event_cluster_key": "orders",
+        "observation_id": "orders-1",
+        "source_trace": {"source_url": "https://tw.stock.yahoo.com/news/orders.html"},
+    }
+    legacy_key = notification_key_for_event(first)
+    assert legacy_key == notification_key_for_event(second)
+    assert _public_alert_identity(first) == ("", "", "")
+
+    def publish(items, snapshot, *, morning=True):
+        market["snapshot_id"] = snapshot
+        market["events"] = {"items": items}
+        market_path.write_text(json.dumps(market, ensure_ascii=False), encoding="utf-8")
+        manifest = build_release_manifest(root=tmp_path, morning_yahoo_article_ids=morning)
+        assert manifest["status"] == "ready", manifest["alert_projection_diagnostics"]
+        assert verify_release_files(manifest, root=tmp_path / "site") == []
+        rows = json.loads((data_dir / "alert-index.json").read_text(encoding="utf-8"))["alerts"]
+        return manifest, {row["notification_id"]: row for row in rows if row["release_id"] == manifest["release_id"]}
+
+    original, rows = publish([first, second, first], "morning-original")
+    ids = set(rows)
+    first_id = _public_alert_identity(first, morning_yahoo_article_ids=True)[0]
+    second_id = _public_alert_identity(second, morning_yahoo_article_ids=True)[0]
+    assert ids == {briefing_id, first_id, second_id}
+    assert len(ids) == 3 and legacy_key not in ids
+    briefing = json.loads((data_dir / rows[briefing_id]["path"]).read_bytes())
+    assert briefing["public_short_message"] == "Morning report"
+    assert original["alert_projection_diagnostics"]["duplicate_projection_count"] == 1
+    paths_and_bytes = {row["path"]: (data_dir / row["path"]).read_bytes() for row in rows.values()}
+    _, replay = publish([first, second, first], "morning-original")
+    assert {key: row["sha256"] for key, row in replay.items()} == {key: row["sha256"] for key, row in rows.items()}
+    _, reversed_rows = publish([second, first], "morning-reversed")
+    assert set(reversed_rows) == ids
+
+    revision = {
+        **first,
+        "event": "Article updated with additional construction details.",
+        "observation_id": "construction-2",
+        "source_url": "https://tw.stock.yahoo.com/news/construction.html?utm_source=rss",
+    }
+    _, revised_rows = publish([revision, second], "morning-revised")
+    assert set(revised_rows) == ids
+    assert revised_rows[first_id]["canonical_content_hash"] != rows[first_id]["canonical_content_hash"]
+    assert revised_rows[first_id]["path"] != rows[first_id]["path"]
+    assert all((data_dir / path).read_bytes() == raw for path, raw in paths_and_bytes.items())
+
+    default_release, default_rows = publish([first], "morning-revised", morning=False)
+    scoped_release, scoped_rows = publish([first], "morning-revised")
+    assert default_release["release_id"] != scoped_release["release_id"]
+    assert set(default_rows) == {briefing_id, legacy_key}
+    assert set(scoped_rows) == {briefing_id, first_id}
+
+
+@pytest.mark.parametrize("override", [
+    {"provider": "other"},
+    {"source_url": "https://tw.stock.yahoo.com/"},
+    {"source_url": "https://tw.stock.yahoo.com/quote/2330.TW"},
+    {"source_url": "https://help.yahoo.com/news/feed.html"},
+    {"source_url": "not a URL"},
+    {"source_url": "https://["},
+    {"source_url": "https://news.example.com/story.html"},
+    {"published_at": "invalid"},
+    {"notification_key": "known-delivery-key"},
+    {"event_key": "known-event-key"},
+    {"notification_id": "known-notification-id"},
+    {"required_for_release": True},
+    {"required_for_notification": True},
+    {"notification_eligible": True},
+    {"importance": 9},
+])
+def test_yahoo_public_identity_requires_verified_article_and_keeps_explicit_identity(override):
+    row = {
+        "source": "Yahoo Taiwan Finance",
+        "provider": "yahoo_finance",
+        "source_url": "https://tw.stock.yahoo.com/news/report.html",
+        "published_at": "2026-12-09T21:12:00Z",
+        **override,
+    }
+    assert _public_alert_identity(row, morning_yahoo_article_ids=True) == ("", "", "")
+
+
 def test_optional_background_identity_conflict_is_quarantined_without_blocking_report(tmp_path):
     _artifacts(tmp_path)
     market_path = tmp_path / "site" / "data" / "market.json"

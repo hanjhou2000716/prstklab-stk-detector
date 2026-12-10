@@ -397,7 +397,7 @@ jobs:
             arguments+=(--creator-records "$CREATOR_RECORDS_PATH")
           fi
           if [ "${{ steps.window.outputs.slot }}" = "morning" ]; then
-            arguments+=(--creator-morning-batch)
+            arguments+=(--creator-morning-batch --morning-yahoo-article-ids)
           fi
           set +e
           python -m src.release_manifest "${arguments[@]}"
@@ -1240,6 +1240,9 @@ jobs:
           creator_records_path="/tmp/prstk-creator-records.json"
           if [ -s "$creator_records_path" ]; then
             arguments+=(--creator-records "$creator_records_path")
+          fi
+          if [ "${{ steps.window.outputs.slot }}" = "morning" ]; then
+            arguments+=(--morning-yahoo-article-ids)
           fi
           python -m src.release_manifest "${arguments[@]}"
           python -m src.data_release --publish --branch "$DATA_RELEASE_BRANCH" --include site/data \
