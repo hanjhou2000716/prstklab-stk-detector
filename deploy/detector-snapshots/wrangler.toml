@@ -1,0 +1,13 @@
+name = "prstk-detector-snapshots"
+main = "index.mjs"
+compatibility_date = "2026-12-10"
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "SNAPSHOTS"
+class_name = "Snapshot"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Snapshot"]

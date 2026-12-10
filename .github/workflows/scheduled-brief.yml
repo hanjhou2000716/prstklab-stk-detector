@@ -904,6 +904,8 @@ jobs:
         env:
           # Notification credentials are scoped to this step; collection and
           # publication steps above never receive Telegram secrets.
+          DETECTOR_SNAPSHOT_PUBLIC_URL: ${{ vars.DETECTOR_SNAPSHOT_PUBLIC_URL }}
+          DETECTOR_SNAPSHOT_TOKEN: ${{ secrets.DETECTOR_SNAPSHOT_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_SUBSCRIPTIONS_ENABLED: "true"
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

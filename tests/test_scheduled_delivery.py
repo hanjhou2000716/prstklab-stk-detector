@@ -860,7 +860,7 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
             red = kwargs["snapshot_link"](kwargs["chat_ids"][0])
             key = red.rsplit("/", 1)[-1]
             html, deadline = staged[key]
-            assert red == f"https://example.test/app/notification/{key}"
+            assert red == f"https://detector.test/prstklab-stk-detector/notification/{key}"
             assert "原始通知正文" in html.decode()
             assert deadline == int(kwargs["delivery_deadline"].timestamp())
             kwargs["confirm_snapshot"](kwargs["chat_ids"][0], deadline - 1)
@@ -874,7 +874,10 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
         "send_text_briefs_audited",
         sender,
     )
-    scheduled_delivery.send(snapshot_path, "morning", manifest_path, snapshot_transport=transport)
+    scheduled_delivery.send(
+        snapshot_path, "morning", manifest_path, snapshot_transport=transport,
+        snapshot_dashboard_url="https://detector.test/prstklab-stk-detector/",
+    )
     text = output.read_text(encoding="utf-8")
     assert "sent=true" in text
     assert "delivery_mode=text" in text
@@ -889,7 +892,7 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
         observation_id="obs-1",
     )
     if snapshot_enabled:
-        assert captured["dashboard_url"] == "https://example.test/app"
+        assert captured["dashboard_url"] == "https://detector.test/prstklab-stk-detector/"
         assert len(confirmed) == 1
         assert "snapshot_issue_count=0" in text
 

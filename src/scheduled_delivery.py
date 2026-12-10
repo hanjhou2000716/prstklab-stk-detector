@@ -1502,6 +1502,7 @@ def send(
     allow_local_snapshot_fallback: bool = False,
     deployment_identity_verified: bool = True,
     snapshot_transport: SnapshotTransport | None = None,
+    snapshot_dashboard_url: str = "",
 ) -> None:
     """Send after release verification, or use a verified local report on Pages outage."""
     try:
@@ -1948,8 +1949,10 @@ def send(
                 slot, slot_context, slot_key=delivery_claim_key or effective_slot_key,
             )
             snapshot_options: dict[str, Any] = {}
+            button_dashboard_url = settings.dashboard_url
             if snapshot_transport is not None and not local_snapshot_fallback:
                 transport = snapshot_transport
+                button_dashboard_url = snapshot_dashboard_url or button_dashboard_url
                 identity = AlertSnapshotIdentity(alert_id, gate.release_id, snapshot_id, observation_id)
                 data_directory = manifest_path.parent
                 if data_directory.name != "data":
@@ -1961,7 +1964,7 @@ def send(
                     key, url = publish_notification_snapshot(
                         source, index_row, identity,
                         delivery_key=f"{delivery_claim_key}:{recipient_hash(chat_id)}",
-                        live_url=settings.dashboard_url,
+                        live_url=button_dashboard_url,
                         publish=lambda key, html: transport.stage(key, html, int(deadline.timestamp())),
                         read_public=transport.read_public,
                     )
@@ -1976,7 +1979,7 @@ def send(
                 token=settings.telegram_bot_token or "",
                 chat_ids=send_chat_ids,
                 text=caption,
-                dashboard_url=settings.dashboard_url,
+                dashboard_url=button_dashboard_url,
                 alert_id=alert_id,
                 release_id=gate.release_id or "",
                 snapshot_id=snapshot_id,
@@ -2284,9 +2287,16 @@ def main() -> int:
             ),
         )
     else:
-        snapshot_endpoint = os.getenv("DETECTOR_SNAPSHOT_ENDPOINT", "")
-        snapshot_token = os.getenv("DETECTOR_SNAPSHOT_TOKEN", "")
-        transport = http_snapshot_transport(snapshot_endpoint, snapshot_token) if snapshot_endpoint or snapshot_token else None
+        snapshot_dashboard_url = os.getenv("DETECTOR_SNAPSHOT_PUBLIC_URL", "").strip()
+        transport = None
+        if snapshot_dashboard_url:
+            public_url = urlsplit(snapshot_dashboard_url)
+            if public_url.scheme != "https" or not public_url.hostname or public_url.query or public_url.fragment:
+                raise ValueError("snapshot_dashboard_url_invalid")
+            transport = http_snapshot_transport(
+                f"https://{public_url.netloc}/internal/snapshots",
+                os.getenv("DETECTOR_SNAPSHOT_TOKEN", ""),
+            )
         send(
             args.snapshot,
             args.slot,
@@ -2297,6 +2307,7 @@ def main() -> int:
             allow_local_snapshot_fallback=args.allow_local_snapshot_fallback,
             deployment_identity_verified=args.deployment_identity_verified,
             snapshot_transport=transport,
+            snapshot_dashboard_url=snapshot_dashboard_url,
         )
     return 0
 

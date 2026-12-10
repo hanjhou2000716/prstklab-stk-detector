@@ -790,16 +790,18 @@ python -m src.alert_snapshot_preview --site site --database detector-preview.sql
 Open the printed red link for the fixed notification and the blue link for
 the Detector site. Keep the database outside the static site directory.
 
-The sender integration is opt-in. A review environment needs an HTTPS
-origin serving both the Detector and its notification routes, durable
-snapshot storage, and an authenticated snapshot write endpoint.
-`DETECTOR_SNAPSHOT_ENDPOINT` and `DETECTOR_SNAPSHOT_TOKEN` configure the sender.
-The local preview server is for development. The existing GitHub Pages
-deployment alone does not supply the dynamic routes.
+The production HTTPS service lives in `deploy/detector-snapshots`. It
+serves the current Pages dashboard on the same origin as the notification
+snapshot. The Worker uses a separate SQLite-backed Durable Object for each
+snapshot. Expired reads return 410 and the storage alarm removes the HTML.
 
-To roll back the sender integration after a future cutover, remove both
-snapshot variables from the sender environment. Keep serving existing
-snapshot links until their original deadlines and allow cleanup to finish.
+Set `DETECTOR_SNAPSHOT_PUBLIC_URL` to the HTTPS dashboard URL and bind the
+same write credential to GitHub's `DETECTOR_SNAPSHOT_TOKEN` and the Worker's
+`SNAPSHOT_TOKEN`. The original Pages release checks continue to use their
+existing settings. The local preview server is for development.
+
+To roll back new messages, remove `DETECTOR_SNAPSHOT_PUBLIC_URL`. Keep the
+Worker online for already issued snapshot links through their deadlines.
 Delivery receipts and audit records are outside the snapshot database.
 
 ### Renderer and release recovery
