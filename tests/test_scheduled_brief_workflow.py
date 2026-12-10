@@ -357,6 +357,17 @@ def test_release_build_failure_annotation_is_not_written_as_a_github_output():
     assert 'echo "::error::Release build result identity or readiness contract mismatch"' in build_step
 
 
+def test_yahoo_article_ids_are_enabled_in_both_morning_release_phases():
+    workflow = (
+        Path(__file__).resolve().parents[1] / ".github" / "workflows" / "scheduled-brief.yml"
+    ).read_text(encoding="utf-8")
+    for name in ("Build release manifest", "Persist notification ledger state after delivery"):
+        step = workflow.split(f"- name: {name}", 1)[1].split("\n      - name:", 1)[0]
+        assert 'if [ "${{ steps.window.outputs.slot }}" = "morning" ]; then' in step
+        assert "--morning-yahoo-article-ids)" in step
+    assert workflow.count("--morning-yahoo-article-ids") == 2
+
+
 def test_scheduled_incident_handoff_produces_an_attempt_bound_artifact():
     root = Path(__file__).resolve().parents[1]
     script = (root / "scripts" / "scheduled_brief_incidents.py").read_text(encoding="utf-8")
