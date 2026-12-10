@@ -13,6 +13,13 @@ from urllib.parse import urlsplit
 
 from src.alert_budget import decide_alert_budget
 from src.alert_orchestrator import content_is_incomplete, notification_key_for_event, recipient_hash
+from src.alert_snapshot import AlertSnapshotIdentity
+from src.alert_snapshot_publication import (
+    SnapshotTransport,
+    http_snapshot_transport,
+    load_verified_release_snapshot,
+    publish_notification_snapshot,
+)
 from src.briefing_cards import build_briefing_snapshot
 from src.config import get_settings
 from src.creator_provider_registry import creator_ids
@@ -1494,6 +1501,8 @@ def send(
     run_id: str | None = None,
     allow_local_snapshot_fallback: bool = False,
     deployment_identity_verified: bool = True,
+    snapshot_transport: SnapshotTransport | None = None,
+    snapshot_dashboard_url: str = "",
 ) -> None:
     """Send after release verification, or use a verified local report on Pages outage."""
     try:
@@ -1936,11 +1945,41 @@ def send(
         else:
             slot_context_value = briefing.get("slot_context")
             slot_context = slot_context_value if isinstance(slot_context_value, dict) else {}
+            deadline = scheduled_delivery_deadline(
+                slot, slot_context, slot_key=delivery_claim_key or effective_slot_key,
+            )
+            snapshot_options: dict[str, Any] = {}
+            button_dashboard_url = settings.dashboard_url
+            if snapshot_transport is not None and not local_snapshot_fallback:
+                transport = snapshot_transport
+                button_dashboard_url = snapshot_dashboard_url or button_dashboard_url
+                identity = AlertSnapshotIdentity(alert_id, gate.release_id, snapshot_id, observation_id)
+                data_directory = manifest_path.parent
+                if data_directory.name != "data":
+                    data_directory /= "data"
+                source, index_row = load_verified_release_snapshot(data_directory, gate, identity)
+                keys: dict[str, str] = {}
+
+                def snapshot_link(chat_id: str) -> str:
+                    key, url = publish_notification_snapshot(
+                        source, index_row, identity,
+                        delivery_key=f"{delivery_claim_key}:{recipient_hash(chat_id)}",
+                        live_url=button_dashboard_url,
+                        publish=lambda key, html: transport.stage(key, html, int(deadline.timestamp())),
+                        read_public=transport.read_public,
+                    )
+                    keys[chat_id] = key
+                    return url
+
+                def confirm_snapshot(chat_id: str, sent_at: int) -> None:
+                    transport.confirm(keys[chat_id], sent_at)
+
+                snapshot_options = {"snapshot_link": snapshot_link, "confirm_snapshot": confirm_snapshot}
             deliveries = send_text_briefs_audited(
                 token=settings.telegram_bot_token or "",
                 chat_ids=send_chat_ids,
                 text=caption,
-                dashboard_url=settings.dashboard_url,
+                dashboard_url=button_dashboard_url,
                 alert_id=alert_id,
                 release_id=gate.release_id or "",
                 snapshot_id=snapshot_id,
@@ -1949,10 +1988,9 @@ def send(
                 prstk_risk_level=canonical_prstk_risk_level(event),
                 message_kind="scheduled_brief",
                 notification_key=delivery_claim_key,
-                delivery_deadline=scheduled_delivery_deadline(
-                    slot, slot_context, slot_key=delivery_claim_key or effective_slot_key,
-                ),
+                delivery_deadline=deadline,
                 include_dashboard_button=not local_snapshot_fallback,
+                **snapshot_options,
             )
     except (OSError, ValueError) as exc:
         if event is None or str(event.get("source_key") or event.get("source") or "").strip().casefold() != "financialjuice":
@@ -2136,6 +2174,15 @@ def send(
         ),
         "risk": event_risk,
     }
+    if snapshot_transport is not None and fj_delivery is None and not local_snapshot_fallback:
+        snapshot_issues = [
+            issue
+            for delivery in deliveries
+            if (issue := getattr(delivery, "snapshot_error", None) or getattr(delivery, "error_class", None))
+            in {"snapshot_publication_failed", "snapshot_confirmation_failed", "snapshot_send_timestamp_missing"}
+        ]
+        output["snapshot_issue_count"] = str(len(snapshot_issues))
+        output["snapshot_issue_codes"] = ",".join(sorted(set(snapshot_issues)))
     if isinstance(event, dict) and str(event.get("source_key") or "").strip().casefold() == "financialjuice":
         output["financialjuice_delivery_trace"] = {
             "observation_id_hash": event.get("observation_id_hash"),
@@ -2240,6 +2287,16 @@ def main() -> int:
             ),
         )
     else:
+        snapshot_dashboard_url = os.getenv("DETECTOR_SNAPSHOT_PUBLIC_URL", "").strip()
+        transport = None
+        if snapshot_dashboard_url:
+            public_url = urlsplit(snapshot_dashboard_url)
+            if public_url.scheme != "https" or not public_url.hostname or public_url.query or public_url.fragment:
+                raise ValueError("snapshot_dashboard_url_invalid")
+            transport = http_snapshot_transport(
+                f"https://{public_url.netloc}/internal/snapshots",
+                os.getenv("DETECTOR_SNAPSHOT_TOKEN", ""),
+            )
         send(
             args.snapshot,
             args.slot,
@@ -2249,6 +2306,8 @@ def main() -> int:
             slot_key=args.slot_key,
             allow_local_snapshot_fallback=args.allow_local_snapshot_fallback,
             deployment_identity_verified=args.deployment_identity_verified,
+            snapshot_transport=transport,
+            snapshot_dashboard_url=snapshot_dashboard_url,
         )
     return 0
 

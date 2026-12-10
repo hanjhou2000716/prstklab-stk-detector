@@ -779,6 +779,31 @@ remains in the Mini App and receipt. This is a
 presentation-only contract; alert qualification, deduplication, Alert Budget,
 release lineage and safety gates are unchanged.
 
+### Telegram notification snapshot preview
+
+Run the local two-link preview with synthetic data:
+
+```sh
+python -m src.alert_snapshot_preview --site site --database detector-preview.sqlite --sample --base-path /prstklab-stk-detector
+```
+
+Open the printed red link for the fixed notification and the blue link for
+the Detector site. Keep the database outside the static site directory.
+
+The production HTTPS service lives in `deploy/detector-snapshots`. It
+serves the current Pages dashboard on the same origin as the notification
+snapshot. The Worker uses a separate SQLite-backed Durable Object for each
+snapshot. Expired reads return 410 and the storage alarm removes the HTML.
+
+Set `DETECTOR_SNAPSHOT_PUBLIC_URL` to the HTTPS dashboard URL and bind the
+same write credential to GitHub's `DETECTOR_SNAPSHOT_TOKEN` and the Worker's
+`SNAPSHOT_TOKEN`. The original Pages release checks continue to use their
+existing settings. The local preview server is for development.
+
+To roll back new messages, remove `DETECTOR_SNAPSHOT_PUBLIC_URL`. Keep the
+Worker online for already issued snapshot links through their deadlines.
+Delivery receipts and audit records are outside the snapshot database.
+
 ### Renderer and release recovery
 
 Production photo delivery requires the locked Playwright/Pillow dependencies

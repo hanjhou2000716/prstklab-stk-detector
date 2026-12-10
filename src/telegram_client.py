@@ -6,13 +6,16 @@ import hashlib
 import json
 import os
 import re
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from time import sleep, time
 from urllib.parse import urlencode
 
 import requests
+
+from src.alert_archive import AlertArchiveError
 
 
 class TelegramError(RuntimeError):
@@ -92,6 +95,11 @@ def _failed_recipient_retry_count() -> int:
 @dataclass(frozen=True)
 class TelegramResult:
     message_id: int
+    sent_at: int | None = None
+
+
+def _telegram_sent_at(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
 
 
 @dataclass(frozen=True)
@@ -125,6 +133,7 @@ class PhotoDeliveryReceipt:
     # to produce the published alert.  Kept last with a default for backward
     # compatibility with existing positional test fixtures.
     observation_id: str = ""
+    sent_at: int | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +149,22 @@ class TextDeliveryReceipt:
     error_class: str | None = None
     observation_id: str = ""
     prstk_risk_level: str = "R2"
+    sent_at: int | None = None
+    snapshot_error: str | None = None
+
+
+def _confirm_text_snapshot(
+    receipt: TextDeliveryReceipt, chat_id: str, confirm: Callable[[str, int], None] | None,
+) -> TextDeliveryReceipt:
+    if confirm is None or receipt.status != "delivered":
+        return receipt
+    if receipt.sent_at is None:
+        return replace(receipt, snapshot_error="snapshot_send_timestamp_missing")
+    try:
+        confirm(chat_id, receipt.sent_at)
+    except (AlertArchiveError, OSError, requests.RequestException):
+        return replace(receipt, snapshot_error="snapshot_confirmation_failed")
+    return receipt
 
 
 def canonical_prstk_risk_level(event: dict[str, object] | None) -> str:
@@ -872,7 +897,8 @@ def send_brief(
     if not response.ok or not payload.get("ok"):
         raise TelegramError(payload.get("description", "Telegram 發送失敗。"))
 
-    return TelegramResult(message_id=payload["result"]["message_id"])
+    result = payload["result"]
+    return TelegramResult(message_id=result["message_id"], sent_at=_telegram_sent_at(result.get("date")))
 
 
 def send_briefs(
@@ -981,6 +1007,8 @@ def send_text_briefs_audited(
     prstk_risk_level: str = "R2", message_kind: str = "risk_alert",
     label: str | None = None, notification_key: str = "",
     delivery_deadline=None, include_dashboard_button: bool = True,
+    snapshot_link: Callable[[str], str] | None = None,
+    confirm_snapshot: Callable[[str, int], None] | None = None,
 ) -> tuple[TextDeliveryReceipt, ...]:
     """Send one text-only Mini App message per recipient with bounded receipts."""
     if not chat_ids:
@@ -1021,19 +1049,30 @@ def send_text_briefs_audited(
                     prstk_risk_level=prstk_risk_level,
                 ))
                 continue
-            receipts.append(_send_guarded_text_delivery(
+            receipt = _send_guarded_text_delivery(
                 token=token, chat_id=chat_id, text=text, dashboard_url=dashboard_url,
                 target_url=target_url, alert_id=alert_id, release_id=release_id,
                 snapshot_id=snapshot_id, observation_id=observation_id,
                 prstk_risk_level=prstk_risk_level, notification_key=notification_key,
                 deadline=deadline,
                 include_dashboard_button=include_dashboard_button,
+                snapshot_link=snapshot_link, confirm_snapshot=confirm_snapshot,
+            )
+            receipts.append(receipt)
+            continue
+        try:
+            recipient_url = snapshot_link(chat_id) if snapshot_link is not None else target_url
+        except (AlertArchiveError, OSError, requests.RequestException):
+            receipts.append(TextDeliveryReceipt(
+                alert_id, release_id, snapshot_id, recipient_hash, "failed",
+                error_class="snapshot_publication_failed", observation_id=observation_id,
+                prstk_risk_level=prstk_risk_level,
             ))
             continue
         try:
             result = send_brief(
                 token=token, chat_id=chat_id, text=text,
-                dashboard_url=dashboard_url, target_url=target_url,
+                dashboard_url=dashboard_url, target_url=recipient_url,
                 include_dashboard_button=include_dashboard_button,
             )
         except (TelegramError, OSError, requests.RequestException) as exc:
@@ -1043,11 +1082,12 @@ def send_text_briefs_audited(
                 prstk_risk_level=prstk_risk_level,
             ))
         else:
-            receipts.append(TextDeliveryReceipt(
+            receipt = TextDeliveryReceipt(
                 alert_id, release_id, snapshot_id, recipient_hash, "delivered",
                 message_id=result.message_id, observation_id=observation_id,
-                prstk_risk_level=prstk_risk_level,
-            ))
+                prstk_risk_level=prstk_risk_level, sent_at=_telegram_sent_at(getattr(result, "sent_at", None)),
+            )
+            receipts.append(_confirm_text_snapshot(receipt, chat_id, confirm_snapshot))
     return tuple(receipts)
 
 
@@ -1056,6 +1096,8 @@ def _send_guarded_text_delivery(
     target_url: str | None, alert_id: str, release_id: str, snapshot_id: str,
     observation_id: str, prstk_risk_level: str, notification_key: str,
     deadline: datetime, include_dashboard_button: bool = True,
+    snapshot_link: Callable[[str], str] | None = None,
+    confirm_snapshot: Callable[[str, int], None] | None = None,
 ) -> TextDeliveryReceipt:
     """Perform at most three durably reserved sends, retrying only explicit 429s."""
     from src.telegram_delivery_guard import DeliveryGuardError, record_result, reserve_and_start
@@ -1089,10 +1131,30 @@ def _send_guarded_text_delivery(
                 error_class=None if status == "delivered" else f"delivery_guard_{reservation.status}",
                 observation_id=observation_id, prstk_risk_level=prstk_risk_level,
             )
+        recipient_url = target_url
+        if snapshot_link is not None:
+            try:
+                recipient_url = snapshot_link(chat_id)
+                if datetime.now(UTC) >= deadline:
+                    raise AlertArchiveError("snapshot_publication_deadline_expired")
+            except (AlertArchiveError, OSError, requests.RequestException):
+                try:
+                    persisted = record_result(
+                        notification_key=notification_key, chat_id=chat_id,
+                        attempt_id=reservation.attempt_id, status="terminal_failed",
+                    )
+                except DeliveryGuardError:
+                    persisted = "delivery_unknown"
+                return TextDeliveryReceipt(
+                    alert_id, release_id, snapshot_id, recipient_hash,
+                    "failed" if persisted == "terminal_failed" else "delivery_unknown",
+                    error_class="snapshot_publication_failed", observation_id=observation_id,
+                    prstk_risk_level=prstk_risk_level,
+                )
         try:
             result = _send_brief_once(
                 token=token, chat_id=chat_id, text=text,
-                dashboard_url=dashboard_url, target_url=target_url,
+                dashboard_url=dashboard_url, target_url=recipient_url,
                 include_dashboard_button=include_dashboard_button,
             )
         except TelegramAttemptError as exc:
@@ -1133,11 +1195,13 @@ def _send_guarded_text_delivery(
                 "delivery_unknown", error_class="delivery_result_persistence_unknown",
                 observation_id=observation_id, prstk_risk_level=prstk_risk_level,
             )
-        return TextDeliveryReceipt(
+        receipt = TextDeliveryReceipt(
             alert_id, release_id, snapshot_id, recipient_hash, "delivered",
             message_id=result.message_id, observation_id=observation_id,
             prstk_risk_level=prstk_risk_level,
+            sent_at=result.sent_at,
         )
+        return _confirm_text_snapshot(receipt, chat_id, confirm_snapshot)
     return TextDeliveryReceipt(
         alert_id, release_id, snapshot_id, recipient_hash, "failed",
         error_class="delivery_guard_attempt_limit", observation_id=observation_id,
@@ -1187,10 +1251,12 @@ def _send_brief_once(
     if not bool(getattr(response, "ok", 200 <= status_code < 300)) or not isinstance(payload, dict) or not payload.get("ok"):
         raise TelegramAttemptError("telegram rejected the message", outcome="terminal_failed")
     result_payload = payload.get("result")
-    message_id = result_payload.get("message_id") if isinstance(result_payload, dict) else None
+    if not isinstance(result_payload, dict):
+        raise TelegramAttemptError("telegram success identity is missing", outcome="delivery_unknown")
+    message_id = result_payload.get("message_id")
     if not isinstance(message_id, int) or message_id <= 0:
         raise TelegramAttemptError("telegram success identity is missing", outcome="delivery_unknown")
-    return TelegramResult(message_id=message_id)
+    return TelegramResult(message_id=message_id, sent_at=_telegram_sent_at(result_payload.get("date")))
 
 
 def send_photo_brief(
@@ -1367,7 +1433,7 @@ def _send_photo_brief_once(
         if isinstance(photos, list) and photos and isinstance(photos[-1], dict):
             candidate = photos[-1].get("file_id")
             file_id = candidate if isinstance(candidate, str) and candidate else None
-    return TelegramResult(message_id=message_id), file_id
+    return TelegramResult(message_id=message_id, sent_at=_telegram_sent_at(result.get("date"))), file_id
 
 
 def _send_guarded_photo_delivery(
@@ -1458,6 +1524,7 @@ def _send_guarded_photo_delivery(
             message_id=result.message_id, telegram_file_id=file_id,
             telegram_file_id_hash=hashlib.sha256(file_id.encode("utf-8")).hexdigest()[:12] if file_id else None,
             observation_id=observation_id,
+            sent_at=result.sent_at,
         )
     return PhotoDeliveryReceipt(
         alert_id, release_id, snapshot_id, recipient_hash, "failed",

@@ -594,6 +594,40 @@ def test_audited_text_delivery_records_success_and_failure_without_fail_fast(mon
     assert receipts[1].error_class == "temporary_transport"
 
 
+def test_audited_snapshot_publication_and_confirmation_are_distinct(monkeypatch):
+    calls = []
+
+    def snapshot_link(chat_id):
+        calls.append(("publish", chat_id))
+        if chat_id == "blocked":
+            raise OSError("publication unavailable")
+        return "https://example.test/app/notification/verified"
+
+    def send(**kwargs):
+        calls.append(("send", kwargs["chat_id"]))
+        assert kwargs["target_url"] == "https://example.test/app/notification/verified"
+        return telegram_client.TelegramResult(message_id=42, sent_at=1796817750)
+
+    def confirm(chat_id, sent_at):
+        calls.append(("confirm", chat_id, sent_at))
+        raise OSError("confirmation unavailable")
+
+    monkeypatch.setattr(telegram_client, "send_brief", send)
+    blocked, delivered = send_text_briefs_audited(
+        token="fake", chat_ids=("blocked", "online"), text="市場事件。",
+        dashboard_url="https://example.test/app", alert_id="alert",
+        release_id="release", snapshot_id="snapshot",
+        snapshot_link=snapshot_link, confirm_snapshot=confirm,
+    )
+    assert calls == [
+        ("publish", "blocked"), ("publish", "online"),
+        ("send", "online"), ("confirm", "online", 1796817750),
+    ]
+    assert blocked.status == "failed" and blocked.error_class == "snapshot_publication_failed"
+    assert delivered.status == "delivered" and delivered.message_id == 42
+    assert delivered.snapshot_error == "snapshot_confirmation_failed"
+
+
 def test_audited_fj_sender_preserves_producer_selected_summary(monkeypatch):
     captured = {}
 
@@ -1005,16 +1039,50 @@ def test_guarded_text_respects_existing_recipient_state(
         lambda *args, **kwargs: telegram_calls.append(args),
     )
 
+    def unexpected_snapshot_call(*_args):
+        pytest.fail("a guarded replay must not publish or confirm a snapshot")
+
     receipt, = send_text_briefs_audited(
         token="token", chat_ids=("1001",), text="市場事件已確認。",
         dashboard_url="https://example.test/app", alert_id="alert",
         release_id="release", snapshot_id="snapshot", notification_key="event-key",
+        snapshot_link=unexpected_snapshot_call, confirm_snapshot=unexpected_snapshot_call,
     )
 
     assert telegram_calls == []
     assert receipt.status == expected_status
     assert receipt.error_class == expected_error
     assert receipt.message_id == message_id
+
+
+def test_guarded_text_records_terminal_failure_when_snapshot_cannot_publish(monkeypatch):
+    from src.telegram_delivery_guard import GuardReservation
+
+    monkeypatch.setattr(
+        "src.telegram_delivery_guard.reserve_and_start",
+        lambda **_kwargs: GuardReservation(True, "sending", "attempt-1"),
+    )
+    records = []
+    monkeypatch.setattr(
+        "src.telegram_delivery_guard.record_result",
+        lambda **kwargs: records.append(kwargs) or kwargs["status"],
+    )
+    monkeypatch.setattr(
+        "src.telegram_client.requests.post",
+        lambda *_args, **_kwargs: pytest.fail("Telegram must not be called"),
+    )
+
+    def unavailable(_chat_id):
+        raise OSError("snapshot service unavailable")
+
+    receipt, = send_text_briefs_audited(
+        token="fixture", chat_ids=("1001",), text="市場事件已確認。",
+        dashboard_url="https://example.test/app", alert_id="alert",
+        release_id="release", snapshot_id="snapshot", notification_key="event-key",
+        snapshot_link=unavailable,
+    )
+    assert len(records) == 1 and records[0]["status"] == "terminal_failed"
+    assert receipt.status == "failed" and receipt.error_class == "snapshot_publication_failed"
 
 
 @pytest.mark.parametrize(
