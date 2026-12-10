@@ -397,7 +397,8 @@ jobs:
             arguments+=(--creator-records "$CREATOR_RECORDS_PATH")
           fi
           if [ "${{ steps.window.outputs.slot }}" = "morning" ]; then
-            arguments+=(--creator-morning-batch --morning-yahoo-article-ids)
+            arguments+=(--creator-morning-batch)
+            arguments+=(--morning-yahoo-article-ids)
           fi
           set +e
           python -m src.release_manifest "${arguments[@]}"
