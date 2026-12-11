@@ -838,9 +838,25 @@ def configure_mini_app_menus(*, token: str, chat_ids: tuple[str, ...], mini_app_
     return tuple(deliveries)
 
 
+def _brief_reply_markup(
+    dashboard_url: str, *, target_url: str | None, snapshot_url: str | None,
+) -> dict[str, object]:
+    if snapshot_url is None:
+        return {"inline_keyboard": [
+            [mini_app_button(versioned_mini_app_url(target_url or dashboard_url))]
+        ]}
+    if not snapshot_url.startswith("https://"):
+        raise ValueError("Snapshot links require HTTPS.")
+    return {"inline_keyboard": [
+        [mini_app_button(dashboard_url)],
+        [{"text": "查看當時快照", "url": snapshot_url}],
+    ]}
+
+
 def send_brief(
     *, token: str, chat_id: str, text: str, dashboard_url: str,
     target_url: str | None = None, include_dashboard_button: bool = True,
+    snapshot_url: str | None = None,
 ) -> TelegramResult:
     """Send a text brief, optionally with its verified dashboard button."""
     validate_brief(text)
@@ -852,11 +868,9 @@ def send_brief(
         "disable_web_page_preview": True,
     }
     if include_dashboard_button:
-        payload_to_send["reply_markup"] = {
-            "inline_keyboard": [
-                [mini_app_button(versioned_mini_app_url(target_url or dashboard_url))]
-            ]
-        }
+        payload_to_send["reply_markup"] = _brief_reply_markup(
+            dashboard_url, target_url=target_url, snapshot_url=snapshot_url,
+        )
     endpoint = f"https://api.telegram.org/bot{token}/sendMessage"
     response = None
     last_error: Exception | None = None
@@ -1061,7 +1075,7 @@ def send_text_briefs_audited(
             receipts.append(receipt)
             continue
         try:
-            recipient_url = snapshot_link(chat_id) if snapshot_link is not None else target_url
+            snapshot_url = snapshot_link(chat_id) if snapshot_link is not None else None
         except (AlertArchiveError, OSError, requests.RequestException):
             receipts.append(TextDeliveryReceipt(
                 alert_id, release_id, snapshot_id, recipient_hash, "failed",
@@ -1072,7 +1086,8 @@ def send_text_briefs_audited(
         try:
             result = send_brief(
                 token=token, chat_id=chat_id, text=text,
-                dashboard_url=dashboard_url, target_url=recipient_url,
+                dashboard_url=dashboard_url, target_url=target_url,
+                snapshot_url=snapshot_url,
                 include_dashboard_button=include_dashboard_button,
             )
         except (TelegramError, OSError, requests.RequestException) as exc:
@@ -1131,10 +1146,10 @@ def _send_guarded_text_delivery(
                 error_class=None if status == "delivered" else f"delivery_guard_{reservation.status}",
                 observation_id=observation_id, prstk_risk_level=prstk_risk_level,
             )
-        recipient_url = target_url
+        snapshot_url = None
         if snapshot_link is not None:
             try:
-                recipient_url = snapshot_link(chat_id)
+                snapshot_url = snapshot_link(chat_id)
                 if datetime.now(UTC) >= deadline:
                     raise AlertArchiveError("snapshot_publication_deadline_expired")
             except (AlertArchiveError, OSError, requests.RequestException):
@@ -1154,7 +1169,8 @@ def _send_guarded_text_delivery(
         try:
             result = _send_brief_once(
                 token=token, chat_id=chat_id, text=text,
-                dashboard_url=dashboard_url, target_url=recipient_url,
+                dashboard_url=dashboard_url, target_url=target_url,
+                snapshot_url=snapshot_url,
                 include_dashboard_button=include_dashboard_button,
             )
         except TelegramAttemptError as exc:
@@ -1212,6 +1228,7 @@ def _send_guarded_text_delivery(
 def _send_brief_once(
     *, token: str, chat_id: str, text: str, dashboard_url: str,
     target_url: str | None = None, include_dashboard_button: bool = True,
+    snapshot_url: str | None = None,
 ) -> TelegramResult:
     """Make one Telegram request; classify uncertainty for the recipient guard."""
     validate_brief(text)
@@ -1223,11 +1240,9 @@ def _send_brief_once(
         "disable_web_page_preview": True,
     }
     if include_dashboard_button:
-        payload_to_send["reply_markup"] = {
-            "inline_keyboard": [
-                [mini_app_button(versioned_mini_app_url(target_url or dashboard_url))]
-            ]
-        }
+        payload_to_send["reply_markup"] = _brief_reply_markup(
+            dashboard_url, target_url=target_url, snapshot_url=snapshot_url,
+        )
     endpoint = f"https://api.telegram.org/bot{token}/sendMessage"
     try:
         response = requests.post(endpoint, json=payload_to_send, timeout=20)

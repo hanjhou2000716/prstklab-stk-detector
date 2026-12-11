@@ -605,7 +605,7 @@ def test_audited_snapshot_publication_and_confirmation_are_distinct(monkeypatch)
 
     def send(**kwargs):
         calls.append(("send", kwargs["chat_id"]))
-        assert kwargs["target_url"] == "https://example.test/app/notification/verified"
+        assert kwargs["snapshot_url"] == "https://example.test/app/notification/verified"
         return telegram_client.TelegramResult(message_id=42, sent_at=1796817750)
 
     def confirm(chat_id, sent_at):
@@ -1343,3 +1343,17 @@ def test_guarded_photo_success_with_unconfirmed_receipt_is_unknown_and_not_retri
     assert len(telegram_calls) == 1
     assert receipt.status == "delivery_unknown"
     assert receipt.error_class == "delivery_result_persistence_unknown"
+
+def test_snapshot_brief_keyboard_keeps_live_app_and_original_snapshot_separate():
+    from src.telegram_client import _brief_reply_markup
+
+    live_url = "https://example.test/app/"
+    fixed_url = "https://example.test/app/notification/verified"
+    result = _brief_reply_markup(
+        live_url, target_url=f"{live_url}?release=old", snapshot_url=fixed_url,
+    )
+
+    assert result == {"inline_keyboard": [
+        [{"text": "\U0001f4e1 D.iNV Detector", "web_app": {"url": live_url}}],
+        [{"text": "查看當時快照", "url": fixed_url}],
+    ]}
