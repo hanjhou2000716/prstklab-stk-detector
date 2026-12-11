@@ -181,6 +181,16 @@ def test_same_origin_post_close_preview(tmp_path):
             initial = read_public(url)
             assert b"original close" in initial and b"41000" in initial
             assert b"<script" not in initial
+            from base64 import b64encode
+
+            style = initial.split(b"<style>", 1)[1].split(b"</style>", 1)[0]
+            assert b"color-scheme:light;background:#fff;color:#161616" in style
+            digest = b64encode(hashlib.sha256(style).digest()).decode()
+            connection.request("HEAD", url.removeprefix("https://preview.example"))
+            head = connection.getresponse()
+            assert head.status == 200
+            assert f"'sha256-{digest}'" in head.getheader("Content-Security-Policy")
+            head.read()
             now = 111
             assert update(key, "confirm", {"sent_at": 110}) == 204
             connection.request("GET", f"{base_path}/")

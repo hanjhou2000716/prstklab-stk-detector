@@ -141,6 +141,8 @@ def render_snapshot_html(
     return (
         '<!doctype html><html lang="zh-Hant"><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="color-scheme" content="light">'
+        "<style>html{color-scheme:light;background:#fff;color:#161616}body{font:1rem/1.6 system-ui,sans-serif;margin:0;padding:1rem;overflow-wrap:anywhere}main{max-width:48rem;margin:auto}a{color:#004ba8}</style>"
         f"<title>{title}</title><main><article><h1>{title}</h1>"
         f'<p>產生時間 <time>{escape(str(alert.get("created_at") or ""))}</time></p>'
         + "".join(sections) + market + sources
