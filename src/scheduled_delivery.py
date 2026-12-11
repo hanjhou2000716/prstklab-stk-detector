@@ -1953,11 +1953,27 @@ def send(
             if snapshot_transport is not None and not local_snapshot_fallback:
                 transport = snapshot_transport
                 button_dashboard_url = snapshot_dashboard_url or button_dashboard_url
-                identity = AlertSnapshotIdentity(alert_id, gate.release_id, snapshot_id, observation_id)
+                routine_snapshot_slot = ""
+                if (
+                    briefing_event is not None
+                    and event is briefing_event
+                    and briefing_event.get("routine_report") is True
+                    and slot in {"morning", "pre_open"}
+                    and briefing.get("slot") == slot
+                    and briefing.get("observation_id") == ""
+                ):
+                    routine_snapshot_slot = slot
+                identity = AlertSnapshotIdentity(
+                    alert_id, gate.release_id, snapshot_id, observation_id, routine_slot=routine_snapshot_slot,
+                )
                 data_directory = manifest_path.parent
                 if data_directory.name != "data":
                     data_directory /= "data"
-                source, index_row = load_verified_release_snapshot(data_directory, gate, identity)
+                try:
+                    source, index_row = load_verified_release_snapshot(data_directory, gate, identity)
+                except (OSError, ValueError):
+                    print("scheduled_delivery_error=snapshot_verification_failed")
+                    raise
                 keys: dict[str, str] = {}
 
                 def snapshot_link(chat_id: str) -> str:
@@ -2091,6 +2107,13 @@ def send(
             else "partial" if delivered else "failed"
         )
         failed_recipient_hashes = [delivery.chat_id_hash for delivery in deliveries if delivery.status != "delivered"]
+        delivery_codes = {getattr(delivery, "error_class", None) for delivery in deliveries}
+        if "snapshot_publication_failed" in delivery_codes:
+            print("scheduled_delivery_error=snapshot_stage_or_readback_failed")
+        if delivery_codes & {"terminal_failed", "retryable_failed", "delivery_unknown"}:
+            print("scheduled_delivery_error=telegram_send_failed_or_unknown")
+        if "delivery_result_persistence_unknown" in delivery_codes:
+            print("scheduled_delivery_error=recipient_receipt_write_unknown")
         if hasattr(ledger, "complete_notification_claim"):
             completed = ledger.complete_notification_claim(
                 delivery_claim_key,
@@ -2225,7 +2248,11 @@ def send(
         trace_id=trace_id,
         reason="scheduled_delivery",
     )
-    ledger.save()
+    try:
+        ledger.save()
+    except (OSError, ValueError):
+        print("scheduled_delivery_error=scheduled_ledger_write_failed")
+        raise
 
 
 def main() -> int:

@@ -782,28 +782,43 @@ def test_scheduled_delivery_never_falls_back_to_event_on_publish_only_snapshot(t
     assert "notification_reason=late_schedule_publish_only" in text
 
 
-@pytest.mark.parametrize("snapshot_enabled", [False, True])
-def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monkeypatch, snapshot_enabled):
+@pytest.mark.parametrize(("snapshot_enabled", "routine_slot"), [(False, ""), (True, ""), (True, "morning"), (True, "pre_open")])
+def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monkeypatch, snapshot_enabled, routine_slot):
     snapshot_path = tmp_path / "market.json"
     manifest_path = tmp_path / "release-manifest.json"
+    briefing = {}
+    if routine_slot:
+        briefing = {**_routine_report_briefing(), "slot": routine_slot, "observation_id": "", "briefing_id": "event-1"}
+        clock = "06:00" if routine_slot == "morning" else "08:45"
+        briefing["slot_context"].update(
+            scheduled_slot=routine_slot, effective_slot=routine_slot,
+            scheduled_for_at=f"2026-11-19T{clock}:00+08:00",
+        )
+        monkeypatch.setattr(scheduled_delivery, "_scheduled_send_window", lambda *_args: (True, "within_delivery_window"))
     snapshot_path.write_text(
-        json.dumps({"snapshot_id": "market-12345678", "quotes": [], "indices": [], "briefing": {}}),
+        json.dumps({"snapshot_id": "market-12345678", "quotes": [], "indices": [], "briefing": briefing}),
         encoding="utf-8",
     )
     manifest_path.write_text("{}", encoding="utf-8")
     output = tmp_path / "output"
+    original_correlation = scheduled_delivery.briefing_correlation
     _patch_ready(monkeypatch, output)
+    if routine_slot:
+        monkeypatch.setattr(scheduled_delivery, "briefing_correlation", original_correlation)
     staged = {}
     confirmed = []
     transport = None
+    observation_id = "" if routine_slot else "obs-1"
     if snapshot_enabled:
         data = tmp_path / "data"
         (data / "alerts").mkdir(parents=True)
         alert = {
             "notification_id": "event-1", "release_id": "release-1",
-            "snapshot_id": "market-12345678", "observation_id": "obs-1",
+            "snapshot_id": "market-12345678", "observation_id": observation_id,
             "canonical_content_hash": "a" * 64, "title": "原始通知正文",
         }
+        if routine_slot:
+            alert.update(kind="market_briefing", briefing={"slot": routine_slot})
         body = json.dumps(alert, ensure_ascii=False).encode()
         row = {**alert, "path": "alerts/original.json", "sha256": hashlib.sha256(body).hexdigest()}
         index = json.dumps({"alerts": [row]}).encode()
@@ -875,7 +890,7 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
         sender,
     )
     scheduled_delivery.send(
-        snapshot_path, "morning", manifest_path, snapshot_transport=transport,
+        snapshot_path, routine_slot or "morning", manifest_path, snapshot_transport=transport,
         snapshot_dashboard_url="https://detector.test/prstklab-stk-detector/",
     )
     text = output.read_text(encoding="utf-8")
@@ -889,7 +904,7 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
         alert_id="event-1",
         release_id="release-1",
         snapshot_id="market-12345678",
-        observation_id="obs-1",
+        observation_id=observation_id,
     )
     if snapshot_enabled:
         assert captured["dashboard_url"] == "https://detector.test/prstklab-stk-detector/"
