@@ -9,7 +9,7 @@ SNAPSHOT_HEADERS = (
     ("Content-Type", "text/html; charset=utf-8"),
     ("Cache-Control", "private, no-store, max-age=0"),
     ("CDN-Cache-Control", "no-store"),
-    ("Content-Security-Policy", "default-src 'none'; base-uri 'none'; form-action 'none'"),
+    ("Content-Security-Policy", "default-src 'none'; style-src 'sha256-xRGtdzLQqZ4cjMMeGFZJb3idS9Q7kjHu7B5S6poLR3Y='; base-uri 'none'; form-action 'none'"),
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "no-referrer"),
 )

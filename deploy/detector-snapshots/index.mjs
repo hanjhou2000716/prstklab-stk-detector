@@ -3,6 +3,7 @@ const pages = "https://hanjhou2000716.github.io";
 const ttl = 86400;
 const headers = {
   "Cache-Control": "private, no-store, max-age=0",
+  "CDN-Cache-Control": "no-store",
   "Content-Type": "text/html; charset=utf-8",
   "X-Content-Type-Options": "nosniff",
   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -10,6 +11,14 @@ const headers = {
 
 function reply(status, body = null) {
   return new Response(body, { status, headers });
+}
+
+function unavailableSnapshot(status, method) {
+  const message = status === 410 ? "此通知快照已逾期" : "此通知無法驗證";
+  const body = '<!doctype html><html lang="zh-Hant"><meta charset="utf-8">'
+    + '<title>' + message + '</title><main><h1>' + message + '</h1>'
+    + '<a href="' + prefix + '/">查看即時 Detector</a></main></html>';
+  return reply(status, method === "HEAD" ? null : body);
 }
 
 export class Snapshot {
@@ -32,8 +41,8 @@ export class Snapshot {
     const now = Math.floor(Date.now() / 1000);
     if (request.method === "GET" || request.method === "HEAD") {
       const record = await this.ctx.storage.get("record");
-      if (!record) return reply(404);
-      if (!record.html || record.expires <= now) return reply(410);
+      if (!record) return unavailableSnapshot(404, request.method);
+      if (!record.html || record.expires <= now) return unavailableSnapshot(410, request.method);
       return reply(200, request.method === "HEAD" ? null : record.html);
     }
     const size = Number(request.headers.get("Content-Length"));
