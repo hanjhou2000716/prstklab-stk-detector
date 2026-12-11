@@ -49,4 +49,3 @@ test("a confirmed snapshot expires 24 hours after sending and cleanup removes it
   assert.deepEqual(record, { expires });
   assert.equal((await read()).status, 410);
 });
-
