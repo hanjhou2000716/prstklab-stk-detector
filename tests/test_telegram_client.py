@@ -1344,15 +1344,25 @@ def test_guarded_photo_success_with_unconfirmed_receipt_is_unknown_and_not_retri
     assert receipt.status == "delivery_unknown"
     assert receipt.error_class == "delivery_result_persistence_unknown"
 
-def test_snapshot_brief_keyboard_keeps_live_app_and_original_snapshot_separate():
-    from src.telegram_client import _brief_reply_markup
+
+@pytest.mark.parametrize("sender_name", ["send_brief", "_send_brief_once"])
+def test_snapshot_brief_keyboard_keeps_live_app_and_original_snapshot_separate(monkeypatch, sender_name):
+    from unittest.mock import Mock
+
+    from src import telegram_client
 
     live_url = "https://example.test/app/"
     fixed_url = "https://example.test/app/notification/verified"
-    result = _brief_reply_markup(
-        live_url, target_url=f"{live_url}?release=old", snapshot_url=fixed_url,
+    response = Mock(ok=True, status_code=200)
+    response.json.return_value = {"ok": True, "result": {"message_id": 42, "date": 1796817750}}
+    post = Mock(return_value=response)
+    monkeypatch.setattr(telegram_client.requests, "post", post)
+    getattr(telegram_client, sender_name)(
+        token="fake", chat_id="offline", text="ok", dashboard_url=live_url,
+        target_url=f"{live_url}?release=old", snapshot_url=fixed_url,
     )
-
+    post.assert_called_once()
+    result = post.call_args.kwargs["json"]["reply_markup"]
     assert result == {"inline_keyboard": [
         [{"text": "\U0001f4e1 D.iNV Detector", "web_app": {"url": live_url}}],
         [{"text": "查看當時快照", "url": fixed_url}],
