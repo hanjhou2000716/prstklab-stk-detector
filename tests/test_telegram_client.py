@@ -1346,7 +1346,7 @@ def test_guarded_photo_success_with_unconfirmed_receipt_is_unknown_and_not_retri
 
 
 @pytest.mark.parametrize("sender_name", ["send_brief", "_send_brief_once"])
-def test_snapshot_brief_keyboard_keeps_live_app_and_original_snapshot_separate(monkeypatch, sender_name):
+def test_snapshot_brief_keyboard_opens_only_live_app(monkeypatch, sender_name):
     from unittest.mock import Mock
 
     from src import telegram_client
@@ -1365,7 +1365,6 @@ def test_snapshot_brief_keyboard_keeps_live_app_and_original_snapshot_separate(m
     result = post.call_args.kwargs["json"]["reply_markup"]
     assert result == {"inline_keyboard": [
         [{"text": "\U0001f4e1 D.iNV Detector", "web_app": {"url": live_url}}],
-        [{"text": "查看當時快照", "url": fixed_url}],
     ]}
 
 
