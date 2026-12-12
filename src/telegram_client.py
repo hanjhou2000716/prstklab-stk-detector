@@ -849,7 +849,6 @@ def _brief_reply_markup(
         raise ValueError("Snapshot links require HTTPS.")
     return {"inline_keyboard": [
         [mini_app_button(dashboard_url)],
-        [{"text": "查看當時快照", "url": snapshot_url}],
     ]}
 
 
