@@ -327,3 +327,41 @@ def test_legacy_link_only_serves_verified_original_within_retention(tmp_path):
             connection.close()
             server.shutdown()
             thread.join()
+
+@pytest.mark.parametrize("slot", ["morning", "pre_open"])
+def test_explicit_empty_observation_requires_verified_routine_snapshot(slot):
+    from src.alert_snapshot import verify_snapshot_source
+
+    identity = AlertSnapshotIdentity("n1", "r1", "s1", "", routine_slot=slot)
+    alert = {
+        **identity.fields(), "kind": "market_briefing", "briefing": {"slot": slot},
+        "title": "Original report", "canonical_content_hash": "a" * 64,
+    }
+
+    def verify(document, row, intended=identity):
+        body = json.dumps(document).encode()
+        return verify_snapshot_source(body, {**row, "sha256": hashlib.sha256(body).hexdigest()}, intended)
+
+    assert verify(alert, alert)["title"] == "Original report"
+    assert "Original report" in render_snapshot_html(
+        json.dumps(alert).encode(),
+        {**alert, "sha256": hashlib.sha256(json.dumps(alert).encode()).hexdigest()},
+        identity, live_url="https://example.test/",
+    )
+    with pytest.raises(AlertArchiveError, match="snapshot_index_identity_mismatch"):
+        verify(alert, alert, AlertSnapshotIdentity("n1", "r1", "s1", ""))
+    incomplete = {key: value for key, value in alert.items() if key != "observation_id"}
+    with pytest.raises(AlertArchiveError, match="snapshot_index_identity_mismatch"):
+        verify(alert, incomplete)
+    with pytest.raises(AlertArchiveError, match="snapshot_index_identity_mismatch"):
+        verify(alert, {**alert, "observation_id": "different"})
+    with pytest.raises(AlertArchiveError, match="snapshot_source_identity_mismatch"):
+        verify(incomplete, alert)
+    with pytest.raises(AlertArchiveError, match="snapshot_source_identity_mismatch"):
+        verify({**alert, "observation_id": "different"}, alert)
+    with pytest.raises(AlertArchiveError, match="snapshot_source_routine_slot_mismatch"):
+        verify({**alert, "kind": "major_event"}, alert)
+    with pytest.raises(AlertArchiveError, match="snapshot_source_routine_slot_mismatch"):
+        verify({**alert, "briefing": {"slot": "post_close"}}, alert)
+    with pytest.raises(AlertArchiveError, match="snapshot_source_content_hash_mismatch"):
+        verify({**alert, "canonical_content_hash": "b" * 64}, alert)

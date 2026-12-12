@@ -17,6 +17,7 @@ class AlertSnapshotIdentity:
     release_id: str
     snapshot_id: str
     observation_id: str
+    routine_slot: str = ""
 
     def fields(self) -> dict[str, str]:
         return {
@@ -63,7 +64,12 @@ def verify_snapshot_source(
 ) -> dict[str, Any]:
     """Bind published bytes to both the release index and the notification."""
     fields = identity.fields()
-    if any(not value or index_row.get(key) != value for key, value in fields.items()):
+    allow_empty_observation = identity.observation_id == "" and identity.routine_slot in {"morning", "pre_open"}
+    if any(
+        (not value and not (key == "observation_id" and allow_empty_observation))
+        or index_row.get(key) != value
+        for key, value in fields.items()
+    ):
         raise AlertArchiveError("snapshot_index_identity_mismatch")
     if hashlib.sha256(body).hexdigest() != validate_alert_sha256(index_row.get("sha256")):
         raise AlertArchiveError("snapshot_source_digest_mismatch")
@@ -73,6 +79,10 @@ def verify_snapshot_source(
         raise AlertArchiveError("snapshot_source_invalid_json") from exc
     if not isinstance(alert, dict) or any(alert.get(key) != value for key, value in fields.items()):
         raise AlertArchiveError("snapshot_source_identity_mismatch")
+    if allow_empty_observation:
+        briefing = alert.get("briefing")
+        if alert.get("kind") != "market_briefing" or not isinstance(briefing, dict) or briefing.get("slot") != identity.routine_slot:
+            raise AlertArchiveError("snapshot_source_routine_slot_mismatch")
     if alert.get("canonical_content_hash") != validate_alert_sha256(index_row.get("canonical_content_hash")):
         raise AlertArchiveError("snapshot_source_content_hash_mismatch")
     return alert

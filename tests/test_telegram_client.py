@@ -605,7 +605,7 @@ def test_audited_snapshot_publication_and_confirmation_are_distinct(monkeypatch)
 
     def send(**kwargs):
         calls.append(("send", kwargs["chat_id"]))
-        assert kwargs["target_url"] == "https://example.test/app/notification/verified"
+        assert kwargs["snapshot_url"] == "https://example.test/app/notification/verified"
         return telegram_client.TelegramResult(message_id=42, sent_at=1796817750)
 
     def confirm(chat_id, sent_at):
@@ -1343,3 +1343,79 @@ def test_guarded_photo_success_with_unconfirmed_receipt_is_unknown_and_not_retri
     assert len(telegram_calls) == 1
     assert receipt.status == "delivery_unknown"
     assert receipt.error_class == "delivery_result_persistence_unknown"
+
+
+@pytest.mark.parametrize("sender_name", ["send_brief", "_send_brief_once"])
+def test_snapshot_brief_keyboard_keeps_live_app_and_original_snapshot_separate(monkeypatch, sender_name):
+    from unittest.mock import Mock
+
+    from src import telegram_client
+
+    live_url = "https://example.test/app/"
+    fixed_url = "https://example.test/app/notification/verified"
+    response = Mock(ok=True, status_code=200)
+    response.json.return_value = {"ok": True, "result": {"message_id": 42, "date": 1796817750}}
+    post = Mock(return_value=response)
+    monkeypatch.setattr(telegram_client.requests, "post", post)
+    getattr(telegram_client, sender_name)(
+        token="fake", chat_id="offline", text="ok", dashboard_url=live_url,
+        target_url=f"{live_url}?release=old", snapshot_url=fixed_url,
+    )
+    post.assert_called_once()
+    result = post.call_args.kwargs["json"]["reply_markup"]
+    assert result == {"inline_keyboard": [
+        [{"text": "\U0001f4e1 D.iNV Detector", "web_app": {"url": live_url}}],
+        [{"text": "查看當時快照", "url": fixed_url}],
+    ]}
+
+
+@pytest.mark.parametrize("day", [12, 13])
+def test_weekend_morning_external_and_native_share_one_delivery(monkeypatch, day):
+    from datetime import datetime, timedelta
+    from unittest.mock import Mock
+    from zoneinfo import ZoneInfo
+
+    from src.schedule_contract import SCHEDULE_CONTRACT_VERSION
+    from src.scheduled_brief import anchor_key, resolve_slot_context
+    from src.telegram_delivery_guard import GuardReservation
+
+    anchor = datetime(2026, 12, day, 6, tzinfo=ZoneInfo("Asia/Taipei"))
+    now = anchor + timedelta(minutes=1)
+    external = resolve_slot_context(
+        "morning", now, trigger_kind="repository_dispatch", scheduled_for_at=anchor.isoformat(),
+        contract_version=SCHEDULE_CONTRACT_VERSION, time_zone="Asia/Taipei",
+        dispatch_unix=str(int(anchor.timestamp())), dispatch_trace_id="offline-weekend",
+    )
+    native = resolve_slot_context(
+        "auto", now, trigger_kind="schedule", scheduled_cron="0 22 * * *",
+        run_created_at=f"2026-12-{day-1}T22:00:00Z",
+    )
+    stored = {}
+
+    def reserve(*, notification_key, chat_id, deadline_at):
+        key = (notification_key, chat_id)
+        if key in stored:
+            return GuardReservation(False, "delivered", message_id=stored[key])
+        return GuardReservation(True, "sending", "offline")
+
+    def record(**kwargs):
+        stored[kwargs["notification_key"], kwargs["chat_id"]] = kwargs["message_id"]
+        return kwargs["status"]
+
+    monkeypatch.setattr("src.telegram_delivery_guard.reserve_and_start", reserve)
+    monkeypatch.setattr("src.telegram_delivery_guard.record_result", record)
+    response = Mock(ok=True, status_code=200)
+    response.json.return_value = {"ok": True, "result": {"message_id": 42}}
+    post = Mock(return_value=response)
+    monkeypatch.setattr("src.telegram_client.requests.post", post)
+    for ctx in (external, native):
+        assert ctx and ctx["delivery_intent"] == "notify_candidate"
+        assert ctx["slot_date"] == anchor.date().isoformat()
+        assert ctx["effective_slot"] == "morning"
+        receipts = send_text_briefs_audited(
+            token="fake", chat_ids=("a", "b", "c", "d"), text="ok",
+            dashboard_url="https://example.test/", alert_id="alert", release_id="release",
+            snapshot_id="snapshot", notification_key=anchor_key(ctx["effective_slot"], ctx["slot_date"]),
+        )
+        assert [r.message_id for r in receipts] == [42] * 4
+        assert post.call_count == len(stored) == 4
