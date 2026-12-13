@@ -3,7 +3,10 @@ export async function tick(event, env, now = Date.now, request = fetch) {
   const spec = sources.get(event.cron);
   if (!spec) throw Error('unknown_trigger');
   const [source, period] = spec;
-  const slot = event.scheduledTime;
+  const scheduled = event.scheduledTime;
+  if (!Number.isSafeInteger(scheduled) || scheduled > now()) return 'expired';
+  // Cron matches a minute, so second-level delivery jitter must not shift the slot.
+  const slot = Math.floor(scheduled / 60000) * 60000;
   const fresh = () => now() >= slot && now() < slot + period;
   if (!Number.isSafeInteger(slot) || slot % period || !fresh()) return 'expired';
   const live = env.MODE === 'live';
@@ -30,4 +33,4 @@ export async function tick(event, env, now = Date.now, request = fetch) {
   if (state !== 'accepted') throw Error('tick_'+state);
   return state;
 }
-export default {async scheduled(event, env) { await tick(event, env); }};
+export default {async scheduled(event, env) { const result = await tick(event, env); console.log(event.cron, event.scheduledTime, result); }};

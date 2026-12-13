@@ -31,3 +31,12 @@ test('ambiguous or rejected dispatch is never retried or counted as sent',async(
   assert.equal(await run(),'duplicate');
  }
 });
+test('jitter stays bound to the scheduled minute, never the following period',async()=>{
+ const e=setup(); e.MODE='shadow';
+ const run=(scheduledTime,t)=>tick({...event,scheduledTime},e,()=>t,assert.fail);
+ assert.equal(await run(23456,25000),'shadow');
+ assert.equal(await run(35000,36000),'duplicate');
+ assert.equal(await run(61000,62000),'expired');
+ assert.equal(await run(123456,120000),'expired');
+ assert.equal(await run(123456,240000),'expired');
+});
