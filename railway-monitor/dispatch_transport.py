@@ -9,10 +9,33 @@ full Railway application.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from typing import Any
 
 import httpx
+
+
+def github_envelope(payload: dict[str, Any]) -> dict[str, Any]:
+    """Compact only the wire copy, leaving the signed outbox and trace intact."""
+    if payload.get("event_type") != "external-market-alert":
+        return payload
+    fields = payload["client_payload"]
+    if not isinstance(fields, dict):
+        raise ValueError("invalid_alert_fields")
+    if len(fields) > 10:
+        nested = {
+            "risk_level", "market_sync", "canonical_key", "source_url",
+            "verified_sources", "event_ledger_retention_days", "trace_id",
+        }
+        if "details" in fields:
+            raise ValueError("ambiguous_alert_details")
+        client = {k: v for k, v in fields.items() if k not in nested}
+        client["details"] = {k: v for k, v in fields.items() if k in nested}
+        payload = {**payload, "client_payload": client}
+    if len(payload["client_payload"]) > 10 or len(json.dumps(payload).encode()) >= 65536:
+        raise ValueError("alert_dispatch_size_limit")
+    return payload
 
 
 async def dispatch_repository_payload(
@@ -24,6 +47,7 @@ async def dispatch_repository_payload(
     api_version: str = "2022-11-28",
 ) -> None:
     """Deliver one repository-dispatch payload with bounded retry/backoff."""
+    payload = github_envelope(payload)
     headers = {
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",

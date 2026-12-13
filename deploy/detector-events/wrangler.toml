@@ -1,0 +1,16 @@
+name = "prstk-detector-events"
+main = "index.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+MODE = "shadow"
+
+[triggers]
+crons = ["*/2 * * * *", "*/15 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "prstk-detector-events"
+database_id = "1c7abb90-419b-4cf8-8ed1-88f509a1cc1e"
