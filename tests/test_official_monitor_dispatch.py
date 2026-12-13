@@ -137,3 +137,47 @@ def test_boolean_is_not_accepted_as_candidate_count() -> None:
         "priority_candidate_count": False,
         "candidate_diagnostics": {"counts": {"priority_candidate_detected": True}},
     }) is False
+
+
+def test_intraday_backup_only_fills_missing_current_scan(monkeypatch):
+    import json
+    from datetime import UTC, datetime, timedelta
+
+    import pytest
+
+    from scripts import official_monitor_dispatch as monitor
+
+    now = datetime(2026, 12, 11, 1, 50, 30, tzinfo=UTC)
+    for name, value in {"EVENT_NAME": "repository_dispatch", "RUN_ATTEMPT": "1",
+                        "REF": "refs/heads/main", "RUN_ID": "57"}.items():
+        monkeypatch.setenv("GITHUB_" + name, value)
+    decision = resolve_dispatch(event_name="repository_dispatch", notify=True, latest_financialjuice=False,
+                                manual_replay_count=0, has_candidate=False)
+    run = {"id": 57, "created_at": "2026-12-11T01:50:02Z"}
+    history = {"total_count": 0, "workflow_runs": []}
+    calls = []
+
+    def api(args, **kwargs):
+        calls.append(args[-1])
+        return json.dumps(run if args[-1].endswith("runs/57") else history)
+
+    monkeypatch.setattr(monitor.subprocess, "check_output", api)
+    backup = monitor.intraday_backup
+    assert backup(decision, now + timedelta(days=1)) == decision
+    assert backup(decision, now + timedelta(hours=4)) == decision
+    for reason in ("manual_replay_suppressed", "notify_disabled", "reviewed_candidate", "durable_recovery_pending"):
+        prior = monitor.DispatchDecision(reason in ("reviewed_candidate", "durable_recovery_pending"), reason, "")
+        assert backup(prior, now) == prior
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "2")
+    assert backup(decision, now) == decision
+    assert not calls
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
+    assert backup(decision, now).should_dispatch
+    assert "official-event-monitor.yml" in calls[-1] and "2026-12-11T01:50:00Z" in calls[-1]
+    for event in ("schedule", "repository_dispatch"):
+        history.update(total_count=1, workflow_runs=[{"event": event}])
+        assert not backup(decision, now).should_dispatch
+    history.update(total_count=2)
+    with pytest.raises(SystemExit, match="intraday_monitor_history_unavailable"):
+        backup(decision, now)
+    assert backup(decision, now + timedelta(minutes=5)).reason == "intraday_tick_stale"
