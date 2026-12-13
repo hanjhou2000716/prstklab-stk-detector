@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "release_id": "release-9dca975d0025cce9",
-  "created_at": "2026-12-13T09:34:35.236324+00:00",
-  "snapshot_id": "7976f4c68572dd23",
-  "market_snapshot_id": "7976f4c68572dd23",
-  "generated_at": "2026-12-13T17:34:20.426847+08:00",
+  "release_id": "release-9e15f163d13f4bf2",
+  "created_at": "2026-12-13T22:09:49.288847+00:00",
+  "snapshot_id": "2b03b13c540df9f3",
+  "market_snapshot_id": "2b03b13c540df9f3",
+  "generated_at": "2026-12-14T06:09:46.585601+08:00",
   "data_status": "混合資料",
   "snapshot_schema_version": "3.0",
   "markets": {
@@ -12,11 +12,12 @@
       "label": "台股",
       "timezone": "Asia/Taipei",
       "calendar": "XTAI",
-      "date": "2026-12-13",
-      "is_trading_day": false,
-      "session": "休市",
-      "calendar_status": "confirmed_closed",
-      "next_trading_date": "2026-12-14"
+      "date": "2026-12-14",
+      "is_trading_day": true,
+      "session": "開盤前",
+      "calendar_status": "confirmed_open",
+      "market_open": "2026-12-14T09:00:00+08:00",
+      "market_close": "2026-12-14T13:30:00+08:00"
     },
     "us": {
       "label": "美股",
@@ -32,11 +33,12 @@
       "label": "台股",
       "timezone": "Asia/Taipei",
       "calendar": "XTAI",
-      "date": "2026-12-13",
-      "is_trading_day": false,
-      "session": "休市",
-      "calendar_status": "confirmed_closed",
-      "next_trading_date": "2026-12-14",
+      "date": "2026-12-14",
+      "is_trading_day": true,
+      "session": "開盤前",
+      "calendar_status": "confirmed_open",
+      "market_open": "2026-12-14T09:00:00+08:00",
+      "market_close": "2026-12-14T13:30:00+08:00",
       "market_component": "TWSE cash session",
       "calendar_provider": "pandas_market_calendars",
       "calendar_basis": "pandas_market_calendars:XTAI"
@@ -63,12 +65,12 @@
       "calendar_verified_on": "2026-09-25",
       "calendar_version": "TAIFEX-2026",
       "calendar_source_document": "台期交字第1140003036號函，附件：115年期貨集中交易市場開（休）市日期表",
-      "date": "2026-12-13",
-      "is_trading_day": false,
-      "calendar_status": "confirmed_closed",
-      "session": "休市",
-      "closure_reason": "週末",
-      "next_trading_date": "2026-12-14"
+      "date": "2026-12-14",
+      "is_trading_day": true,
+      "calendar_status": "confirmed_open",
+      "session": "開盤前",
+      "market_open": "2026-12-14T08:45:00+08:00",
+      "market_close": "2026-12-14T13:45:00+08:00"
     }
   },
   "indices": [
@@ -102,13 +104,13 @@
           "source": "twse_fmtqik",
           "target_date": "2026-12-11",
           "observed_date": "2026-12-11",
-          "checked_at": "2026-12-13T17:34:16.999409+08:00",
+          "checked_at": "2026-12-14T06:09:17.604983+08:00",
           "outcome": "verified"
         }
       ],
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "a00bac668482c6b3"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "485922f14414ede5"
     },
     {
       "symbol": "^GSPC",
@@ -132,8 +134,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "bbf72aa09ea95b0b"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "8dca1033eebd93b8"
     },
     {
       "symbol": "^IXIC",
@@ -158,8 +160,8 @@
       "alert_eligible": false,
       "instrument_id": "us:nasdaq",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "004cf620a6d0095e"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "7ac8d092997b0790"
     },
     {
       "symbol": "^DJI",
@@ -184,8 +186,8 @@
       "alert_eligible": false,
       "instrument_id": "us:djia",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "0033e6bc3065181d"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "442fc54353757a63"
     },
     {
       "symbol": "^SOX",
@@ -210,8 +212,8 @@
       "alert_eligible": false,
       "instrument_id": "us:sox",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "e985709cf023410c"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "ffbde6b50e53f1d1"
     },
     {
       "symbol": "ES=F",
@@ -236,8 +238,8 @@
       "alert_eligible": false,
       "contract_basis": "continuous_contract",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "7c0122144e223a9e"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "dbe411cc1faa3ae4"
     },
     {
       "symbol": "NQ=F",
@@ -262,8 +264,8 @@
       "alert_eligible": false,
       "contract_basis": "continuous_contract",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "1606be1369eb52b1"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "b6ffdc80b7276b7c"
     },
     {
       "symbol": "YM=F",
@@ -288,8 +290,8 @@
       "alert_eligible": false,
       "contract_basis": "continuous_contract",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "bb34bc98dc967ca5"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "8c5f82082dc576ff"
     },
     {
       "symbol": "^N225",
@@ -313,8 +315,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "d0a1f1bae738f6aa"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "b02560d6e601e9b0"
     },
     {
       "symbol": "^KS11",
@@ -338,8 +340,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "61cabb0f90406e22"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "e29a09b2a9ab74f8"
     },
     {
       "symbol": "BZ=F",
@@ -363,8 +365,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "90783ea2cbe6f311"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "33009863630c7dd7"
     },
     {
       "symbol": "CL=F",
@@ -388,8 +390,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "2b81eedb024145c8"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "62c4b35688939f0a"
     },
     {
       "symbol": "GC=F",
@@ -413,8 +415,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "534475442935c94f"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "67b2950ed4536f8c"
     },
     {
       "symbol": "BTC-USD",
@@ -422,12 +424,12 @@
       "name": "比特幣",
       "market": "global",
       "currency": "USD",
-      "price": 48247.64,
+      "price": 47864.99,
       "previous_close": 47602.06,
-      "change": 645.58,
-      "change_percent": 1.36,
+      "change": 262.93,
+      "change_percent": 0.55,
       "quote_date": "2026-12-13",
-      "quote_time": "2026-12-13T09:34:05.570000+00:00",
+      "quote_time": "2026-12-13T22:04:36.680000+00:00",
       "quote_basis": "盤中",
       "quote_source": "Binance.US public spot quote",
       "source_url": "https://api.binance.us/api/v3/ticker/24hr?symbol=BTCUSDT",
@@ -439,8 +441,8 @@
       "alert_eligible": false,
       "instrument_id": "global:btc",
       "cross_checked": true,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "97fa81c804998b95"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "55c53577d1b0f288"
     },
     {
       "symbol": "ETH-USD",
@@ -448,12 +450,12 @@
       "name": "以太坊",
       "market": "global",
       "currency": "USD",
-      "price": 1487.81,
+      "price": 1475.61,
       "previous_close": 1457.71,
-      "change": 30.1,
-      "change_percent": 2.06,
+      "change": 17.9,
+      "change_percent": 1.23,
       "quote_date": "2026-12-13",
-      "quote_time": "2026-12-13T09:34:08.927000+00:00",
+      "quote_time": "2026-12-13T22:04:38.686000+00:00",
       "quote_basis": "盤中",
       "quote_source": "Binance.US public spot quote",
       "source_url": "https://api.binance.us/api/v3/ticker/24hr?symbol=ETHUSDT",
@@ -465,8 +467,8 @@
       "alert_eligible": false,
       "instrument_id": "global:eth",
       "cross_checked": true,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "420289dbe8fea71c"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "69e2adf33ba6f82c"
     },
     {
       "symbol": "^TWOII",
@@ -492,8 +494,8 @@
       "alert_eligible": false,
       "instrument_id": "tpex:index",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "16b2416214aa8c87"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "63180dd2398cc0e9"
     },
     {
       "ticker": "TXF",
@@ -527,31 +529,31 @@
         {
           "source": "taifex_openapi",
           "outcome": "verified",
-          "checked_at": "2026-12-13T17:32:34.695776+08:00",
-          "target_date": "2026-12-13",
+          "checked_at": "2026-12-14T06:02:55.682679+08:00",
+          "target_date": "2026-12-14",
           "observed_date": "2026-12-11",
           "response_sha256": "e6554ef7982e176c3c3f4f905beddefde89a1fde966a2bcab14dffb2a23fa058"
         },
         {
           "source": "taifex_daily_table",
           "outcome": "verified",
-          "checked_at": "2026-12-13T17:32:34.695776+08:00",
-          "target_date": "2026-12-13",
+          "checked_at": "2026-12-14T06:02:55.682679+08:00",
+          "target_date": "2026-12-14",
           "observed_date": "2026-12-11",
           "response_sha256": "716832f3eb01c8d8ea2561cbed3b74b313c38459c8e6ce0d4e2307e5fb739275"
         },
         {
           "source": "taifex_selection",
           "outcome": "selected:taifex_openapi",
-          "checked_at": "2026-12-13T17:32:34.695776+08:00",
-          "target_date": "2026-12-13",
+          "checked_at": "2026-12-14T06:02:55.682679+08:00",
+          "target_date": "2026-12-14",
           "observed_date": "2026-12-11",
           "response_sha256": ""
         }
       ],
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "2d98cc2aa3dee0e8"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "04febf4245d1f624"
     }
   ],
   "quotes": [
@@ -578,8 +580,8 @@
       "alert_eligible": false,
       "instrument_id": "twse:006208",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "278ca5f5c66f966f"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "c94fff3c772fd870"
     },
     {
       "symbol": "00685L.TW",
@@ -604,8 +606,8 @@
       "alert_eligible": false,
       "instrument_id": "twse:00685l",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "627bfcfa48674c17"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "8089c39cba8f090c"
     },
     {
       "symbol": "2330.TW",
@@ -630,8 +632,8 @@
       "alert_eligible": false,
       "instrument_id": "twse:2330",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "6696cf5fb4a9844f"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "36e5cf94560bf564"
     },
     {
       "symbol": "QQQM",
@@ -655,8 +657,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "0c3747e1aa951982"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "fd700a2293f0c895"
     },
     {
       "symbol": "QLD",
@@ -680,8 +682,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "de95d38df51b7640"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "26f2875433cad6e5"
     },
     {
       "symbol": "TSM",
@@ -706,8 +708,8 @@
       "alert_eligible": false,
       "instrument_id": "us:tsm",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "92295f2173d60454"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "75820c87c88509f1"
     },
     {
       "symbol": "NVDA",
@@ -732,8 +734,8 @@
       "alert_eligible": false,
       "instrument_id": "us:nvda",
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "2dca44f7effb9045"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "d8eda6ffb77085ba"
     }
   ],
   "macro_quotes": [
@@ -759,8 +761,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "684df21c9ea508f5"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "c590032d8bc1995e"
     },
     {
       "symbol": "^TNX",
@@ -784,8 +786,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "8dcedd4175b5e190"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "d023c5db40ce0254"
     },
     {
       "symbol": "TWD=X",
@@ -793,11 +795,11 @@
       "name": "美元兌台幣",
       "market": "global",
       "currency": "TWD",
-      "price": 33.04,
-      "previous_close": 33.0,
-      "change": 0.04,
-      "change_percent": 0.12,
-      "quote_date": "2026-12-11",
+      "price": 33.07,
+      "previous_close": 33.04,
+      "change": 0.03,
+      "change_percent": 0.09,
+      "quote_date": "2026-12-13",
       "quote_time": null,
       "quote_basis": "日線收盤",
       "quote_source": "Yahoo Finance public daily quote",
@@ -809,8 +811,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "7976f4c68572dd23",
-      "observation_id": "2e420d89cf141591"
+      "snapshot_id": "2b03b13c540df9f3",
+      "observation_id": "be92b868126a6571"
     }
   ],
   "risk": {
@@ -831,7 +833,7 @@
         "change_percent": 5.15,
         "stage": "極度恐慌",
         "source_label": "TAIFEX",
-        "fetched_at": "2026-12-13T09:33:51.701538+00:00",
+        "fetched_at": "2026-12-13T22:04:12.919111+00:00",
         "freshness_state": "intraday"
       }
     },
@@ -850,7 +852,7 @@
         "change_percent": -11.36,
         "stage": "恐慌",
         "source_label": "Yahoo Finance",
-        "fetched_at": "2026-12-13T09:33:11.820582+00:00",
+        "fetched_at": "2026-12-13T22:03:43.978525+00:00",
         "freshness_state": "daily_close"
       }
     }
@@ -860,6 +862,114 @@
     "status": "市場訊號已更新",
     "message": "已核對的重要市場事件與價格訊號；請查看完整脈絡。",
     "items": [
+      {
+        "event_cluster_key": "evt-a60fa94089e8ae55e8058cea",
+        "title": "【2026-12-14】《商傳媒｜美財經一週大事》聯準會鷹派升息重擊美股高估值",
+        "brief_title": "重大正向事件｜重要事件｜觀察",
+        "short_label": "重大正向事件",
+        "event": "商傳媒｜吳承岳／台北報導美股在剛過去的一週遭遇強烈逆風。儘管白宮官員在決策前致信施壓要求降息，美國聯準會仍在週三一致通過升息 1 碼，將基準利率推升至 4% 至 4.25% 區間，並且透過利率點陣圖預",
+        "summary": "商傳媒｜吳承岳／台北報導美股在剛過去的一週遭遇強烈逆風。儘管白宮官員在決策前致信施壓要求降息，美國聯準會仍在週三一致通過升息 1 碼，將基準利率推升至 4% 至 4.25% 區間，並且透過利率點陣圖預",
+        "traditional_chinese_summary": "商傳媒｜吳承岳／台北報導美股在剛過去的一週遭遇強烈逆風。儘管白宮官員在決策前致信施壓要求降息，美國聯準會仍在週三一致通過升息 1 碼，將基準利率推升至 4% 至 4.25% 區間，並且透過利率點陣圖預",
+        "source": "Yahoo Taiwan Finance",
+        "source_url": "https://tw.stock.yahoo.com/news/2026-12-14-%E5%95%86%E5%82%B3%E5%AA%92-%E7%BE%8E%E8%B2%A1%E7%B6%93-163517702.html",
+        "source_domain": "tw.stock.yahoo.com",
+        "source_tier": "discovery",
+        "event_type": "macro",
+        "importance": "normal",
+        "risk_level": "持續觀察",
+        "classification": "material_positive",
+        "classification_reason": "material_positive_keyword",
+        "published_at": "2026-12-13T16:35:17+00:00",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "429a2a85b0b4a501",
+        "market_direction": null,
+        "market_move": null,
+        "why_important": "",
+        "impact_confirmation": {
+          "confirmed": false,
+          "method": "尚無相關市場同步確認",
+          "markets": [],
+          "evidence": []
+        },
+        "source_trace": {
+          "verification": "公開來源待後續核對",
+          "source_label": "Yahoo Taiwan Finance",
+          "source_url": "https://tw.stock.yahoo.com/news/2026-12-14-%E5%95%86%E5%82%B3%E5%AA%92-%E7%BE%8E%E8%B2%A1%E7%B6%93-163517702.html",
+          "source_domain": "tw.stock.yahoo.com",
+          "event_time": "2026-12-13T16:35:17+00:00",
+          "checked_at": "2026-12-13T22:09:45.811307+00:00",
+          "verified_domains": [
+            "tw.stock.yahoo.com"
+          ],
+          "crosscheck_status": "pending_second_source",
+          "event_cluster_key": "evt-a60fa94089e8ae55e8058cea",
+          "crosscheck_domains": [
+            "tw.stock.yahoo.com"
+          ],
+          "crosscheck_sources": [
+            "https://tw.stock.yahoo.com/news/2026-12-14-%E5%95%86%E5%82%B3%E5%AA%92-%E7%BE%8E%E8%B2%A1%E7%B6%93-163517702.html"
+          ],
+          "snapshot_id": "2b03b13c540df9f3",
+          "observation_id": "429a2a85b0b4a501"
+        },
+        "evidence_state": "single_source",
+        "evidence_reason": "等待第二來源",
+        "crosscheck_status": "pending_second_source"
+      },
+      {
+        "event_cluster_key": "evt-26577dbf0e29e8544c7399c8",
+        "title": "台韓新創合作延伸AI供應鏈 台廠搶進韓南韓算力與智慧製造商機 - DIGITIMES",
+        "brief_title": "半導體／科技｜重要事件｜觀察",
+        "short_label": "半導體／科技",
+        "event": "台韓新創合作延伸AI供應鏈 台廠搶進韓南韓算力與智慧製造商機 DIGITIMES",
+        "summary": "台韓新創合作延伸AI供應鏈 台廠搶進韓南韓算力與智慧製造商機 DIGITIMES",
+        "traditional_chinese_summary": "台韓新創合作延伸AI供應鏈 台廠搶進韓南韓算力與智慧製造商機 DIGITIMES",
+        "source": "Google News｜台股線索",
+        "source_url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNM0ppRUdRYVdhdEx6LUFFR0sxbEI0UnJXN05FX013ckFUWnlETW9nQVBIUGw3MTlZSlZNNTNkcDB0VjZHVGgzcWx6ZXZzYXFtV2dFTkxWMlZFbFZxQnFjMHA4U2x2V190cWpZOGxaUXVpYjdLUjQ2eGFldERFNEVvaFpWRlRiSnFfV1dEaFA5cGZNQUxvLXVISw",
+        "source_domain": "news.google.com",
+        "source_tier": "discovery",
+        "event_type": "semiconductor",
+        "importance": "normal",
+        "risk_level": "持續觀察",
+        "classification": "semiconductor",
+        "classification_reason": "semiconductor_subject_action",
+        "published_at": "2026-12-13T18:16:00+00:00",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "28e1787e61d65a42",
+        "market_direction": null,
+        "market_move": null,
+        "why_important": "",
+        "impact_confirmation": {
+          "confirmed": false,
+          "method": "尚無相關市場同步確認",
+          "markets": [],
+          "evidence": []
+        },
+        "source_trace": {
+          "verification": "公開來源待後續核對",
+          "source_label": "Google News｜台股線索",
+          "source_url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNM0ppRUdRYVdhdEx6LUFFR0sxbEI0UnJXN05FX013ckFUWnlETW9nQVBIUGw3MTlZSlZNNTNkcDB0VjZHVGgzcWx6ZXZzYXFtV2dFTkxWMlZFbFZxQnFjMHA4U2x2V190cWpZOGxaUXVpYjdLUjQ2eGFldERFNEVvaFpWRlRiSnFfV1dEaFA5cGZNQUxvLXVISw",
+          "source_domain": "news.google.com",
+          "event_time": "2026-12-13T18:16:00+00:00",
+          "checked_at": "2026-12-13T22:09:45.815949+00:00",
+          "verified_domains": [
+            "news.google.com"
+          ],
+          "crosscheck_status": "pending_second_source",
+          "event_cluster_key": "evt-26577dbf0e29e8544c7399c8",
+          "crosscheck_domains": [
+            "news.google.com"
+          ],
+          "crosscheck_sources": [
+            "https://news.google.com/rss/articles/CBMimAFBVV95cUxNM0ppRUdRYVdhdEx6LUFFR0sxbEI0UnJXN05FX013ckFUWnlETW9nQVBIUGw3MTlZSlZNNTNkcDB0VjZHVGgzcWx6ZXZzYXFtV2dFTkxWMlZFbFZxQnFjMHA4U2x2V190cWpZOGxaUXVpYjdLUjQ2eGFldERFNEVvaFpWRlRiSnFfV1dEaFA5cGZNQUxvLXVISw"
+          ],
+          "snapshot_id": "2b03b13c540df9f3",
+          "observation_id": "28e1787e61d65a42"
+        },
+        "evidence_state": "single_source",
+        "evidence_reason": "等待第二來源",
+        "crosscheck_status": "pending_second_source"
+      },
       {
         "event_cluster_key": "evt-76abe5cd6b6e7a5fe0ab76df",
         "title": "黃仁勳CEO大位不保？余茂春疾呼「這人」接掌輝達 台積電供應鏈成國會聽證焦點 - Yahoo新聞",
@@ -877,9 +987,9 @@
         "risk_level": "持續觀察",
         "classification": "semiconductor",
         "classification_reason": "semiconductor_subject_action",
-        "published_at": "2026-12-13T06:02:23+00:00",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "00aab44461d0a1fe",
+        "published_at": "2026-12-13T06:04:33+00:00",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "a4795d068483276c",
         "market_direction": null,
         "market_move": null,
         "why_important": "",
@@ -894,8 +1004,8 @@
           "source_label": "Google News｜台股線索",
           "source_url": "https://news.google.com/rss/articles/CBMi0ANBVV95cUxNQVRoTUwtUnBCQjJYZzF4a29ISllVRXBFVlc4TUo5QWhqd1VpaUJHRUtTLTZfWkdEbFMyS1k1VkpKb1ZDRl94cHRGLWc5eEh2ZGRBa0gtLWJHTzd4V0V6V0M3b1pjMkZNNVNHX1ltUGpleDgtZHNLX0QybTA3MGU2YlVZLXAxSzZFNzdYQ1lHcTZVdzBlYmc0TkhCSGpNaUFwbFVKM1M1Z0tMbmpwZ1ZKNzF1c0dZSjJHbHBnTWNvbzU4VnZiOXVQMEVUTkxHY0hfUkpkUXBGaWhuR2ROWnR3NTgzV2hITzJucU1yUXpVSnNzVkNSQTNpcGZaVklmZU1TajVJc2lHR1JFMUwwTXh0ejhIQ21rc3ZrczNYX242dzROZUw1a1dQYkVkNUIwVE5WQ1BWM0VGTVdxVUFWQk1WeHZZWXBYeTJDeVNER2ItcmF6cy05SURzR2d3Q0FjSzUxVDRLT0hzMElBZFNvU1A0YkpENUdoVVNwR3VKNTJzVkhtbVB3YkRUbG1SbGxDNnBsNTR6TWNPYy1rMnhhRzBOZXlHMkxhaE41SG5sbVIxVXJhb3k4Y2NmWElmampza3lKRkgwUDhyZThCMWlJSEhSRQ",
           "source_domain": "news.google.com",
-          "event_time": "2026-12-13T06:02:23+00:00",
-          "checked_at": "2026-12-13T09:34:19.880877+00:00",
+          "event_time": "2026-12-13T06:04:33+00:00",
+          "checked_at": "2026-12-13T22:09:45.825420+00:00",
           "verified_domains": [
             "news.google.com"
           ],
@@ -907,15 +1017,15 @@
           "crosscheck_sources": [
             "https://news.google.com/rss/articles/CBMi0ANBVV95cUxNQVRoTUwtUnBCQjJYZzF4a29ISllVRXBFVlc4TUo5QWhqd1VpaUJHRUtTLTZfWkdEbFMyS1k1VkpKb1ZDRl94cHRGLWc5eEh2ZGRBa0gtLWJHTzd4V0V6V0M3b1pjMkZNNVNHX1ltUGpleDgtZHNLX0QybTA3MGU2YlVZLXAxSzZFNzdYQ1lHcTZVdzBlYmc0TkhCSGpNaUFwbFVKM1M1Z0tMbmpwZ1ZKNzF1c0dZSjJHbHBnTWNvbzU4VnZiOXVQMEVUTkxHY0hfUkpkUXBGaWhuR2ROWnR3NTgzV2hITzJucU1yUXpVSnNzVkNSQTNpcGZaVklmZU1TajVJc2lHR1JFMUwwTXh0ejhIQ21rc3ZrczNYX242dzROZUw1a1dQYkVkNUIwVE5WQ1BWM0VGTVdxVUFWQk1WeHZZWXBYeTJDeVNER2ItcmF6cy05SURzR2d3Q0FjSzUxVDRLT0hzMElBZFNvU1A0YkpENUdoVVNwR3VKNTJzVkhtbVB3YkRUbG1SbGxDNnBsNTR6TWNPYy1rMnhhRzBOZXlHMkxhaE41SG5sbVIxVXJhb3k4Y2NmWElmampza3lKRkgwUDhyZThCMWlJSEhSRQ"
           ],
-          "snapshot_id": "7976f4c68572dd23",
-          "observation_id": "00aab44461d0a1fe"
+          "snapshot_id": "2b03b13c540df9f3",
+          "observation_id": "a4795d068483276c"
         },
         "evidence_state": "single_source",
         "evidence_reason": "等待第二來源",
         "crosscheck_status": "pending_second_source"
       },
       {
-        "event_cluster_key": "evt-950a54c2a6cf6472d1a41ded",
+        "event_cluster_key": "evt-3d82d4908d0e3ac5193fa6ca",
         "title": "輝達 10-Q 重查台灣出貨，台積電、鴻海、緯創 11 月營收卻逆勢創高！AI 伺服器 ODM 與電源供應鏈衝擊全解析｜股市話題 - 永豐金證券",
         "brief_title": "半導體財報｜重要事件｜觀察",
         "short_label": "半導體財報",
@@ -931,9 +1041,9 @@
         "risk_level": "持續觀察",
         "classification": "semiconductor",
         "classification_reason": "semiconductor_subject_action",
-        "published_at": "2026-12-11T13:45:18+00:00",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "f2d13547caa6ff7e",
+        "published_at": "2026-12-11T03:07:20+00:00",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "77abe11b084199b7",
         "market_direction": null,
         "market_move": null,
         "why_important": "財報與展望可能改變 AI／半導體需求預期，但單一公司消息不代表整體產業。",
@@ -948,129 +1058,21 @@
           "source_label": "Google News｜台股線索",
           "source_url": "https://news.google.com/rss/articles/CBMihwVBVV95cUxQTTllbXExZzg2UnNodW9SS0FhampPU0VZN0YxQ2xvVzlPOENCckM4dUJtSzl2RkRRdzBjbGc1azQ5aHlCX3JTUnZfTm9TdGNXNnJJcVVFRmJzbWJfSGV4T0w2Y09Sd0dTRXhrdEw0OTRHcTc3RWN5TDhRRXBpS2Vjakt4ZnJ2dlk0WmtMZ2pQd0JWUjViX1BPYWRuM0N5dWY0VE0xREliVUNoSTZQUzZ4ZnZ4Q1JWQjVydHdVNEQwRGhkQ25WQWhEY3VLSjdHRW1KOF9aSFc4dWlVTEloMTYxUnhBSXRfRFlodHJPcFF6Ukk2YUNOS2JjOU5uWDY0RGFGVlV0NXhlVkxvT3RXVmRYU19YM0lheTJwSmZuVjNLcDBrQmJNRlVxbHZ1a2NUNTI3TVR1cXM1REhkUHE4cFNHcmFVRFRqY29LTWdoZGkzeDFhdHRaMC11dkU5aUtSeXhzenpWN0loeW02RFVRYXFVSVY5SGpUbk1RSDViemYwOHRESXNrZGFZQW5nTVZlMWdTeFBiejR1MWx2dHAydjQ0MnNNYzhRWmdQZzA4OS1BeExsSWhJWmwta2toOG9YMjhtX1o1MW81WVNxVHRGOFF2MnBGbkRua1RFLWlIRTdaVTh2UU1RaGhLakJZSllwRWRva2ZUaW5fSzQ4T3REZmdjejhHNnZpTGFzbU9XOGZ3X2ZPc0JKQXM2b3ZLYnRqMXVXQmFIbV9mU0tfbWMzcG1MdVpReGVwOERzWkxHZkdtRTdVZ1ZETTRjd09YNEVSMVhVVThqLVpiRU1oOHltVExPaE0yU0lyWlFUUjQyeUxGdnp1eTFzTkdVc2tpOTBhZnpCZTR5QlNxcw",
           "source_domain": "news.google.com",
-          "event_time": "2026-12-11T13:45:18+00:00",
-          "checked_at": "2026-12-13T09:34:19.893045+00:00",
+          "event_time": "2026-12-11T03:07:20+00:00",
+          "checked_at": "2026-12-13T22:09:45.836816+00:00",
           "verified_domains": [
             "news.google.com"
           ],
           "crosscheck_status": "pending_second_source",
-          "event_cluster_key": "evt-950a54c2a6cf6472d1a41ded",
+          "event_cluster_key": "evt-3d82d4908d0e3ac5193fa6ca",
           "crosscheck_domains": [
             "news.google.com"
           ],
           "crosscheck_sources": [
             "https://news.google.com/rss/articles/CBMihwVBVV95cUxQTTllbXExZzg2UnNodW9SS0FhampPU0VZN0YxQ2xvVzlPOENCckM4dUJtSzl2RkRRdzBjbGc1azQ5aHlCX3JTUnZfTm9TdGNXNnJJcVVFRmJzbWJfSGV4T0w2Y09Sd0dTRXhrdEw0OTRHcTc3RWN5TDhRRXBpS2Vjakt4ZnJ2dlk0WmtMZ2pQd0JWUjViX1BPYWRuM0N5dWY0VE0xREliVUNoSTZQUzZ4ZnZ4Q1JWQjVydHdVNEQwRGhkQ25WQWhEY3VLSjdHRW1KOF9aSFc4dWlVTEloMTYxUnhBSXRfRFlodHJPcFF6Ukk2YUNOS2JjOU5uWDY0RGFGVlV0NXhlVkxvT3RXVmRYU19YM0lheTJwSmZuVjNLcDBrQmJNRlVxbHZ1a2NUNTI3TVR1cXM1REhkUHE4cFNHcmFVRFRqY29LTWdoZGkzeDFhdHRaMC11dkU5aUtSeXhzenpWN0loeW02RFVRYXFVSVY5SGpUbk1RSDViemYwOHRESXNrZGFZQW5nTVZlMWdTeFBiejR1MWx2dHAydjQ0MnNNYzhRWmdQZzA4OS1BeExsSWhJWmwta2toOG9YMjhtX1o1MW81WVNxVHRGOFF2MnBGbkRua1RFLWlIRTdaVTh2UU1RaGhLakJZSllwRWRva2ZUaW5fSzQ4T3REZmdjejhHNnZpTGFzbU9XOGZ3X2ZPc0JKQXM2b3ZLYnRqMXVXQmFIbV9mU0tfbWMzcG1MdVpReGVwOERzWkxHZkdtRTdVZ1ZETTRjd09YNEVSMVhVVThqLVpiRU1oOHltVExPaE0yU0lyWlFUUjQyeUxGdnp1eTFzTkdVc2tpOTBhZnpCZTR5QlNxcw"
           ],
-          "snapshot_id": "7976f4c68572dd23",
-          "observation_id": "f2d13547caa6ff7e"
-        },
-        "evidence_state": "single_source",
-        "evidence_reason": "等待第二來源",
-        "crosscheck_status": "pending_second_source"
-      },
-      {
-        "event_cluster_key": "evt-4393f2b2c34f05a402510e05",
-        "title": "加速建設穩定供電 台電：全力支持台積電及供應鏈深耕台灣 - Rti 中央廣播電臺",
-        "brief_title": "半導體／科技｜重要事件｜觀察",
-        "short_label": "半導體／科技",
-        "event": "加速建設穩定供電 台電：全力支持台積電及供應鏈深耕台灣 Rti 中央廣播電臺",
-        "summary": "加速建設穩定供電 台電：全力支持台積電及供應鏈深耕台灣 Rti 中央廣播電臺",
-        "traditional_chinese_summary": "加速建設穩定供電 台電：全力支持台積電及供應鏈深耕台灣 Rti 中央廣播電臺",
-        "source": "Google News｜台股線索",
-        "source_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9LVjBqZTlaY2FCbXZLeUdZaU5pNDdWZUFxVlNfMmc4TFJuWmVuVy1CSWxFNktULVBIZk1vOXNLdGYyQTZZQmF3QWZYV3FmcVlQcFlpLUVnNTM",
-        "source_domain": "news.google.com",
-        "source_tier": "discovery",
-        "event_type": "semiconductor",
-        "importance": "normal",
-        "risk_level": "持續觀察",
-        "classification": "semiconductor",
-        "classification_reason": "semiconductor_subject_action",
-        "published_at": "2026-12-10T06:38:37+00:00",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "98dcab8e6149984f",
-        "market_direction": null,
-        "market_move": null,
-        "why_important": "",
-        "impact_confirmation": {
-          "confirmed": false,
-          "method": "尚無相關市場同步確認",
-          "markets": [],
-          "evidence": []
-        },
-        "source_trace": {
-          "verification": "公開來源待後續核對",
-          "source_label": "Google News｜台股線索",
-          "source_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9LVjBqZTlaY2FCbXZLeUdZaU5pNDdWZUFxVlNfMmc4TFJuWmVuVy1CSWxFNktULVBIZk1vOXNLdGYyQTZZQmF3QWZYV3FmcVlQcFlpLUVnNTM",
-          "source_domain": "news.google.com",
-          "event_time": "2026-12-10T06:38:37+00:00",
-          "checked_at": "2026-12-13T09:34:19.906237+00:00",
-          "verified_domains": [
-            "news.google.com"
-          ],
-          "crosscheck_status": "pending_second_source",
-          "event_cluster_key": "evt-4393f2b2c34f05a402510e05",
-          "crosscheck_domains": [
-            "news.google.com"
-          ],
-          "crosscheck_sources": [
-            "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9LVjBqZTlaY2FCbXZLeUdZaU5pNDdWZUFxVlNfMmc4TFJuWmVuVy1CSWxFNktULVBIZk1vOXNLdGYyQTZZQmF3QWZYV3FmcVlQcFlpLUVnNTM"
-          ],
-          "snapshot_id": "7976f4c68572dd23",
-          "observation_id": "98dcab8e6149984f"
-        },
-        "evidence_state": "single_source",
-        "evidence_reason": "等待第二來源",
-        "crosscheck_status": "pending_second_source"
-      },
-      {
-        "event_cluster_key": "evt-d6f4a708538371146fd1b557",
-        "title": "主動式ETF轉買AI供應鏈，台積電(2330)減碼會延續嗎？-林彥廷看盤室 - CMoney投資網誌",
-        "brief_title": "半導體／科技｜重要事件｜觀察",
-        "short_label": "半導體／科技",
-        "event": "主動式ETF轉買AI供應鏈，台積電(2330)減碼會延續嗎？-林彥廷看盤室 CMoney投資網誌",
-        "summary": "主動式ETF轉買AI供應鏈，台積電(2330)減碼會延續嗎？-林彥廷看盤室 CMoney投資網誌",
-        "traditional_chinese_summary": "主動式ETF轉買AI供應鏈，台積電(2330)減碼會延續嗎？-林彥廷看盤室 CMoney投資網誌",
-        "source": "Google News｜台股線索",
-        "source_url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPR1MwR1BrcXE5WVNMVEo2bGdzRVN3Y2MtWEZwV180VjFUcmV1bThHM1oxRXRLaTVCQmtwUW5PbU4zdkpaLVFJYk0zWDRrM2xnd2tkZUZmR2VaLUo4NWV3Tlc3LVVLNGRXVFZsUE9ZREMwRDUwYWJGZDFxSW83SmJISXpfQQ",
-        "source_domain": "news.google.com",
-        "source_tier": "discovery",
-        "event_type": "semiconductor",
-        "importance": "normal",
-        "risk_level": "持續觀察",
-        "classification": "semiconductor",
-        "classification_reason": "semiconductor_subject_action",
-        "published_at": "2026-12-11T09:22:47+00:00",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "f6df7076555db571",
-        "market_direction": null,
-        "market_move": null,
-        "why_important": "",
-        "impact_confirmation": {
-          "confirmed": false,
-          "method": "尚無相關市場同步確認",
-          "markets": [],
-          "evidence": []
-        },
-        "source_trace": {
-          "verification": "公開來源待後續核對",
-          "source_label": "Google News｜台股線索",
-          "source_url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPR1MwR1BrcXE5WVNMVEo2bGdzRVN3Y2MtWEZwV180VjFUcmV1bThHM1oxRXRLaTVCQmtwUW5PbU4zdkpaLVFJYk0zWDRrM2xnd2tkZUZmR2VaLUo4NWV3Tlc3LVVLNGRXVFZsUE9ZREMwRDUwYWJGZDFxSW83SmJISXpfQQ",
-          "source_domain": "news.google.com",
-          "event_time": "2026-12-11T09:22:47+00:00",
-          "checked_at": "2026-12-13T09:34:19.915825+00:00",
-          "verified_domains": [
-            "news.google.com"
-          ],
-          "crosscheck_status": "pending_second_source",
-          "event_cluster_key": "evt-d6f4a708538371146fd1b557",
-          "crosscheck_domains": [
-            "news.google.com"
-          ],
-          "crosscheck_sources": [
-            "https://news.google.com/rss/articles/CBMigwFBVV95cUxPR1MwR1BrcXE5WVNMVEo2bGdzRVN3Y2MtWEZwV180VjFUcmV1bThHM1oxRXRLaTVCQmtwUW5PbU4zdkpaLVFJYk0zWDRrM2xnd2tkZUZmR2VaLUo4NWV3Tlc3LVVLNGRXVFZsUE9ZREMwRDUwYWJGZDFxSW83SmJISXpfQQ"
-          ],
-          "snapshot_id": "7976f4c68572dd23",
-          "observation_id": "f6df7076555db571"
+          "snapshot_id": "2b03b13c540df9f3",
+          "observation_id": "77abe11b084199b7"
         },
         "evidence_state": "single_source",
         "evidence_reason": "等待第二來源",
@@ -1079,36 +1081,44 @@
     ]
   },
   "briefing": {
-    "slot": "post_close",
-    "title": "台股盤後儀表板",
-    "overview": "總結｜台股休市，以下為最近可核對資料。行情重點｜最近收盤加權指數-5.31%、最近收盤台指期-6.19%。風險｜有效因子不足，暫不把新聞或單一行情視為方向確認。",
-    "assessment_summary": "總結｜台股休市，以下為最近可核對資料。行情重點｜最近收盤加權指數-5.31%、最近收盤台指期-6.19%。風險｜有效因子不足，暫不把新聞或單一行情視為方向確認。",
-    "public_short_message": "📊 台股盤後｜最近收盤加權指數12/11 -5.31%（非今日）；台指期12/11日盤36,554(-6.19%)非今日",
+    "slot": "morning",
+    "title": "投資晨報儀表板",
+    "overview": "總結｜台美市場分歧。行情重點｜最近收盤標普500+0.28%、最近收盤那斯達克綜合+1.09%、最近收盤道瓊-0.31%。風險｜美股科技股偏強，仍待價格確認。",
+    "assessment_summary": "總結｜台美市場分歧。行情重點｜最近收盤標普500+0.28%、最近收盤那斯達克綜合+1.09%、最近收盤道瓊-0.31%。風險｜美股科技股偏強，仍待價格確認。",
+    "public_short_message": "📊 晨報｜台美市場分歧；最近收盤標普500+0.28%。",
     "digest_status": "ready",
     "notification_eligible": true,
     "notification_reason": "candidate_ready",
+    "snapshot_id": "2b03b13c540df9f3",
+    "observation_id": "",
+    "trace_id": "brief-2b03b13c540df9f3-morning",
     "reminder": "僅供公開資訊整理與教育性觀察，不構成投資建議。",
     "market_assessment": {
-      "stance": "insufficient_evidence",
-      "stance_label": "資料不足",
-      "confidence": "low",
-      "market_scope": "台股",
-      "dominant_driver": "台股核心指數偏弱",
+      "stance": "divergent",
+      "stance_label": "分歧",
+      "confidence": "medium",
+      "market_scope": "台美市場",
+      "dominant_driver": "美股科技股偏強",
       "dominant_driver_key": null,
       "supporting_theme_keys": [
-        "evt-76abe5cd6b6e7a5fe0ab76df"
+        "evt-26577dbf0e29e8544c7399c8",
+        "evt-a60fa94089e8ae55e8058cea"
       ],
-      "conflict_flags": [],
+      "conflict_flags": [
+        "directional_quote_conflict",
+        "group:us_broad",
+        "group:us_futures"
+      ],
       "summary_sections": {
-        "summary": "台股休市，以下為最近可核對資料",
-        "market_highlights": "最近收盤加權指數-5.31%、最近收盤台指期-6.19%",
-        "risk": "有效因子不足，暫不把新聞或單一行情視為方向確認。"
+        "summary": "台美市場分歧",
+        "market_highlights": "最近收盤標普500+0.28%、最近收盤那斯達克綜合+1.09%、最近收盤道瓊-0.31%",
+        "risk": "美股科技股偏強，仍待價格確認。"
       },
       "joint_market_signal": {
         "version": "joint-market-signal-v1",
-        "status": "insufficient_evidence",
-        "label": "資料不足，台美狀態待確認",
-        "base_label": "資料不足，台美狀態待確認",
+        "status": "complete",
+        "label": "台美分歧，整體中性偏謹慎",
+        "base_label": "中性偏謹慎",
         "taiwan": {
           "label": "偏弱",
           "score": -1.0,
@@ -1119,19 +1129,26 @@
           "valid_factors": 2
         },
         "us": {
-          "label": "資料不足",
-          "score": null,
-          "directions": [],
-          "valid_factors": 0
+          "label": "分歧",
+          "score": 0.5,
+          "directions": [
+            1,
+            1,
+            -1,
+            1
+          ],
+          "valid_factors": 4
         },
-        "price_score": null,
-        "valid_factor_count": 2,
+        "price_score": -0.25,
+        "valid_factor_count": 6,
         "minimum_factor_count": 3,
         "risk_adjustments": [
           "taiwan情緒：極度恐慌",
-          "taiwan波動：極度恐慌"
+          "taiwan波動：極度恐慌",
+          "us情緒：恐慌",
+          "us波動：恐慌"
         ],
-        "divergent": false,
+        "divergent": true,
         "evidence": {
           "taiwan": [
             {
@@ -1161,58 +1178,157 @@
               "source_url": "https://openapi.taifex.com.tw/v1/DailyMarketReportFut"
             }
           ],
-          "us": []
+          "us": [
+            {
+              "ticker": "NASDAQ",
+              "name": "那斯達克綜合指數",
+              "price": 23587.96,
+              "change_percent": 1.09,
+              "currency": "點",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
+              "quote_date": "2026-12-11",
+              "source_label": "Yahoo",
+              "source_url": "https://finance.yahoo.com/quote/^IXIC"
+            },
+            {
+              "ticker": "SOX",
+              "name": "費城半導體指數",
+              "price": 9167.84,
+              "change_percent": 4.24,
+              "currency": "點",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
+              "quote_date": "2026-12-11",
+              "source_label": "Yahoo",
+              "source_url": "https://finance.yahoo.com/quote/^SOX"
+            },
+            {
+              "ticker": "DJIA",
+              "name": "道瓊工業指數",
+              "price": 48993.88,
+              "change_percent": -0.31,
+              "currency": "點",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
+              "quote_date": "2026-12-11",
+              "source_label": "Yahoo",
+              "source_url": "https://finance.yahoo.com/quote/^DJI"
+            },
+            {
+              "ticker": "S&P 500",
+              "name": "標普 500",
+              "price": 7066.17,
+              "change_percent": 0.28,
+              "currency": "點",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
+              "quote_date": "2026-12-11",
+              "source_label": "Yahoo",
+              "source_url": "https://finance.yahoo.com/quote/^GSPC"
+            }
+          ]
         },
         "excluded_factors": [],
-        "confidence": "low"
+        "confidence": "medium"
       },
-      "evidence_as_of": "2026-12-13T09:34:20.426847+00:00",
-      "factor_count": 2,
+      "evidence_as_of": "2026-12-13T22:09:46.585601+00:00",
+      "factor_count": 14,
       "evidence_dimensions": [
-        "taiwan_equity"
+        "commodity",
+        "rates_fx",
+        "taiwan_equity",
+        "us_equity",
+        "us_index_futures"
       ],
       "evidence_groups": {
         "taiwan_core": [
           -1
+        ],
+        "us_tech": [
+          1
+        ],
+        "us_broad": [
+          -1,
+          1
+        ],
+        "us_futures": [
+          -1,
+          1
+        ],
+        "rates_fx": [
+          -1
+        ],
+        "commodities": [
+          -1
         ]
       },
-      "score": -2.0,
-      "factor_source": "quote_factors",
-      "weekend_market": true,
-      "directional_quote_count": 2,
-      "market_scope_key": "taiwan",
+      "score": 1.087,
+      "factor_source": "quote_factors+market_regime",
+      "weekend_market": false,
+      "directional_quote_count": 9,
+      "market_scope_key": "global",
       "scheduled_report": true,
       "quote_gaps": []
     },
     "displayed_event_keys": [
-      "87f1776ea238c77c93f4",
-      "evt-76abe5cd6b6e7a5fe0ab76df",
-      "event-c5d03ce360c379c4d1fa",
-      "event-b9102549f932422fe874"
+      "61ffe5fd6d87bebf8493",
+      "evt-26577dbf0e29e8544c7399c8",
+      "evt-a60fa94089e8ae55e8058cea",
+      "evt-76abe5cd6b6e7a5fe0ab76df"
     ],
     "observations": [
       {
-        "title": "台股現貨與台指期",
-        "event": "加權現貨 36,814.39 點｜-2,065.73 點（-5.31%）；台指期近月日盤 36,554.00 點｜-2,414.00 點（-6.19%）",
-        "importance": "加權指數是上市現貨；台指期是獨立近月契約。",
-        "market_impact": "分列各自漲跌與交易日；不同日期不合併判讀，也不計算不同收盤時間的即時基差。",
-        "watch": "下一個可核實的台股現貨與台指期日盤收盤。",
-        "data_as_of": "2026-12-13T17:34:20.426847+08:00",
-        "source_note": "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK；https://openapi.taifex.com.tw/v1/DailyMarketReportFut"
+        "title": "台股總經",
+        "event": "台指資料暫時無法取得；櫃買指數 290.70 點（-6.31%）。台股風險：極度恐慌 18.9；VIX 42.69（+5.15%）。",
+        "importance": "加權指數代表大型權值股，櫃買指數較反映中小型股；同步代表盤面廣度較一致，分歧則要保留產業結構差異。",
+        "market_impact": "加權指數與櫃買指數同為下跌，可作為同向價格確認。",
+        "watch": "技術觀察：加權指數近20日區間資料不足，暫不判定支撐／壓力位置。 櫃買指數近20日區間資料不足，暫不判定支撐／壓力位置。 後續核對台指期是否與現貨收斂、成交量是否放大。",
+        "source_note": "資料來源：TWSE | 2026-12-11 13:30；TPEx | 2026-12-11"
       },
       {
-        "title": "台股輔助統計（官方）",
-        "event": "成交金額 6,196.79 億元；漲跌家數 上漲 45／下跌 1009／平盤 24；三大法人合計 賣超 707.54 億元",
-        "importance": "成交金額、漲跌家數與三大法人是盤面背景，不取代加權指數與台指期行情。",
-        "market_impact": "逐項標示資料日；缺漏就說明，不估算或延後簡報。",
-        "watch": "後續資料更新只更新資訊卡，不因此對同一時段再次發送 Telegram。",
-        "data_as_of": "2026-12-13T17:34:20.426847+08:00",
-        "source_note": "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK；https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX；https://www.twse.com.tw/rwd/zh/fund/BFI82U?dayDate=20261211&response=json"
+        "title": "台積電／半導體",
+        "event": "台積電 2,010.00 TWD（-4.74%）；費半 9,167.84 點（+4.24%）；Nasdaq 23,587.96 點（+1.09%）。",
+        "importance": "台積電、費半與 Nasdaq 同向時，較支持半導體／成長股風險偏好的共同變化；若只有單一市場變動，不足以推論產業趨勢。",
+        "market_impact": "費半上漲、台積電下跌，呈現分歧，暫不推論跨市場因果。 可能連動費半、Nasdaq、台積電與台股半導體權值。",
+        "watch": "技術觀察：台積電近20日區間 2,000.00–2,315.00；近60日 2,000.00–2,585.00，目前接近20日支撐區（區間位置 3%），資料截至 2026-12-11。 費半近20日區間 8,408.59–10,146.32；近60日 8,408.59–13,217.82，目前位於20日區間中段（區間位置 44%），資料截至 2026-12-11。 後續核對台積電、AI 供應鏈財報展望與費半是否延續。",
+        "source_note": "資料來源：Yahoo | 2026-12-11"
+      },
+      {
+        "title": "科技產業",
+        "event": "Nasdaq 23,587.96 點（+1.09%）；費半 9,167.84 點（+4.24%）；日經225 57,564.61 點（-3.76%）；韓國綜合 5,064.32 點（-5.36%）。",
+        "importance": "美日韓科技市場同向時，較能反映區域風險偏好；若分歧，可能由匯率、產業權重或本地政策造成，不直接視為全球趨勢。",
+        "market_impact": "Nasdaq上漲、韓國綜合下跌，呈現分歧，暫不推論跨市場因果。",
+        "watch": "技術觀察：Nasdaq近20日區間 22,617.73–25,136.27；近60日 22,617.73–27,599.79，目前位於20日區間中段（區間位置 38%），資料截至 2026-12-11。 韓國綜合近20日區間 4,697.51–5,518.27；近60日 4,697.51–7,080.92，目前位於20日區間中段（區間位置 45%），資料截至 2026-12-11。 後續觀察日韓下一交易時段與台股電子權值是否延續或分歧。",
+        "source_note": "資料來源：Yahoo | 2026-12-11"
+      },
+      {
+        "title": "利率／匯率／黃金能源",
+        "event": "美元指數 105.51 點（-0.15%）；美國10年債殖利率 4.88 %（-1.01%）；美元兌台幣 33.07 TWD（+0.09%）；黃金 3,743.70 USD（-0.06%）；油價 77.20 USD（-5.75%）。",
+        "importance": "利率、美元、黃金與能源共同反映通膨及避險需求；只有同時觀察方向與資料時間，才能分辨利率重估或單一商品波動。",
+        "market_impact": "美元指數與黃金同為下跌，可作為同向價格確認。",
+        "watch": "技術觀察：核對美元與黃金是否同向、油價是否突破近20日區間，並觀察科技指數與台股權值是否同步或分歧。",
+        "source_note": "資料來源：Yahoo | 2026-12-11；Yahoo | 2026-12-13"
+      },
+      {
+        "title": "加密市場",
+        "event": "BTC 47,864.99 USD（+0.55%）；ETH 1,475.61 USD（+1.23%）。",
+        "importance": "BTC／ETH 是高波動風險偏好的補充觀察；需搭配 Nasdaq、美元與流動性資料，不把單一幣價變動當成股市方向。",
+        "market_impact": "BTC與ETH同為上漲，可作為同向價格確認。",
+        "watch": "技術觀察：BTC近20日區間 43,018.34–60,494.71；近60日 43,018.34–84,011.97，目前位於20日區間中段（區間位置 28%），資料截至 2026-12-13。 ETH近20日區間 1,327.89–1,690.77；近60日 1,327.89–2,470.77，目前位於20日區間中段（區間位置 40%），資料截至 2026-12-13。 後續核對兩者是否同步、波動是否放大，以及科技股是否同向。",
+        "source_note": "資料來源：Binance | 2026-12-13 22:04"
+      },
+      {
+        "title": "風險提醒",
+        "event": "本次焦點：行情主導。加權指數36,814.39-5.31%、台指期36,554.00-6.19%、標普5007,066.17+0.28%。 美股風險：恐慌 24.5；VIX 23.25（-11.36%）。",
+        "importance": "價格資料提供目前市場狀態，仍需搭配事件與資料時間判讀。",
+        "market_impact": "各市場若同向可作為價格確認；若分歧，暫不推論跨市場因果。",
+        "watch": "持續核對費半、那斯達克、道瓊與台股主要指數是否延續。"
       }
     ],
     "primary_theme": {
       "title": "市場價格",
-      "what_happened": "加權指數36,814.39-5.31%、台指期36,554.00-6.19%。",
+      "what_happened": "加權指數36,814.39-5.31%、台指期36,554.00-6.19%、標普5007,066.17+0.28%。",
       "why_important": "價格資料提供目前市場狀態，仍需搭配事件與資料時間判讀。",
       "market_implication": "各市場若同向可作為價格確認；若分歧，暫不推論跨市場因果。",
       "stock_observation": "持續核對費半、那斯達克、道瓊與台股主要指數是否延續。",
@@ -1228,6 +1344,12 @@
           "ticker": "TXF",
           "quote_time": "2026-12-11T13:45:00+08:00",
           "freshness": "recent_close"
+        },
+        {
+          "source": "Yahoo",
+          "ticker": "S&P 500",
+          "quote_time": "2026-12-11",
+          "freshness": "recent_close"
         }
       ],
       "evidence": [
@@ -1242,16 +1364,22 @@
           "ticker": "TXF",
           "quote_time": "2026-12-11T13:45:00+08:00",
           "freshness": "recent_close"
+        },
+        {
+          "source": "Yahoo",
+          "ticker": "S&P 500",
+          "quote_time": "2026-12-11",
+          "freshness": "recent_close"
         }
       ]
     }
   },
   "external_alert": {},
   "source_health": {
-    "checked_at": "2026-12-13T17:34:20.426847+08:00",
+    "checked_at": "2026-12-14T06:09:46.585601+08:00",
     "status": "partial",
     "summary": "1 個來源有資料缺口",
-    "missing_source_count": 1,
+    "missing_source_count": 2,
     "runtime_failure_count": 1,
     "investor_status": "部分資料降級",
     "event_scan": {
@@ -1261,10 +1389,10 @@
       "detail": "本輪掃描已發現符合門檻的市場事件。"
     },
     "observability": {
-      "observations": 8,
+      "observations": 9,
       "success_rate": 87.5,
       "failure_count": 1,
-      "configuration_missing_count": 0,
+      "configuration_missing_count": 1,
       "no_event_count": 0,
       "stale_count": 0,
       "degraded_count": 1,
@@ -1280,58 +1408,58 @@
     "alerts": [
       {
         "notification_id": "1364b357205d6bbced5ab401f7d1f1ae",
-        "release_id": "release-9dca975d0025cce9",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "00aab44461d0a1fe",
+        "release_id": "release-9e15f163d13f4bf2",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "a4795d068483276c",
         "canonical_content_hash": "60bd247ee54016a781e752628bce45e6730dcd3a031ef8937816a92468b73f3a",
         "canonical_hash_version": 2,
-        "path": "alerts/19d958b7d1c3592ca1aee8669cedbe4f212a7d3989a657b724477e5350257963.json",
-        "sha256": "7a2abeef57641bd29de5f318db3ad829f0ec9cb4fec213d818e4ee19505af58e",
-        "created_at": "2026-12-13T09:34:35.236324+00:00"
+        "path": "alerts/cd59ba3b3857259c71f818d3ad2a5b9350e44ba6e715d0873b5e8ccaeb09b47a.json",
+        "sha256": "e56ae5316c7863337184d7a202769a504358a6ea06466c20e7589e321c5c7d2a",
+        "created_at": "2026-12-13T22:09:49.288847+00:00"
       },
       {
-        "notification_id": "530a5a041e853583f689a9d2b6d0a1b7",
-        "release_id": "release-9dca975d0025cce9",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "f6df7076555db571",
-        "canonical_content_hash": "770b33ad1676e4780bccfcf624c7efa0a86e5d295b53ee25cac8acb2c08f2dbd",
-        "canonical_hash_version": 2,
-        "path": "alerts/12ebaab9becc90005bcbe379da2c0013d5ca10c3168a2c198ea6b72322fcc175.json",
-        "sha256": "96618e977af4ff8fdf453997a8c94da2b1c0a3c0903abce62af53fdfac4751df",
-        "created_at": "2026-12-13T09:34:35.236324+00:00"
-      },
-      {
-        "notification_id": "7d501b0850bea6bbafe462f059afe81b",
-        "release_id": "release-9dca975d0025cce9",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "98dcab8e6149984f",
-        "canonical_content_hash": "70cf7c1b08af8c2c532a044972f3fdb3a1a5f2ae2afd57aad0e268451d5886e4",
-        "canonical_hash_version": 2,
-        "path": "alerts/5cf9e56849ad1bc5033fb21028a40fe4f3cd5bd03b2b64bcb361ae1ac36d4ebb.json",
-        "sha256": "962b816396a76ef97ed8225d03c94c25afee1abcbb417f1474aff92cc637b81e",
-        "created_at": "2026-12-13T09:34:35.236324+00:00"
-      },
-      {
-        "notification_id": "briefing-post_close-a412007ab76764c25b09",
-        "release_id": "release-9dca975d0025cce9",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": null,
-        "canonical_content_hash": "a412007ab76764c25b09934b0f635ae37e13f7d77fbe170bafd490717150f20a",
-        "canonical_hash_version": 2,
-        "path": "alerts/ab1739cf1b4fd6aab5437b56f6213fcf0ba3910e51a02f351d47e18585919ea1.json",
-        "sha256": "5452d83194cbd98d01417d5d83cebe8c54c2101f4326ba29d27a87d9949ee54d",
-        "created_at": "2026-12-13T09:34:35.236324+00:00"
-      },
-      {
-        "notification_id": "d3973df69f28c02ff4678cf9f0befe6a",
-        "release_id": "release-9dca975d0025cce9",
-        "snapshot_id": "7976f4c68572dd23",
-        "observation_id": "f2d13547caa6ff7e",
+        "notification_id": "66ff7627218a88c9b14956bfa96353bc",
+        "release_id": "release-9e15f163d13f4bf2",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "77abe11b084199b7",
         "canonical_content_hash": "c9217f18206c547d02b387849779e3d6a10932a35a6cb4fd4096ba85721ad3b7",
         "canonical_hash_version": 2,
-        "path": "alerts/f50f6a6915c605543d79900a1fc41f7c18d37552dc86a507fd3f9e55f49cc961.json",
-        "sha256": "21f43965fcf5db3eb2aaa7e695fcaffe8d090556aec78f994e63af80636be574",
-        "created_at": "2026-12-13T09:34:35.236324+00:00"
+        "path": "alerts/7c4faecc7dc3c6628774d3442ced32afa8ccc4fb645e26bd1161c65e2d21f7a3.json",
+        "sha256": "26c4adbce7ec9acef6c6a4b01524c2d4bcd8062b33681c7c06e46cb45261f6ad",
+        "created_at": "2026-12-13T22:09:49.288847+00:00"
+      },
+      {
+        "notification_id": "briefing-morning-37a64f5d7279ca9c1c75",
+        "release_id": "release-9e15f163d13f4bf2",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "",
+        "canonical_content_hash": "37a64f5d7279ca9c1c7586a1231c66aa545194311d8eeb0671a0bccb47e0191c",
+        "canonical_hash_version": 2,
+        "path": "alerts/e653d62a786afa7cb539b8d45d6c9f5777b5eb9892c22af81d5460e016af82c0.json",
+        "sha256": "34c43e9749752977e7f4d5892683afad074008f8f2146b2e2429b20f33835522",
+        "created_at": "2026-12-13T22:09:49.288847+00:00"
+      },
+      {
+        "notification_id": "c86645595ef9e281bfd494bea7663a5f",
+        "release_id": "release-9e15f163d13f4bf2",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "28e1787e61d65a42",
+        "canonical_content_hash": "dbbaf121d9717cf3c150254f458fde45f3662e158d859c3367907cb4acffb7dd",
+        "canonical_hash_version": 2,
+        "path": "alerts/84851cee5668818a3355bd0263ff81e9f95db567eca469b367e0f0d9183491db.json",
+        "sha256": "859d73558f9e7728c2f9d047a3ce3e503f6fe8ee6bb8192e64524d671782a193",
+        "created_at": "2026-12-13T22:09:49.288847+00:00"
+      },
+      {
+        "notification_id": "yahoo-article-v1-118d64fedaad82aaccd2454992a1cb70c80dae507ba2145456bf724de1654b12",
+        "release_id": "release-9e15f163d13f4bf2",
+        "snapshot_id": "2b03b13c540df9f3",
+        "observation_id": "429a2a85b0b4a501",
+        "canonical_content_hash": "3f60f22d3ac1789f2e569fe4a619bf1bd44aec22275eabcf10e53c9b3db02d51",
+        "canonical_hash_version": 2,
+        "path": "alerts/721c59c2dfcf926f2fcfd2c1bc5a2cf33a5b3a43af02b68f1a15b6d07a73d2b7.json",
+        "sha256": "9b0a176cf007f0f4556de951c6a20d7675d9ca25e6686bd015d3114d94f155d8",
+        "created_at": "2026-12-13T22:09:49.288847+00:00"
       }
     ]
   },
@@ -1342,11 +1470,11 @@
       "event-ledger.json": "data/event-ledger.json",
       "source-health.json": "data/source-health.json",
       "news.json": "data/news.json",
-      "alerts/19d958b7d1c3592ca1aee8669cedbe4f212a7d3989a657b724477e5350257963.json": "data/alerts/19d958b7d1c3592ca1aee8669cedbe4f212a7d3989a657b724477e5350257963.json",
-      "alerts/12ebaab9becc90005bcbe379da2c0013d5ca10c3168a2c198ea6b72322fcc175.json": "data/alerts/12ebaab9becc90005bcbe379da2c0013d5ca10c3168a2c198ea6b72322fcc175.json",
-      "alerts/5cf9e56849ad1bc5033fb21028a40fe4f3cd5bd03b2b64bcb361ae1ac36d4ebb.json": "data/alerts/5cf9e56849ad1bc5033fb21028a40fe4f3cd5bd03b2b64bcb361ae1ac36d4ebb.json",
-      "alerts/ab1739cf1b4fd6aab5437b56f6213fcf0ba3910e51a02f351d47e18585919ea1.json": "data/alerts/ab1739cf1b4fd6aab5437b56f6213fcf0ba3910e51a02f351d47e18585919ea1.json",
-      "alerts/f50f6a6915c605543d79900a1fc41f7c18d37552dc86a507fd3f9e55f49cc961.json": "data/alerts/f50f6a6915c605543d79900a1fc41f7c18d37552dc86a507fd3f9e55f49cc961.json",
+      "alerts/cd59ba3b3857259c71f818d3ad2a5b9350e44ba6e715d0873b5e8ccaeb09b47a.json": "data/alerts/cd59ba3b3857259c71f818d3ad2a5b9350e44ba6e715d0873b5e8ccaeb09b47a.json",
+      "alerts/7c4faecc7dc3c6628774d3442ced32afa8ccc4fb645e26bd1161c65e2d21f7a3.json": "data/alerts/7c4faecc7dc3c6628774d3442ced32afa8ccc4fb645e26bd1161c65e2d21f7a3.json",
+      "alerts/e653d62a786afa7cb539b8d45d6c9f5777b5eb9892c22af81d5460e016af82c0.json": "data/alerts/e653d62a786afa7cb539b8d45d6c9f5777b5eb9892c22af81d5460e016af82c0.json",
+      "alerts/84851cee5668818a3355bd0263ff81e9f95db567eca469b367e0f0d9183491db.json": "data/alerts/84851cee5668818a3355bd0263ff81e9f95db567eca469b367e0f0d9183491db.json",
+      "alerts/721c59c2dfcf926f2fcfd2c1bc5a2cf33a5b3a43af02b68f1a15b6d07a73d2b7.json": "data/alerts/721c59c2dfcf926f2fcfd2c1bc5a2cf33a5b3a43af02b68f1a15b6d07a73d2b7.json",
       "alert-index.json": "data/alert-index.json",
       "alerts/index/node-0.json": "data/alerts/index/node-0.json",
       "alerts/index/node-1.json": "data/alerts/index/node-1.json",
@@ -1368,35 +1496,35 @@
       "alert-lookup-root.json": "data/alert-lookup-root.json"
     },
     "hashes": {
-      "market.json": "f6700fe930f722a7ebf92f69931192105073985cbd9f5df66a2e5846be6366b3",
+      "market.json": "56a13ffb81ba06e0a11708eae7545e6cac539be4d54f57aeca90973375a766a8",
       "research-report.json": "a0ce5ae5cedd51ca0d1e58673db4d547e547ca2a27807237199571fdcf648220",
       "event-ledger.json": "eba6eb388bab16da9269eb3d7836951498f0cf0afa181e1748fdbd7dc9b1f515",
-      "source-health.json": "e065ce528d6f8027867658fa40869a6d62a7995b1daa2c2df6b03c0b315b20db",
-      "news.json": "a4cb6dfd026773eebdf20dfccb5ec96c7cc32de3115ddf8f7d615cd0eb85a5e9",
-      "alerts/19d958b7d1c3592ca1aee8669cedbe4f212a7d3989a657b724477e5350257963.json": "7a2abeef57641bd29de5f318db3ad829f0ec9cb4fec213d818e4ee19505af58e",
-      "alerts/12ebaab9becc90005bcbe379da2c0013d5ca10c3168a2c198ea6b72322fcc175.json": "96618e977af4ff8fdf453997a8c94da2b1c0a3c0903abce62af53fdfac4751df",
-      "alerts/5cf9e56849ad1bc5033fb21028a40fe4f3cd5bd03b2b64bcb361ae1ac36d4ebb.json": "962b816396a76ef97ed8225d03c94c25afee1abcbb417f1474aff92cc637b81e",
-      "alerts/ab1739cf1b4fd6aab5437b56f6213fcf0ba3910e51a02f351d47e18585919ea1.json": "5452d83194cbd98d01417d5d83cebe8c54c2101f4326ba29d27a87d9949ee54d",
-      "alerts/f50f6a6915c605543d79900a1fc41f7c18d37552dc86a507fd3f9e55f49cc961.json": "21f43965fcf5db3eb2aaa7e695fcaffe8d090556aec78f994e63af80636be574",
-      "alert-index.json": "149fd70c697feeda1c371ea35169a025021e97683849ffa18c9c5ed38d3b9ad0",
-      "alerts/index/node-0.json": "debd843e0b6a2568b7cba7404db946a7002a524c060d9bbc848ed001e757abe9",
-      "alerts/index/node-1.json": "7ae4c697277af500f1a77b65575d4ba165131dd204d0d5c490d2f44f737a2d15",
+      "source-health.json": "e38ed62ef2ec715d74c32e435d2c9884af065b8a17c980b5ef33653fb7b2ee56",
+      "news.json": "87fa5220ff930f45172381a5cfa8bfa713f544f43ffc1e3cbf469414fe373683",
+      "alerts/cd59ba3b3857259c71f818d3ad2a5b9350e44ba6e715d0873b5e8ccaeb09b47a.json": "e56ae5316c7863337184d7a202769a504358a6ea06466c20e7589e321c5c7d2a",
+      "alerts/7c4faecc7dc3c6628774d3442ced32afa8ccc4fb645e26bd1161c65e2d21f7a3.json": "26c4adbce7ec9acef6c6a4b01524c2d4bcd8062b33681c7c06e46cb45261f6ad",
+      "alerts/e653d62a786afa7cb539b8d45d6c9f5777b5eb9892c22af81d5460e016af82c0.json": "34c43e9749752977e7f4d5892683afad074008f8f2146b2e2429b20f33835522",
+      "alerts/84851cee5668818a3355bd0263ff81e9f95db567eca469b367e0f0d9183491db.json": "859d73558f9e7728c2f9d047a3ce3e503f6fe8ee6bb8192e64524d671782a193",
+      "alerts/721c59c2dfcf926f2fcfd2c1bc5a2cf33a5b3a43af02b68f1a15b6d07a73d2b7.json": "9b0a176cf007f0f4556de951c6a20d7675d9ca25e6686bd015d3114d94f155d8",
+      "alert-index.json": "14b0bbce412a29adbc28786c1cb0ecf5fa136c092ba7de1b25908871139f90d9",
+      "alerts/index/node-0.json": "d4acebe56e1d44d1fb7179d178142695334f099a20bf89381604fd12c93f5bd1",
+      "alerts/index/node-1.json": "1926b4f8a1a948543b1a308ca90e192e49e819fd3172d3650172459e474e715c",
       "alerts/index/node-2.json": "840cfa90cbceecb9ec64cad13cb140c3bbf93e133598b16d20346e37d5b1586c",
       "alerts/index/node-3.json": "33a14b600522977854eab6c8074a91871db1b1489e02eec72e03635b4b6787cd",
       "alerts/index/node-4.json": "073b8653e1a53cf8d927cdf93f00ff472709a4346cb8ffccadc019edab0bf720",
-      "alerts/index/node-5.json": "27e35361b5386075aac90c66ec257adc187c7622ac8dced839212e94ff6afdfd",
+      "alerts/index/node-5.json": "8f0d371249a396c3074aa73bcbe30edd10048b3a4049da0b1076221603cff931",
       "alerts/index/node-6.json": "3bc20daa05b2b5b840393db713c79184dbbda07799e5f99757d8ff37aae8bd61",
-      "alerts/index/node-7.json": "dad99f6256f655af9617ae8b7e9327c2ef8d9407c4e4c54277a3f023f1790bf2",
-      "alerts/index/node-8.json": "cd2facab0b6a78901eb1e3d26ff1148086869fa9c25acdcbfc601f26410d2c86",
-      "alerts/index/node-9.json": "945ff70a25266aee65b953a69062a4485c6c408f2327a4605193c82a57ba8b08",
-      "alerts/index/node-a.json": "22dba6616dfd5d8d04302be239c09280e6d2575e2ba9f2b240f647401a87e0ab",
+      "alerts/index/node-7.json": "e4fa50085a2b32d9f67277f5538e3a9ea28845a8133c1f6e1d173b52cb57cde3",
+      "alerts/index/node-8.json": "05be83d49cf555d3c9000c9b414542ef91270b1baaeeb9bb73f90a200c3011c8",
+      "alerts/index/node-9.json": "ac2e5bebea48edaa1005bd9e5264ac758ef3efa0766dd840a7bdd3c14d28ff0f",
+      "alerts/index/node-a.json": "521c5d15f9c31dd654cfd8abc66f81226641ed109b3e48fdf861bad7f81d1d6d",
       "alerts/index/node-b.json": "a89ddb8139507c619d99ec9fb3d47111d64d3e141bb81bfbeade0f6cbc6d1e7c",
-      "alerts/index/node-c.json": "d916d6454f6d83659a7aeb47f37f7586dd087d84fd8668cfe02ac16b70672900",
-      "alerts/index/node-d.json": "64a0a959522c3bc9d843a5529237761a458346b2dfa2052211fffa87446a8484",
-      "alerts/index/node-e.json": "18b518c8c4b9b85ae2c4379f64701691c926e2665ed219c91c15450f0eb49c37",
-      "alerts/index/node-f.json": "db0dbd3f67831beacf8c99c6962ec5b7ec45616af4b22062f3c5243ce1019019",
-      "alerts/index/node-root.json": "54112e3f2d0e07c9c46088b01ba4b636f215599c356b8bd29602b68d98525c57",
-      "alert-lookup-root.json": "346efe2131f52e2f1181f83c1b13691ffe8bcebfffb2e453c60575afdfe641aa"
+      "alerts/index/node-c.json": "7be8829cb5885a7462e51546f0aaa6f9ec694c6c7de35d4598638f9d1a4f0ad4",
+      "alerts/index/node-d.json": "cdd6ca29256d438b88f3735ec0b7d73268656ec5d51fe7d022fbb90588e3adc5",
+      "alerts/index/node-e.json": "8ac789d3fcc16d3249e042ad18ee62e07ff2ac8f7e3a6ec4ad7e587129b10bfb",
+      "alerts/index/node-f.json": "9591848739ef9d7479667021b9afc695ed3a9a87ff05c4747602ea29b7eec0ce",
+      "alerts/index/node-root.json": "48751e46d1bbf60584f6d2d3a8dab73fc46f8d9b3669a4315e70b61a23c4788e",
+      "alert-lookup-root.json": "0ff4a4bd83c3b0f0ae3e39ad526c89d7135d6077fcb7787dfd3f0dd9673cf7df"
     }
   }
 }
