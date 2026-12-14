@@ -782,14 +782,14 @@ def test_scheduled_delivery_never_falls_back_to_event_on_publish_only_snapshot(t
     assert "notification_reason=late_schedule_publish_only" in text
 
 
-@pytest.mark.parametrize(("snapshot_enabled", "routine_slot"), [(False, ""), (True, ""), (True, "morning"), (True, "pre_open")])
+@pytest.mark.parametrize(("snapshot_enabled", "routine_slot"), [(False, ""), (True, ""), (True, "morning"), (True, "pre_open"), (True, "post_close")])
 def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monkeypatch, snapshot_enabled, routine_slot):
     snapshot_path = tmp_path / "market.json"
     manifest_path = tmp_path / "release-manifest.json"
     briefing = {}
     if routine_slot:
         briefing = {**_routine_report_briefing(), "slot": routine_slot, "observation_id": "", "briefing_id": "event-1"}
-        clock = "06:00" if routine_slot == "morning" else "08:45"
+        clock = {"morning": "06:00", "pre_open": "08:45", "post_close": "14:20"}[routine_slot]
         briefing["slot_context"].update(
             scheduled_slot=routine_slot, effective_slot=routine_slot,
             scheduled_for_at=f"2026-11-19T{clock}:00+08:00",

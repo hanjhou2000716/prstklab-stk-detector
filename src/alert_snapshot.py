@@ -64,7 +64,7 @@ def verify_snapshot_source(
 ) -> dict[str, Any]:
     """Bind published bytes to both the release index and the notification."""
     fields = identity.fields()
-    allow_empty_observation = identity.observation_id == "" and identity.routine_slot in {"morning", "pre_open"}
+    allow_empty_observation = identity.observation_id == "" and identity.routine_slot in {"morning", "pre_open", "post_close"}
     if any(
         (not value and not (key == "observation_id" and allow_empty_observation))
         or index_row.get(key) != value
