@@ -1241,6 +1241,46 @@ def test_release_gate_blocks_malformed_or_unready_public_manifests(
     assert expected_error in result.errors
 
 
+def test_malformed_public_manifest_records_only_safe_fingerprints(tmp_path, monkeypatch):
+    path, _ = _ready_release(tmp_path)
+    raw = b"<html>diagnostic-private-sentinel</html>"
+    calls = []
+
+    class Response:
+        status_code = 200
+        headers = {"Content-Type": "text/html; charset=utf-8"}
+        history = (object(),)
+        content = raw
+
+        def raise_for_status(self):
+            return None
+
+    def get(*args, **_kwargs):
+        calls.append(args)
+        return Response()
+
+    monkeypatch.setattr("src.release_gate.requests.get", get)
+    result = verify_release_for_delivery(
+        manifest_path=path, public_url="https://example.test/", public_attempts=3, public_delay=0,
+    )
+    assert not result.allowed
+    assert len(calls) == 1
+    assert result.attempts[0]["retryable"] is False
+    assert "public manifest is invalid JSON" in result.errors
+    expected = {
+        "media": "html",
+        "redirected": True,
+        "body_bytes": len(raw),
+        "body_sha256": hashlib.sha256(raw).hexdigest(),
+    }
+    assert result.attempts[0]["manifest_fetch"] == expected
+    report = tmp_path / "gate-result.json"
+    _write_gate_result(report, result, phase="pre_delivery")
+    report_text = report.read_text(encoding="utf-8")
+    assert json.loads(report_text)["attempts"][0]["manifest_fetch"] == expected
+    assert "diagnostic-private-sentinel" not in report_text
+
+
 def test_release_gate_classifies_equal_time_foreign_public_release_as_mismatch(tmp_path, monkeypatch):
     path, manifest = _ready_release(tmp_path)
     foreign = {

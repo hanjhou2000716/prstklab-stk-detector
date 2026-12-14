@@ -320,7 +320,20 @@ def _write_gate_result(
             continue
         error = str(row.get("error") or "")[:500]
         error = re.sub(r"https?://[^\s\"'<>]+", "[url-redacted]", error, flags=re.IGNORECASE)
+        fetch = row.get("manifest_fetch")
+        safe_fetch: dict[str, Any] = {}
+        if isinstance(fetch, dict):
+            media = fetch.get("media")
+            size = fetch.get("body_bytes")
+            digest = fetch.get("body_sha256")
+            safe_fetch = {"manifest_fetch": {
+                "media": media if media in ("json", "html", "missing", "other") else "other",
+                "redirected": fetch.get("redirected") is True,
+                "body_bytes": size if type(size) is int and 0 <= size <= PUBLIC_ARTIFACT_MAX_BYTES else None,
+                "body_sha256": digest if isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest) else None,
+            }}
         attempt_rows.append({
+            **safe_fetch,
             "attempt": row.get("attempt"),
             "http_status": row.get("http_status"),
             "expected_release_id": str(row.get("expected_release_id") or "")[:100],
@@ -973,6 +986,7 @@ def verify_release_for_delivery(
             attempt_http_status: int | None = None
             attempt_superseded = False
             remote: dict[str, Any] | None = None
+            manifest_fetch: dict[str, Any] = {}
             try:
                 response = requests.get(
                     request_url,
@@ -987,6 +1001,7 @@ def verify_release_for_delivery(
                 )
                 attempt_http_status = getattr(response, "status_code", None)
                 response.raise_for_status()
+                body: bytes | None = None
                 try:
                     if hasattr(response, "iter_content") or hasattr(response, "content"):
                         body = _response_body(response, deadline=deadline)
@@ -997,6 +1012,19 @@ def verify_release_for_delivery(
                     candidate = None
                     attempt_error = "public manifest is invalid JSON"
                     attempt_category = "public_content_mismatch"
+                    headers = getattr(response, "headers", None) or {}
+                    mime = str(headers.get("Content-Type", "")).split(";", 1)[0].strip().lower()
+                    media = "other" if mime else "missing"
+                    if mime == "text/html":
+                        media = "html"
+                    elif mime == "application/json" or (mime.startswith("application/") and mime.endswith("+json")):
+                        media = "json"
+                    manifest_fetch = {"manifest_fetch": {
+                        "media": media,
+                        "redirected": bool(getattr(response, "history", ())),
+                        "body_bytes": len(body) if body is not None else None,
+                        "body_sha256": hashlib.sha256(body).hexdigest() if body is not None else None,
+                    }}
                 if not attempt_error and not isinstance(candidate, dict):
                     attempt_error = "public manifest is not an object"
                     attempt_category = "public_content_mismatch"
@@ -1175,6 +1203,7 @@ def verify_release_for_delivery(
             error_category = attempt_category
             final_retryable = attempt_retryable
             public_attempt_records.append({
+                **manifest_fetch,
                 "attempt": attempt_number,
                 "at": datetime.now(UTC).isoformat(),
                 "http_status": attempt_http_status,
