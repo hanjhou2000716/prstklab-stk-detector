@@ -328,7 +328,7 @@ def test_legacy_link_only_serves_verified_original_within_retention(tmp_path):
             server.shutdown()
             thread.join()
 
-@pytest.mark.parametrize("slot", ["morning", "pre_open"])
+@pytest.mark.parametrize("slot", ["morning", "pre_open", "post_close"])
 def test_explicit_empty_observation_requires_verified_routine_snapshot(slot):
     from src.alert_snapshot import verify_snapshot_source
 
@@ -362,6 +362,6 @@ def test_explicit_empty_observation_requires_verified_routine_snapshot(slot):
     with pytest.raises(AlertArchiveError, match="snapshot_source_routine_slot_mismatch"):
         verify({**alert, "kind": "major_event"}, alert)
     with pytest.raises(AlertArchiveError, match="snapshot_source_routine_slot_mismatch"):
-        verify({**alert, "briefing": {"slot": "post_close"}}, alert)
+        verify({**alert, "briefing": {"slot": "pre_open" if slot == "post_close" else "post_close"}}, alert)
     with pytest.raises(AlertArchiveError, match="snapshot_source_content_hash_mismatch"):
         verify({**alert, "canonical_content_hash": "b" * 64}, alert)

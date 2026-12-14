@@ -1958,7 +1958,7 @@ def send(
                     briefing_event is not None
                     and event is briefing_event
                     and briefing_event.get("routine_report") is True
-                    and slot in {"morning", "pre_open"}
+                    and slot in {"morning", "pre_open", "post_close"}
                     and briefing.get("slot") == slot
                     and briefing.get("observation_id") == ""
                 ):
