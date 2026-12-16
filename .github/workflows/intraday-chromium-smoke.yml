@@ -23,7 +23,7 @@ jobs:
         timeout-minutes: 4
         run: |
           python - <<'PY'
-          import os
+          import platform
           import subprocess
           from pathlib import Path
 
@@ -33,13 +33,16 @@ jobs:
           workflow = yaml.safe_load(Path(".github/workflows/official-event-monitor.yml").read_text())
           job = workflow["jobs"]["monitor-send-deploy"]
           assert job["runs-on"] == "ubuntu-24.04"
-          assert os.environ.get("ImageOS") == "ubuntu24"
+          assert platform.freedesktop_os_release()["VERSION_ID"] == "24.04"
           step = next(s for s in job["steps"] if s.get("name") == "Install Chromium for formal card renderer")
           subprocess.run(["bash", "-e", "-o", "pipefail", "-c", step["run"]], check=True)
           with sync_playwright() as playwright:
-              with playwright.chromium.launch(headless=True) as browser:
+              browser = playwright.chromium.launch(headless=True)
+              try:
                   page = browser.new_page()
                   page.set_content("<p>台股盤中</p>")
                   assert page.locator("p").inner_text() == "台股盤中"
                   assert page.screenshot().startswith(b"\x89PNG")
+              finally:
+                  browser.close()
           PY
