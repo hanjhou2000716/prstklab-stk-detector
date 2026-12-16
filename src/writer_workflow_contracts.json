@@ -1552,6 +1552,318 @@
         "workflow_path": ".github/workflows/unified-research-report.yml"
       }
     },
+    "cc45a83d090213dd9d70861835b053822766dd0e": {
+      ".github/workflows/deploy-pages.yml": {
+        "gate_job": "deploy",
+        "gate_step": "Wait for the production writer queue",
+        "gate_step_index": 3,
+        "job_needs": {
+          "deploy": []
+        },
+        "protected_jobs": [
+          "deploy"
+        ],
+        "protected_steps": [
+          {
+            "index": 16,
+            "job": "deploy",
+            "kind": "publication",
+            "name": "\u4e0a\u50b3\u5100\u8868\u677f"
+          },
+          {
+            "index": 17,
+            "job": "deploy",
+            "kind": "publication",
+            "name": "\u90e8\u7f72"
+          }
+        ],
+        "workflow_content_sha256": "cb2ba2b3b2f46bd2fe6dc7f91f0093cda1fb037c69b74e1efa581b975402b673",
+        "workflow_id": 318841880,
+        "workflow_path": ".github/workflows/deploy-pages.yml"
+      },
+      ".github/workflows/emergency-alert.yml": {
+        "gate_job": "send-emergency-alert",
+        "gate_step": "Wait for production writer queue",
+        "gate_step_index": 3,
+        "job_needs": {
+          "send-emergency-alert": []
+        },
+        "protected_jobs": [
+          "send-emergency-alert"
+        ],
+        "protected_steps": [
+          {
+            "index": 12,
+            "job": "send-emergency-alert",
+            "kind": "publication",
+            "name": "Commit refreshed Mini App data"
+          },
+          {
+            "index": 16,
+            "job": "send-emergency-alert",
+            "kind": "publication",
+            "name": "Upload Pages artifact"
+          },
+          {
+            "index": 17,
+            "job": "send-emergency-alert",
+            "kind": "publication",
+            "name": "Deploy Pages"
+          },
+          {
+            "index": 21,
+            "job": "send-emergency-alert",
+            "kind": "sender",
+            "name": "Send Telegram emergency alert"
+          }
+        ],
+        "workflow_content_sha256": "bbdcbd2f119e4cb3e1adb02cf6d7da6a23df21b9c4d7abf61429433627f7ec0a",
+        "workflow_id": 319337480,
+        "workflow_path": ".github/workflows/emergency-alert.yml"
+      },
+      ".github/workflows/monitor-health.yml": {
+        "gate_job": "publish-monitor-health",
+        "gate_step": "Wait for production writer queue",
+        "gate_step_index": 3,
+        "job_needs": {
+          "publish-monitor-health": []
+        },
+        "protected_jobs": [
+          "publish-monitor-health"
+        ],
+        "protected_steps": [
+          {
+            "index": 8,
+            "job": "publish-monitor-health",
+            "kind": "publication",
+            "name": "Commit monitor diagnostics"
+          },
+          {
+            "index": 12,
+            "job": "publish-monitor-health",
+            "kind": "publication",
+            "name": "Upload Pages artifact"
+          },
+          {
+            "index": 13,
+            "job": "publish-monitor-health",
+            "kind": "publication",
+            "name": "Deploy GitHub Pages"
+          }
+        ],
+        "workflow_content_sha256": "29c881d3ae2e2a5c14efea916a4289adb8fa015a188ea27a13f046c9622c8342",
+        "workflow_id": 326066489,
+        "workflow_path": ".github/workflows/monitor-health.yml"
+      },
+      ".github/workflows/official-event-monitor.yml": {
+        "gate_job": "monitor-send-deploy",
+        "gate_step": "Wait for production writer queue",
+        "gate_step_index": 13,
+        "job_needs": {
+          "monitor-admission": [],
+          "monitor-send-deploy": [
+            "monitor-admission"
+          ]
+        },
+        "protected_jobs": [
+          "monitor-send-deploy"
+        ],
+        "protected_steps": [
+          {
+            "index": 18,
+            "job": "monitor-send-deploy",
+            "kind": "publication",
+            "name": "Build and publish event release"
+          },
+          {
+            "index": 22,
+            "job": "monitor-send-deploy",
+            "kind": "publication",
+            "name": "Upload Pages artifact"
+          },
+          {
+            "index": 23,
+            "job": "monitor-send-deploy",
+            "kind": "publication",
+            "name": "Deploy Pages"
+          },
+          {
+            "index": 27,
+            "job": "monitor-send-deploy",
+            "kind": "sender",
+            "name": "Send new official event"
+          },
+          {
+            "index": 30,
+            "job": "monitor-send-deploy",
+            "kind": "publication",
+            "name": "Persist notification ledger state after delivery"
+          },
+          {
+            "index": 34,
+            "job": "monitor-send-deploy",
+            "kind": "publication",
+            "name": "Upload reconciled Pages artifact"
+          },
+          {
+            "index": 35,
+            "job": "monitor-send-deploy",
+            "kind": "publication",
+            "name": "Deploy reconciled Pages release"
+          }
+        ],
+        "workflow_content_sha256": "087780e4102f48a61529a52736a3ee7d305c1c796215714c558d66616045472d",
+        "workflow_id": 320209983,
+        "workflow_path": ".github/workflows/official-event-monitor.yml"
+      },
+      ".github/workflows/refresh-dashboard.yml": {
+        "gate_job": "refresh-and-deploy",
+        "gate_step": "Wait for production writer queue",
+        "gate_step_index": 3,
+        "job_needs": {
+          "refresh-and-deploy": []
+        },
+        "protected_jobs": [
+          "refresh-and-deploy"
+        ],
+        "protected_steps": [
+          {
+            "index": 8,
+            "job": "refresh-and-deploy",
+            "kind": "publication",
+            "name": "Build and publish immutable data release"
+          },
+          {
+            "index": 12,
+            "job": "refresh-and-deploy",
+            "kind": "publication",
+            "name": "Upload Pages artifact"
+          },
+          {
+            "index": 13,
+            "job": "refresh-and-deploy",
+            "kind": "publication",
+            "name": "Deploy Pages"
+          }
+        ],
+        "workflow_content_sha256": "745a7c09a86a3e92e740da8d5c79c79a5be9491116d0f890c9010f5a5e7bbb27",
+        "workflow_id": 318848659,
+        "workflow_path": ".github/workflows/refresh-dashboard.yml"
+      },
+      ".github/workflows/scheduled-brief.yml": {
+        "gate_job": "refresh-notify-deploy",
+        "gate_step": "Wait for production writer queue",
+        "gate_step_index": 11,
+        "job_needs": {
+          "occurrence": [],
+          "refresh-notify-deploy": [
+            "occurrence"
+          ]
+        },
+        "protected_jobs": [
+          "refresh-notify-deploy"
+        ],
+        "protected_steps": [
+          {
+            "index": 25,
+            "job": "refresh-notify-deploy",
+            "kind": "publication",
+            "name": "Publish snapshot and manifest"
+          },
+          {
+            "index": 31,
+            "job": "refresh-notify-deploy",
+            "kind": "publication",
+            "name": "Upload Pages artifact"
+          },
+          {
+            "index": 33,
+            "job": "refresh-notify-deploy",
+            "kind": "publication",
+            "name": "Deploy Pages"
+          },
+          {
+            "index": 45,
+            "job": "refresh-notify-deploy",
+            "kind": "sender",
+            "name": "Send scheduled Telegram report or eligible alert"
+          },
+          {
+            "index": 48,
+            "job": "refresh-notify-deploy",
+            "kind": "publication",
+            "name": "Persist notification ledger state after delivery"
+          },
+          {
+            "index": 52,
+            "job": "refresh-notify-deploy",
+            "kind": "publication",
+            "name": "Upload reconciled Pages artifact"
+          },
+          {
+            "index": 54,
+            "job": "refresh-notify-deploy",
+            "kind": "publication",
+            "name": "Deploy reconciled Pages release"
+          },
+          {
+            "index": 60,
+            "job": "refresh-notify-deploy",
+            "kind": "sender",
+            "name": "Send release-gated Creator notifications"
+          }
+        ],
+        "workflow_content_sha256": "260b3d34d95f6380b7b6a5a6f996885ae79c044e7bb7798407ec5a73b9cbc087",
+        "workflow_id": 318853044,
+        "workflow_path": ".github/workflows/scheduled-brief.yml"
+      },
+      ".github/workflows/unified-research-report.yml": {
+        "gate_job": "build-and-deploy",
+        "gate_step": "Recheck production revision before persistence",
+        "gate_step_index": 23,
+        "job_needs": {
+          "build-and-deploy": []
+        },
+        "protected_jobs": [
+          "build-and-deploy"
+        ],
+        "protected_steps": [
+          {
+            "index": 25,
+            "job": "build-and-deploy",
+            "kind": "publication",
+            "name": "Persist research attempt lease"
+          },
+          {
+            "index": 26,
+            "job": "build-and-deploy",
+            "kind": "publication",
+            "name": "Persist incremental research caches"
+          },
+          {
+            "index": 28,
+            "job": "build-and-deploy",
+            "kind": "publication",
+            "name": "\u4fdd\u5b58\u6700\u65b0\u516c\u958b\u7814\u7a76\u6458\u8981"
+          },
+          {
+            "index": 32,
+            "job": "build-and-deploy",
+            "kind": "publication",
+            "name": "Upload Pages artifact"
+          },
+          {
+            "index": 33,
+            "job": "build-and-deploy",
+            "kind": "publication",
+            "name": "Deploy Pages"
+          }
+        ],
+        "workflow_content_sha256": "2f06f7c99757079663484702d029ba68c6e79c6c73fb3de6c5e423032c4f80d1",
+        "workflow_id": 319283753,
+        "workflow_path": ".github/workflows/unified-research-report.yml"
+      }
+    },
     "ce7f0ec273014dd173c4928feebb31c70280b266": {
       ".github/workflows/deploy-pages.yml": {
         "gate_job": "deploy",
@@ -2019,7 +2331,7 @@
           "name": "Deploy reconciled Pages release"
         }
       ],
-      "workflow_content_sha256": "087780e4102f48a61529a52736a3ee7d305c1c796215714c558d66616045472d",
+      "workflow_content_sha256": "86a4fb87f7554581dbbb8355afab06b381b2fcacb7263063a48bb7eb45d6bd53",
       "workflow_id": 320209983,
       "workflow_path": ".github/workflows/official-event-monitor.yml"
     },

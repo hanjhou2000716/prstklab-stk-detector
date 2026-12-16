@@ -18,6 +18,8 @@ from src.writer_queue import WRITER_QUEUE_GATES  # noqa: E402
 
 OUTPUT = ROOT / "src" / "writer_workflow_contracts.json"
 LEGACY_COMMITS = (
+    # Preserve the previous active writer contracts during the Chromium rollout.
+    "cc45a83d090213dd9d70861835b053822766dd0e",
     "cc40ba0401362f6214b540c70b5e1aa3100d5773",
     "ce7f0ec273014dd173c4928feebb31c70280b266",
     "16bc07cc25aeeb9a7145dbabac6eab1b43251926",
