@@ -91,7 +91,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    # Keep the renderer on a fixed Ubuntu LTS image instead of moving with ubuntu-latest.
+    runs-on: ubuntu-24.04
     env:
       DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
       RAILWAY_STATUS_URL: ${{ vars.RAILWAY_STATUS_URL }}
@@ -132,7 +133,19 @@ jobs:
       - name: Install production text-delivery dependencies
         run: pip install -r requirements-production.txt
       - name: Install Chromium for formal card renderer
-        run: python -m playwright install --with-deps chromium
+        timeout-minutes: 4
+        run: |
+          for attempt in 1 2 3; do
+            if python -m playwright install --with-deps chromium; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Chromium setup attempt ${attempt} failed; retrying before scan"
+              sleep "$((attempt * 10))"
+            fi
+          done
+          echo "::error::Chromium setup failed after three attempts; scan did not run"
+          exit 1
       - name: Restore official-source baseline
         id: baseline
         uses: actions/cache/restore@0400d5f644dc74513175e3cd8d07132dd4860809
