@@ -1,0 +1,45 @@
+name: Intraday Chromium smoke
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/official-event-monitor.yml'
+      - '.github/workflows/intraday-chromium-smoke.yml'
+      - 'requirements-production.txt'
+permissions:
+  contents: read
+jobs:
+  chromium-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements-production.txt PyYAML==6.0.2
+      - name: Run the actual monitor setup and launch Chromium locally
+        timeout-minutes: 4
+        run: |
+          python - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+
+          import yaml
+          from playwright.sync_api import sync_playwright
+
+          workflow = yaml.safe_load(Path(".github/workflows/official-event-monitor.yml").read_text())
+          job = workflow["jobs"]["monitor-send-deploy"]
+          assert job["runs-on"] == "ubuntu-24.04"
+          assert os.environ.get("ImageOS") == "ubuntu24"
+          step = next(s for s in job["steps"] if s.get("name") == "Install Chromium for formal card renderer")
+          subprocess.run(["bash", "-e", "-o", "pipefail", "-c", step["run"]], check=True)
+          with sync_playwright() as playwright:
+              with playwright.chromium.launch(headless=True) as browser:
+                  page = browser.new_page()
+                  page.set_content("<p>台股盤中</p>")
+                  assert page.locator("p").inner_text() == "台股盤中"
+                  assert page.screenshot().startswith(b"\x89PNG")
+          PY
