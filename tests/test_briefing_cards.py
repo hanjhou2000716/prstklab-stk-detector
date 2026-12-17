@@ -61,10 +61,10 @@ def test_sep_28_us_premarket_snapshot_keeps_partial_cash_quotes_and_valid_routin
     assert "最近收盤標普500+0.51%" in briefing["public_short_message"]
     assert "盤前期貨未取得" not in briefing["public_short_message"]
     assert _briefing_evidence_ready(briefing) is True
+    # Preview-spec gate: missing futures/NVDA/TSM/TXF suppresses delivery.
+    assert briefing["quality_gate"]["passed"] is False
     event = _briefing_delivery_event({"briefing": briefing}, "us_premarket")
-    assert event is not None
-    assert event["source_key"] == "scheduled_brief"
-    assert event["public_short_message"] == briefing["public_short_message"]
+    assert event is None
 
 
 def test_regime_factors_omit_stale_quotes_and_expose_partial_evidence():
@@ -700,11 +700,55 @@ def test_quality_gate_fails_when_critical_fields_missing_majority():
 def test_quality_gate_passes_with_majority_present():
     rows = [
         {"ticker": t, "price": 100, "change": 1, "change_percent": 0.5,
-         "quote_date": "2026-09-24", "freshness": "recent_close"}
-        for t in ("S&P 500", "NASDAQ", "DJIA", "SOX")
+         "quote_date": "2026-09-24", "freshness": "recent_close",
+         "contract_month": "202701"}
+        for t in ("S&P 500", "NASDAQ", "DJIA", "SOX", "ES", "NQ", "YM", "NVDA", "TSM", "TXF")
     ]
     briefing = build_briefing_snapshot({
         "as_of": "2026-09-25T08:21:00-04:00",
         "indices": rows, "quotes": [], "events": {"items": []},
     }, "us_premarket")
     assert briefing["quality_gate"]["passed"] is True
+
+
+def _preview_snapshot():
+    def row(ticker, price=100.0, pct=1.0):
+        return {"ticker": ticker, "price": price, "change": 1.0,
+                "change_percent": pct, "quote_date": "2026-12-17",
+                "freshness": "recent_close", "contract_month": "202701"}
+    tickers = ["TAIEX", "TPEx", "TXF", "2330", "006208", "00685L", "DJIA",
+               "S&P 500", "NASDAQ", "SOX", "ES", "NQ", "YM", "NVDA", "TSM",
+               "USD/TWD", "US10Y"]
+    return {
+        "as_of": "2026-12-17T21:00:00+08:00",
+        "indices": [row(t) for t in tickers],
+        "quotes": [], "macro_quotes": [],
+        "risk": {"us": {"vix": {"value": 22.75}, "sentiment": {"score": 23}}},
+        "events": {"items": [{"title": "美光財報"}]},
+        "taiwan_market_statistics": {
+            "turnover": {"trade_value": 7377},
+            "breadth": {"advancing": 841, "declining": 150},
+            "institutional_flows": {"total_net": 129.5},
+        },
+    }
+
+
+def test_preview_message_us_premarket_matches_approved_spec():
+    from src.briefing_cards import build_preview_message
+    text, gate = build_preview_message(_preview_snapshot(), "us_premarket")
+    assert gate["passed"] is True
+    for marker in ("🌙 美股盤前", "期貨三指數", "那指期貨", "NVDA/TSM ADR 盤前",
+                   "台股連動", "今晚重點", "明日", "⚠️ 風險", "VIX 22.75"):
+        assert marker in text
+
+
+def test_preview_message_all_slots_and_missing_field_gate():
+    from src.briefing_cards import build_preview_message
+    for slot in ("morning", "pre_open", "post_close"):
+        text, gate = build_preview_message(_preview_snapshot(), slot)
+        assert gate["passed"] is True and "📅" in text and "⚠️" in text
+    snapshot = _preview_snapshot()
+    snapshot["indices"] = [r for r in snapshot["indices"] if r["ticker"] != "NVDA"]
+    _text, gate = build_preview_message(snapshot, "us_premarket")
+    assert gate["passed"] is False
+    assert gate["missing_fields"] == ["NVDA"]

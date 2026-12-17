@@ -1762,7 +1762,7 @@ def send(
     correlation = briefing_correlation(snapshot, slot, event)
     trace_id = str(briefing.get("trace_id") or correlation["trace_id"])
     observation_id = str(briefing.get("observation_id") or correlation["observation_id"])
-    caption = str(briefing.get("public_short_message") or "").strip() if briefing_event is not None else build_brief(snapshot, slot)
+    caption = str(briefing.get("preview_message") or briefing.get("public_short_message") or "").strip() if briefing_event is not None else build_brief(snapshot, slot)
     alert_id = str(
         (event or {}).get("notification_id")
         or (event or {}).get("event_cluster_key")

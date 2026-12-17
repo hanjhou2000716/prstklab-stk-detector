@@ -798,7 +798,7 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     && rawBriefingSummary.schema_version === "report-summary-v1"
     && (!rawBriefingSummary.release_id || !event.release_id || String(rawBriefingSummary.release_id) === String(event.release_id))
     && (!rawBriefingSummary.snapshot_id || !event.snapshot_id || String(rawBriefingSummary.snapshot_id) === String(event.snapshot_id))
-    && String(rawBriefingSummary.text || "").trim().length <= 140
+    && String(rawBriefingSummary.text || "").trim().length <= 420
     ? String(rawBriefingSummary.text || "").trim() : "";
   const isScheduledBriefEvent = eventSource === "scheduled_brief" || event.kind === "market_briefing";
   setText("alert-summary", isScheduledBriefEvent
@@ -1466,7 +1466,8 @@ const renderBriefing = (briefing, generatedAt) => {
       staleNote = "｜已過期，等待下一時段更新";
     }
   }
-  setText("briefing-time", `${displayTime} CST${staleNote}`);
+  // Card update time removed: the page header already shows it.
+  setText("briefing-time", staleNote.replace(/^｜/, ""));
   const routineSlots = new Set(["morning", "pre_open", "post_close", "us_premarket"]);
   const isRoutine = routineSlots.has(String(report.slot || ""));
   const session = report.session_news_summary;
@@ -1484,13 +1485,13 @@ const renderBriefing = (briefing, generatedAt) => {
     const safe = raw.map((item) => String(item || "").trim()).filter((item) => item
       && !/有效因子不足|暫不把新聞|價格參考|來源未提供可核實中文摘要|行情資料不足|資料不足，暫/.test(item));
     const text = safe.join(" ");
-    return text && text.length <= 140 ? text : "";
+    return text && text.length <= 420 ? text : "";
   };
   const storedSummaryText = reportSummary && sameIdentity(reportSummary)
     && reportSummary.schema_version === "report-summary-v1"
     ? String(reportSummary.text || "").trim() : "";
   const summaryText = isRoutine
-    ? (storedSummaryText && storedSummaryText.length <= 140 ? storedSummaryText : legacySummaryText())
+    ? (storedSummaryText && storedSummaryText.length <= 420 ? storedSummaryText : legacySummaryText())
     : "";
   const routineSummaryMarkup = isRoutine
     ? `<p class="briefing-report-summary"><b>總結</b>｜${escapeHtml(summaryText || "目前沒有可核實的新聞或行情，總結暫未生成。")}</p>`

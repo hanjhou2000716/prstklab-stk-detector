@@ -22,6 +22,7 @@ _INDEX_NAMES = {
     "SPX": "標普500", "NASDAQ": "那斯達克綜合", "IXIC": "那斯達克綜合",
     "DJIA": "道瓊", "SOX": "費半",
 }
+REPORT_SUMMARY_MAX_CHARS = 420
 _CJK = re.compile(r"[\u3400-\u9fff]")
 _SENTENCE_END = re.compile(r"(?<=[。！？.!?])")
 
@@ -186,6 +187,103 @@ def _quote_observation(quote_items: list[dict[str, Any]], market: str) -> dict[s
     return None
 
 
+_QUOTE_SPECS = {
+    "taiwan": (("TAIEX", "加權指數"), ("TPEx", "櫃買指數"), ("TXF", "台指期近月")),
+    "us": (("S&P 500", "標普500"), ("NASDAQ", "那斯達克"), ("DJIA", "道瓊"), ("SOX", "費半"), ("NQ", "那指期貨"), ("ES", "標普期貨")),
+}
+
+def _quote_observations(
+    quote_items: list[dict[str, Any]], market: str
+) -> list[dict[str, Any]]:
+    from src.briefing_cards import _quote_display_qualification
+
+    by_ticker = {
+        str(item.get("ticker") or "").strip().upper(): item
+        for item in quote_items
+        if isinstance(item, dict)
+    }
+    observations: list[dict[str, Any]] = []
+    for ticker, name in _QUOTE_SPECS.get(market, ()):
+        quote = by_ticker.get(ticker.upper())
+        if not quote:
+            continue
+        qualification = _quote_display_qualification(quote, ticker)
+        if qualification.get("routine_eligible") is not True:
+            continue
+        if qualification.get("state") not in {"live", "recent_close"}:
+            continue
+        price = qualification.get("price")
+        change = qualification.get("change_percent")
+        if price is None or change is None:
+            continue
+        label = "盤前報價" if qualification.get("freshness") == "live" else "最近收盤"
+        direction = "上漲" if change > 0 else "下跌" if change < 0 else "持平"
+        text = (
+            f"{name}{label}{direction}{abs(change):.2f}%"
+            if change
+            else f"{name}{label}持平（0.00%）"
+        )
+        observations.append(
+            {
+                "ticker": ticker,
+                "name": name,
+                "price": price,
+                "change_percent": change,
+                "freshness": qualification.get("freshness"),
+                "observed_date": str(qualification.get("date") or ""),
+                "text": text,
+            }
+        )
+    return observations
+
+
+def _statistics_sentence(snapshot: dict[str, Any], market: str) -> str | None:
+    if market != "taiwan" or not isinstance(snapshot, dict):
+        return None
+    stats = snapshot.get("taiwan_market_statistics")
+    if not isinstance(stats, dict):
+        return None
+    parts: list[str] = []
+    turnover_raw = stats.get("turnover")
+    turnover: dict[str, Any] = turnover_raw if isinstance(turnover_raw, dict) else {}
+    trade_value = turnover.get("trade_value")
+    if isinstance(trade_value, (int, float)) and not isinstance(trade_value, bool):
+        if trade_value > 1e8:
+            parts.append(f"成交金額 {trade_value / 1e8:,.0f} 億元")
+        else:
+            parts.append(f"成交金額 {trade_value:,.0f}")
+    breadth_raw = stats.get("breadth")
+    breadth: dict[str, Any] = breadth_raw if isinstance(breadth_raw, dict) else {}
+    advancing = breadth.get("advancing")
+    declining = breadth.get("declining")
+    if (
+        breadth.get("scope_verified") is True
+        and isinstance(advancing, (int, float))
+        and not isinstance(advancing, bool)
+        and isinstance(declining, (int, float))
+        and not isinstance(declining, bool)
+    ):
+        parts.append(f"上漲 {advancing:.0f} 家、下跌 {declining:.0f} 家")
+    flows_raw = stats.get("institutional_flows")
+    flows: dict[str, Any] = flows_raw if isinstance(flows_raw, dict) else {}
+    net = flows.get("total_net")
+    if isinstance(net, (int, float)) and not isinstance(net, bool):
+        if abs(net) > 1e8:
+            label = "買超" if net > 0 else "賣超" if net < 0 else "買賣相抵"
+            parts.append(f"三大法人合計{label} {abs(net / 1e8):,.1f} 億元")
+        else:
+            parts.append(f"三大法人合計淨額 {net:+,.0f}")
+    return "；".join(parts) + "。" if parts else None
+
+
+_SLOT_WATCH = {
+    "morning": "接下來看台股開盤能否承接美股與台指期夜盤方向，並留意匯率與外資期貨部位變化。",
+    "pre_open": "開盤後看量能是否跟上、權值股與族群擴散程度，以及台指期與現貨是否收斂。",
+    "post_close": "接下來看美股與台指期夜盤能否延續，並留意法人籌碼與融資變化是否背離。",
+    "us_premarket": "今晚看美股開盤後費半與台積電 ADR 連動，以及殖利率、VIX 是否放大波動。",
+}
+
+
 def _public_news_sentence(story: dict[str, Any]) -> str | None:
     summary = _complete_summary_sentence(str(story.get("summary") or ""), max_length=96)
     if summary:
@@ -202,31 +300,49 @@ def _report_summary(
     *, slot: str, market: str, target_day: date | None,
     story: dict[str, Any] | None, story_day: date | None,
     quote: dict[str, Any] | None,
+    quotes: list[dict[str, Any]] | None = None,
+    snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """True market digest: indices/futures, statistics, risk, watch-next.
+
+    News is auxiliary only and never the sole/first content.
+    """
     sentences: list[str] = []
     fact_refs: list[dict[str, Any]] = []
-    if story:
+    observations = quotes if quotes is not None else ([quote] if quote else [])
+    if observations:
+        lead = "；".join(str(o["text"]) for o in observations[:4]) + "。"
+        sentences.append(lead)
+        fact_refs.extend({"kind": "quote", "ticker": o.get("ticker"), "date": o.get("observed_date")} for o in observations[:4])
+        moves = [float(o["change_percent"]) for o in observations if isinstance(o.get("change_percent"), (int, float))]
+        if moves:
+            avg = sum(moves) / len(moves)
+            if avg >= 1.5:
+                sentences.append("主要指數同步走強，風險偏好偏高，但急漲後追價波動放大。")
+            elif avg <= -1.5:
+                sentences.append("主要指數同步走弱，避險情緒升溫，先留意跌勢是否擴散。")
+            elif max(moves) - min(moves) >= 2:
+                sentences.append("指數表現分歧，族群輪動明顯，不宜只看單一指數判讀。")
+            else:
+                sentences.append("指數漲跌互見、幅度溫和，盤面以族群輪動為主。")
+    stats_sentence = _statistics_sentence(snapshot or {}, market)
+    if stats_sentence:
+        sentences.append(stats_sentence)
+        fact_refs.append({"kind": "statistics", "date": target_day.isoformat() if target_day else None})
+    if sentences and slot in _SLOT_WATCH:
+        sentences.append(_SLOT_WATCH[slot])
+    if story and sentences:
         news_sentence = _public_news_sentence(story)
         if news_sentence:
-            if story_day and target_day and story_day != target_day:
-                news_sentence = f"最近交易日參考：{news_sentence}"
-            sentences.append(news_sentence)
-            fact_refs.append({"kind": "news", "story_id": _story_key(story), "date": story_day.isoformat() if story_day else None})
-    if quote and quote.get("text"):
-        quote_sentence = str(quote["text"])
-        combined = " ".join([*sentences, quote_sentence])
-        if len(combined) <= 140:
-            sentences.append(quote_sentence)
-            fact_refs.append({
-                "kind": "quote", "ticker": quote.get("ticker"),
-                "date": quote.get("observed_date"),
-            })
+            prefix = "新聞輔助（最近交易日參考）：" if story_day and target_day and story_day != target_day else "新聞輔助："
+            candidate = prefix + news_sentence
+            if len(" ".join([*sentences, candidate])) <= REPORT_SUMMARY_MAX_CHARS:
+                sentences.append(candidate)
+                fact_refs.append({"kind": "news", "story_id": _story_key(story), "date": story_day.isoformat() if story_day else None})
     text = " ".join(sentences)
-    if len(text) > 140:
-        # Never truncate a number, date, or headline. Prefer one intact, sourced fact.
-        sentences = sentences[-1:] if quote and quote.get("text") else sentences[:1]
+    while len(text) > REPORT_SUMMARY_MAX_CHARS and len(sentences) > 1:
+        sentences.pop()
         text = " ".join(sentences)
-        fact_refs = fact_refs[-1:] if quote and quote.get("text") else fact_refs[:1]
     return {
         "schema_version": "report-summary-v1",
         "status": "ready" if text else "unavailable",
@@ -291,6 +407,7 @@ def build_session_news_summary(
     label = _MARKETS[market][2]
     current_market_day = as_of.astimezone(ZoneInfo(_MARKETS[market][1])).date()
     quote_fact = _quote_observation(quote_items, market)
+    quote_facts = _quote_observations(quote_items, market)
     quote_sentence = str(quote_fact["text"]) if quote_fact else None
     if selected and target_day is not None:
         _rank, story, story_day, published = selected
@@ -321,7 +438,7 @@ def build_session_news_summary(
             "quote_evidence": [dict(item) for item in quote_items[:4] if isinstance(item, dict)],
             "report_summary": _report_summary(
                 slot=slot, market=market, target_day=target_day,
-                story=story, story_day=story_day, quote=quote_fact,
+                story=story, story_day=story_day, quote=quote_fact, quotes=quote_facts, snapshot=snapshot,
             ),
         }
     sentences = [
@@ -340,7 +457,7 @@ def build_session_news_summary(
         "quote_evidence": [dict(item) for item in quote_items[:4] if isinstance(item, dict)],
         "report_summary": _report_summary(
             slot=slot, market=market, target_day=target_day,
-            story=None, story_day=None, quote=quote_fact,
+            story=None, story_day=None, quote=quote_fact, quotes=quote_facts, snapshot=snapshot,
         ),
     }
 

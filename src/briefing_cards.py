@@ -65,7 +65,8 @@ def _same_market_date(observed_date: str, as_of: Any, timezone_name: str) -> boo
 
 
 def _quote_display_qualification(
-    quote: dict[str, Any] | None, ticker: str = "",
+    quote: dict[str, Any] | None, ticker: str = "", *,
+    allow_delayed_recent_close: bool = False,
 ) -> dict[str, Any]:
     """One conservative display decision shared by quote text and conclusions."""
     row = quote if isinstance(quote, dict) else {}
@@ -123,7 +124,7 @@ def _quote_display_qualification(
                     # A delayed bar that only claims recent_close is shown as
                     # a labelled close, never as live; rejecting it hid every
                     # US cash index in premarket (Yahoo bars are >10m old).
-                    or freshness == "recent_close"
+                    or (allow_delayed_recent_close and freshness == "recent_close")
                 )
             )
         )
@@ -1311,7 +1312,7 @@ def _scoped_morning_analysis(
             quote_value = fact.get("quote")
             cash_quote: dict[str, Any] = quote_value if isinstance(quote_value, dict) else {}
             ticker = str(fact.get("ticker") or "")
-            qualification = _quote_display_qualification(cash_quote, ticker)
+            qualification = _quote_display_qualification(cash_quote, ticker, allow_delayed_recent_close=True)
             price = qualification["price"]
             change = qualification["change"]
             percent = qualification["change_percent"]
@@ -1484,7 +1485,7 @@ def _scoped_morning_analysis(
 
         sox_quote_value = facts[6].get("quote")
         sox_quote: dict[str, Any] = sox_quote_value if isinstance(sox_quote_value, dict) else {}
-        sox_qualification = _quote_display_qualification(sox_quote, "SOX")
+        sox_qualification = _quote_display_qualification(sox_quote, "SOX", allow_delayed_recent_close=True)
         sox_price = sox_qualification["price"]
         sox_change = sox_qualification["change"]
         sox_percent = sox_qualification["change_percent"]
@@ -1865,10 +1866,186 @@ def _scoped_observations(analysis: dict[str, Any]) -> list[dict[str, str]]:
     return cards
 
 
+# --- Preview-spec scheduled brief (user-approved format) -----------------
+# Five daily reports follow the preview the user approved: emoji sections,
+# Taiwan-investor fields first, a calendar line and a risk line.  A report
+# missing any required field is suppressed whole (quality gate), never sent
+# with holes.  Consensus Radar is produced by its own repository.
+_PREVIEW_REQUIRED: dict[str, tuple[str, ...]] = {
+    "morning": ("DJIA", "S&P 500", "NASDAQ", "SOX", "TSM", "NVDA", "TXF"),
+    "pre_open": ("TAIEX", "TXF", "2330", "006208"),
+    "post_close": ("TAIEX", "TPEx", "2330", "006208", "00685L"),
+    "us_premarket": ("NQ", "ES", "YM", "NVDA", "TSM", "TXF"),
+}
+_PREVIEW_TITLES = {
+    "morning": "☀️ 晨報",
+    "pre_open": "📊 台股盤前",
+    "post_close": "📊 台股盤後",
+    "us_premarket": "🌙 美股盤前",
+}
+_PREVIEW_NAMES = {
+    "TAIEX": "加權", "TPEx": "櫃買", "TXF": "台指期", "2330": "台積電",
+    "006208": "006208", "00685L": "00685L", "DJIA": "道瓊",
+    "S&P 500": "S&P 500", "NASDAQ": "Nasdaq", "SOX": "費半",
+    "ES": "S&P期貨", "NQ": "那指期貨", "YM": "道瓊期貨",
+    "NVDA": "NVDA", "TSM": "TSM ADR", "AVGO": "AVGO",
+    "USD/TWD": "台幣", "US10Y": "美債10年",
+}
+
+
+def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
+    if not isinstance(row, dict):
+        return None
+    qualification = _quote_display_qualification(
+        row, ticker, allow_delayed_recent_close=True,
+    )
+    price = qualification.get("price")
+    percent = qualification.get("change_percent")
+    if price is None or percent is None:
+        # Premarket futures / representative stocks may be exchange-delayed
+        # live bars; accept a bounded delayed bar with an explicit label.
+        raw_price = _finite_number(row.get("price"))
+        raw_percent = _finite_number(row.get("change_percent"))
+        if (
+            raw_price is None or raw_percent is None
+            or row.get("stale_used") is True
+            or str(row.get("freshness") or row.get("data_status") or "").casefold()
+            not in {"live", "recent_close"}
+        ):
+            return None
+        price, percent = raw_price, raw_percent
+    name = _PREVIEW_NAMES.get(ticker, ticker)
+    delayed = "（延遲）" if row.get("quote_delayed") is True else ""
+    return f"{name} {price:,.2f}（{percent:+.2f}%）{delayed}"
+
+
+def _preview_event_titles(snapshot: dict[str, Any], limit: int = 3) -> list[str]:
+    titles: list[str] = []
+    events = snapshot.get("events")
+    items = events.get("items") if isinstance(events, dict) else events
+    if isinstance(items, list):
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            title = str(
+                item.get("title") or item.get("headline")
+                or item.get("what_happened") or ""
+            ).strip()
+            if title and title not in titles:
+                titles.append(title[:60])
+            if len(titles) >= limit:
+                break
+    return titles
+
+
+def build_preview_message(
+    snapshot: dict[str, Any], slot: str | None,
+) -> tuple[str, dict[str, Any]]:
+    """Assemble the preview-spec report; return (text, quality_gate)."""
+    slot_key = str(slot or "")
+    required = _PREVIEW_REQUIRED.get(slot_key, ())
+    rows: dict[str, dict[str, Any]] = {}
+    for key in ("indices", "quotes", "macro_quotes"):
+        values = snapshot.get(key)
+        if isinstance(values, list):
+            for item in values:
+                if isinstance(item, dict) and item.get("ticker"):
+                    rows.setdefault(str(item["ticker"]), item)
+    lines_by_ticker = {
+        ticker: _preview_quote_line(rows.get(ticker), ticker)
+        for ticker in {*required, *_PREVIEW_NAMES}
+    }
+    missing = [ticker for ticker in required if not lines_by_ticker.get(ticker)]
+    gate = {
+        "passed": not missing,
+        "critical_fields": list(required),
+        "missing_fields": missing,
+        "missing_ratio": round(len(missing) / len(required), 3) if required else 0,
+        "reason": "" if not missing else "preview_required_fields_missing",
+    }
+    if slot_key not in _PREVIEW_TITLES:
+        return "", gate
+    as_of = str(snapshot.get("as_of") or snapshot.get("fetched_at") or "")
+    date_label = as_of[5:10].replace("-", "/") if len(as_of) >= 10 else ""
+    title = f"{_PREVIEW_TITLES[slot_key]}｜{date_label}".rstrip("｜")
+    risk_raw = snapshot.get("risk")
+    risk: dict[str, Any] = risk_raw if isinstance(risk_raw, dict) else {}
+    us_raw = risk.get("us")
+    us_risk: dict[str, Any] = us_raw if isinstance(us_raw, dict) else {}
+    vix_raw = us_risk.get("vix")
+    vix: dict[str, Any] = vix_raw if isinstance(vix_raw, dict) else {}
+    vix_value = _finite_number(vix.get("value") or vix.get("price"))
+    sentiment_raw = us_risk.get("sentiment")
+    sentiment: dict[str, Any] = sentiment_raw if isinstance(sentiment_raw, dict) else {}
+    fear_greed = _finite_number(sentiment.get("score"))
+    events = _preview_event_titles(snapshot)
+    calendar = "；".join(events) if events else "無已核實重大排程"
+    statistics_raw = snapshot.get("taiwan_market_statistics")
+    statistics: dict[str, Any] = statistics_raw if isinstance(statistics_raw, dict) else {}
+    turnover_raw = statistics.get("turnover")
+    turnover: dict[str, Any] = turnover_raw if isinstance(turnover_raw, dict) else {}
+    breadth_raw = statistics.get("breadth")
+    breadth: dict[str, Any] = breadth_raw if isinstance(breadth_raw, dict) else {}
+    flows_raw = statistics.get("institutional_flows")
+    flows: dict[str, Any] = flows_raw if isinstance(flows_raw, dict) else {}
+
+    def joined(tickers: tuple[str, ...]) -> str:
+        return "｜".join(
+            str(lines_by_ticker[ticker]) for ticker in tickers if lines_by_ticker.get(ticker)
+        )
+
+    body: list[str] = [title]
+    if slot_key == "morning":
+        body.append(f"🇺🇸 美股昨收：{joined(('DJIA', 'S&P 500', 'NASDAQ', 'SOX'))}")
+        body.append(f"TSM/NVDA：{joined(('TSM', 'NVDA'))}")
+        body.append(f"🌙 台指期夜盤：{joined(('TXF',))}｜{joined(('USD/TWD', 'US10Y'))}")
+        body.append(f"🇹🇼 今日焦點：{calendar}")
+        body.append(f"📅 行事曆：{calendar}")
+    elif slot_key == "pre_open":
+        body.append(f"加權昨收：{joined(('TAIEX', 'TPEx'))}")
+        body.append(f"台指期夜盤：{joined(('TXF',))}（預估開盤方向看夜盤漲跌）")
+        body.append(f"🔥 權值與ETF：{joined(('2330', '006208', '00685L'))}")
+        body.append(f"💱 {joined(('USD/TWD',))}｜外資動向看開盤匯市與期貨部位")
+        body.append(f"📅 今日行事曆：{calendar}")
+        body.append("⚠️ 盤中盯：開盤量能、台積電站穩、漲停家數擴散")
+    elif slot_key == "post_close":
+        body.append(f"加權收盤：{joined(('TAIEX', 'TPEx'))}")
+        detail = []
+        if _finite_number(turnover.get("trade_value")) is not None:
+            detail.append(f"成交 {_finite_number(turnover.get('trade_value')):,.0f} 億")
+        if breadth.get("advancing") is not None and breadth.get("declining") is not None:
+            detail.append(f"上漲 {breadth['advancing']} 家／下跌 {breadth['declining']} 家")
+        if detail:
+            body.append("｜".join(detail))
+        if _finite_number(flows.get("total_net")) is not None:
+            body.append(f"🏦 三大法人合計 {_finite_number(flows.get('total_net')):+,.1f} 億")
+        body.append(f"⭐ 權值與ETF：{joined(('2330', '006208', '00685L'))}")
+        body.append(f"💱 {joined(('USD/TWD',))}")
+        body.append(f"📅 明日行事曆：{calendar}")
+    else:  # us_premarket
+        body.append(f"期貨三指數：{joined(('NQ', 'ES', 'YM'))}")
+        body.append(f"NVDA/TSM ADR 盤前：{joined(('NVDA', 'TSM', 'AVGO'))}")
+        body.append(f"🇹🇼 台股連動：台指期夜盤 {joined(('TXF',))}，明日半導體/AI鏈看費半與 TSM ADR 收盤")
+        body.append(f"📅 今晚重點：{calendar}")
+        body.append(f"📅 明日：{calendar}")
+    risk_parts = []
+    if vix_value is not None:
+        risk_parts.append(f"VIX {vix_value:.2f}")
+    if fear_greed is not None:
+        risk_parts.append(f"CNN恐慌貪婪 {fear_greed:.0f}")
+    if lines_by_ticker.get("US10Y"):
+        risk_parts.append(lines_by_ticker["US10Y"] or "")
+    if slot_key != "pre_open":
+        body.append("⚠️ 風險：" + ("｜".join(risk_parts) if risk_parts else "波動與情緒指標待核實"))
+    return "\n".join(line for line in body if line.strip()), gate
+
+
+
 def build_briefing_snapshot(snapshot: dict[str, Any], slot: str | None = None) -> dict[str, Any]:
     """Create one detailed card payload for the Mini App, without advice."""
     slot = slot or "morning"
     market_scope = market_scope_for_slot(slot)
+    preview_source = snapshot
     snapshot = scope_snapshot(snapshot, slot)
     event_block = snapshot.get("events")
     event_rows = event_block.get("items") if isinstance(event_block, dict) else []
@@ -2109,6 +2286,13 @@ def build_briefing_snapshot(snapshot: dict[str, Any], slot: str | None = None) -
     if not isinstance(quality_gate, dict):
         quality_gate = {"passed": True, "critical_fields": [], "missing_fields": [],
                         "missing_ratio": 0, "reason": ""}
+    preview_message, preview_gate = build_preview_message(preview_source, slot)
+    if preview_gate["critical_fields"] and not preview_gate["passed"] and quality_gate.get("passed"):
+        quality_gate = {
+            **quality_gate, "passed": False,
+            "missing_fields": preview_gate["missing_fields"],
+            "reason": preview_gate["reason"],
+        }
     fact_refs = report_summary.get("fact_refs") if isinstance(report_summary, dict) else []
     if (
         isinstance(fact_refs, list) and fact_refs
@@ -2118,6 +2302,7 @@ def build_briefing_snapshot(snapshot: dict[str, Any], slot: str | None = None) -
         quality_gate = {**quality_gate, "passed": False,
                         "reason": "summary_single_news_only"}
     return {
+        "preview_message": preview_message,
         "quality_gate": quality_gate,
         "slot": slot,
         "session_news_summary": session_news_summary,

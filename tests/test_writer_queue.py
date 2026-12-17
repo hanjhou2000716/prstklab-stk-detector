@@ -1784,3 +1784,18 @@ def test_create_publication_admission_binds_exact_checked_out_workflow(monkeypat
         (Path(__file__).resolve().parents[1] / path).read_bytes().replace(b"\r\n", b"\n")
     ).hexdigest()
     assert json.loads(output.read_text(encoding="utf-8")) == record
+
+
+def test_manual_dispatch_queue_derives_canonical_anchor_when_missing():
+    budget, deadline = writer_queue._scheduled_queue_budget(
+        {
+            "scheduled_slot": "us_premarket",
+            "slot_date": "2026-12-17",
+            "trigger_kind": "workflow_dispatch",
+            "delivery_intent": "notify_candidate",
+        },
+        requested_seconds=3300,
+        now=datetime.fromisoformat("2026-12-17T21:24:00+08:00"),
+    )
+    assert budget > 0
+    assert deadline == "2026-12-17T14:30:00+00:00"

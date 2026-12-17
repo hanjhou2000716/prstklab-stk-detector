@@ -45,6 +45,7 @@ MAX_FAILED_RECIPIENT_RETRIES = 3
 # captions keep their separate 40-character layout contract in the photo
 # delivery modules.
 PUBLIC_TEXT_MAX_CHARS = 60
+SCHEDULED_BRIEF_MAX_CHARS = 1500
 PUBLIC_SUMMARY_VERSION = "public-summary-v4"
 MINI_APP_INLINE_BUTTON_TEXT = "📡 D.iNV Detector"
 MINI_APP_MENU_BUTTON_TEXT = "📡D.iNV"
@@ -225,8 +226,9 @@ def validate_brief(text: str) -> None:
     """Enforce the watch-friendly brief format before sending."""
     if not text.strip():
         raise ValueError("快報內容不可空白。")
-    if len(text) > PUBLIC_TEXT_MAX_CHARS:
-        raise ValueError(f"快報超過 {PUBLIC_TEXT_MAX_CHARS} 字，目前為 {len(text)} 字：{text}")
+    limit = SCHEDULED_BRIEF_MAX_CHARS if "\n" in text else PUBLIC_TEXT_MAX_CHARS
+    if len(text) > limit:
+        raise ValueError(f"快報超過 {limit} 字，目前為 {len(text)} 字：{text}")
 
 
 def _guarded_retry_delay(retry_after_at: datetime | None, deadline: datetime) -> float | None:
@@ -659,7 +661,17 @@ def is_valid_public_summary(text: str, *, source: str = "") -> bool:
     this function is the content gate used before a release or notification
     exposes a source event to users.
     """
-    value = " ".join(str(text or "").split()).strip()
+    raw = str(text or "").strip()
+    if source.casefold() in {"scheduled_brief", "market_briefing"} and "\n" in raw:
+        # Preview-spec report: titled emoji sections, calendar + risk lines.
+        return (
+            len(raw) <= SCHEDULED_BRIEF_MAX_CHARS
+            and "｜" in raw.splitlines()[0]
+            and "⚠️" in raw
+            and "📅" in raw
+            and not re.search(r"https?://|www\.", raw, flags=re.IGNORECASE)
+        )
+    value = " ".join(raw.split()).strip()
     if not value or len(value) > PUBLIC_TEXT_MAX_CHARS:
         return False
     if any(marker in value for marker in ("…", "...")):
