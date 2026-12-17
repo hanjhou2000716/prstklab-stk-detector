@@ -653,7 +653,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     importance_detail: profile.why,
     market_impact: profile.linked,
     watch: profile.watch,
-    friendly_reminder: "僅供公開資訊整理與教育性觀察，不構成投資建議。",
     related: profile.related,
     source_trace: {
       verification: externalAlert.source === "gdelt" ? "兩個獨立新聞網域交叉核對" : "已簽章驗證的外部公開快訊",
@@ -727,7 +726,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     setText("alert-trigger", notificationState ? "驗證完成前，不判定本通知內容。" : "日內價格訊號尚未觸及提醒門檻。");
     setText("alert-context", notificationState ? "可稍後重新開啟此通知進行核對。" : "持續核對公開資料與主要市場變化。");
     setText("alert-stock-observation", notificationState ? "尚未載入本通知的原版行情。" : "等待可核對的市場變化，不預設市場間因果。");
-    setText("alert-reminder", "僅供公開資訊整理與教育性觀察，不構成投資建議。");
     document.getElementById("alert-quote-grid").innerHTML = notificationState
       ? '<p class="empty">通知原版行情尚未載入</p>'
       : '<p class="empty">目前沒有符合門檻的價格訊號</p>';
@@ -743,7 +741,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     setText("alert-trigger", "請等待下一份可核對的 FinancialJuice 事件。");
     setText("alert-context", "不以其他事件替代，也不預設市場方向。");
     setText("alert-stock-observation", "暫無可驗證的市場觀察。");
-    setText("alert-reminder", "僅供公開資訊整理與教育性觀察，不構成投資建議。");
     document.getElementById("alert-quote-grid").innerHTML = '<p class="empty">本事件無可核對的連動市場</p>';
     renderAlertTrace(event);
     return;
@@ -831,7 +828,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
   setText("alert-stock-observation", ["taiwan", "us"].includes(marketCardProjection?.market_scope)
     ? (marketCardProjection.takeaway || event.stock_observation || "台股現貨與期貨分列觀察。")
     : event.watch || event.stock_observation || event.follow_up_observation || "觀察已連動市場是否出現可核對的同步變化。");
-  setText("alert-reminder", event.friendly_reminder || "僅供公開資訊整理與教育性觀察，不構成投資建議。");
   const quoteItems = [];
   const quoteTickers = new Set();
   const linkagePlaceholders = Array.isArray(event.linked_market_details)
@@ -1531,7 +1527,6 @@ const renderBriefing = (briefing, generatedAt) => {
     else addOverviewText("p", "briefing-overview-base",
       report.assessment_summary || report.overview || "本次以公開市場報價、官方事件與風險資料整理市場脈絡。");
   }
-  setText("briefing-reminder", report.reminder || "僅供公開資訊整理與教育性觀察，不構成投資建議。");
   const correlation = document.getElementById("briefing-correlation");
   if (correlation) {
     correlation.replaceChildren();

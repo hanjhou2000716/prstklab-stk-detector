@@ -118,7 +118,7 @@ def build_explainability_card(candidate: dict[str, Any], gate: dict[str, Any]) -
         "invalidation": candidate.get("invalidation"),
         "advice_gate": gate,
         "strategy_binding": strategy_binding,
-        "disclaimer": "僅供公開資訊整理與教育性觀察，不構成投資建議。",
+        "disclaimer": "",
     }
     explainability: dict[str, Any] = {
         "passed_conditions": card["passed_conditions"],

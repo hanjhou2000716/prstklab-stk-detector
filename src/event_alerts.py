@@ -708,7 +708,7 @@ def _price_signal(
         "watch": stock_observation,
         "market_direction": "上漲" if percent > 0 else "下跌" if percent < 0 else "持平",
         "market_move": move,
-        "friendly_reminder": "僅供公開資訊整理與教育性觀察，不構成投資建議。",
+        "friendly_reminder": "",
         "source": "公開市場報價",
         "url": source_url,
         "source_trace": {
@@ -906,7 +906,7 @@ def _detail_event(event: dict[str, Any], indices: list[dict[str, Any]]) -> dict[
         "why_important": event.get("why_important") or why_important,
         "market_context": event.get("market_context") or market_context,
         "stock_observation": event.get("stock_observation") or stock_observation,
-        "friendly_reminder": event.get("friendly_reminder") or "僅供公開資訊整理與教育性觀察，不構成投資建議。",
+        "friendly_reminder": event.get("friendly_reminder") or "",
         "event": event.get("event") or event.get("trigger") or event.get("summary") or title,
         "importance_detail": event.get("importance_detail") or event.get("why_important") or why_important,
         "market_impact": event.get("market_impact") or event.get("market_context") or market_context,

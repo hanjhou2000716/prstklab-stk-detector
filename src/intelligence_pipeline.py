@@ -203,5 +203,5 @@ def build_intelligence_context(
         "contagion": contagion,
         "stress_scenarios": stress,
         "explainability": build_explainability_card(candidate, advice) if candidate else None,
-        "disclaimer": "僅供公開資訊整理與教育性觀察，不構成投資建議。",
+        "disclaimer": "",
     }
