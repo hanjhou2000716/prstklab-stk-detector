@@ -529,3 +529,41 @@ h1 { font-size: clamp(1.1rem, 5.2vw, 1.55rem); }
   .alert-session-news { margin-inline: 12px; padding: 12px; }
   .alert-session-news-source { flex-direction: column; gap: 4px; }
 }
+
+/* Light integrated layout (Radar-style): hairlines + whitespace instead of
+   nested boxes. One heading per section, numbers in rows, detail collapsed. */
+:root { --canvas: #f4f5f3; --card: transparent; --card-strong: transparent; --line: #dde2e0; }
+body { background: var(--canvas); }
+.hero-panel { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); padding: 8px 2px 18px; }
+.hero-prism { display: none; }
+.hero-copy { color: #4d5a66; }
+.update-line { border: 0; background: transparent; color: var(--muted); padding: 0; }
+.update-line time { color: var(--accent); }
+.quick-nav { gap: 0; border-bottom: 1px solid var(--line); margin: 6px 0 10px; }
+.quick-nav a { border: 0; border-radius: 0; background: transparent; }
+.quick-nav a:active { background: transparent; color: var(--orange); }
+.section-block { margin-top: 26px; }
+.panel, .sub-panel, .alert-card, .briefing-report, .research-drawer,
+.briefing-topic, .briefing-observation, .briefing-intelligence,
+.alert-session-news, .signal-card {
+  border: 0; border-top: 1px solid var(--line); border-radius: 0;
+  background: transparent; box-shadow: none;
+}
+.panel { padding: 16px 2px; }
+.sub-panel { padding: 12px 2px; }
+.emphasis-panel { background: transparent; }
+.alert-card-header, .briefing-report-header { padding: 14px 2px 0; }
+.alert-banner { margin-inline: 2px; }
+.alert-quote-grid, .briefing-market-topics, .briefing-observations { padding-inline: 2px; }
+.alert-quote, .briefing-topic-quote, .risk-metric-card, .research-price,
+.research-item-bottom, .alert-reminder, .source-health-event,
+.alert-trace, .alert-pending, .event-timeline {
+  border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.alert-quote, .briefing-topic-quote { padding: 8px 2px; border-top: 1px solid var(--line); }
+.briefing-overview { margin: 12px 2px; padding: 0 0 12px; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); }
+.briefing-topic, .briefing-observation { padding: 12px 2px; }
+.research-tab, .news-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
+.research-tab.active, .news-tab.active { border-bottom-color: var(--orange); background: transparent; }
+.source-chip, .tag, .strategy-chip { background: transparent; padding-inline: 0; }
+.alert-session-news { margin-inline: 2px; padding: 12px 2px; }

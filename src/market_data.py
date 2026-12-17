@@ -201,7 +201,8 @@ def _daily_quote(item: dict[str, str], closes: Any) -> dict[str, Any]:
 
 
 def _intraday_quote(
-    item: dict[str, str], daily_closes: Any, intraday_closes: Any, basis: str, *, delayed: bool = False
+    item: dict[str, str], daily_closes: Any, intraday_closes: Any, basis: str,
+    *, delayed: bool = False, session: str = "regular",
 ) -> dict[str, Any]:
     """Build a five-minute quote versus the preceding completed daily close."""
     if daily_closes.empty or intraday_closes.empty:
@@ -235,6 +236,7 @@ def _intraday_quote(
         "quote_date": timestamp.date().isoformat(),
         "quote_time": timestamp.isoformat(),
         "quote_basis": basis,
+        "session": session,
         "quote_delayed": delayed,
         "quote_source": "Yahoo Finance public 5-minute quote",
         "source_url": f"https://finance.yahoo.com/quote/{item['symbol']}",
@@ -703,11 +705,22 @@ def get_quote(item: dict[str, str], session: str | None = None) -> dict[str, Any
             prepost=item["market"] == "us", progress=False, threads=False,
         )
         intraday_closes = _close_series(intraday)
+        if session == "開盤前" and item["ticker"] not in {"ES", "NQ", "YM"}:
+            # Cash indices have no premarket tape: Yahoo's last 5-minute bar
+            # is yesterday's close. Present the verified daily close instead
+            # of a delayed "premarket" quote that display gates reject.
+            bar_day = intraday_closes.index[-1].date()
+            today_ny = datetime.now(ZoneInfo("America/New_York")).date()
+            if bar_day < today_ny:
+                return _daily_quote(item, closes)
         delayed = not intraday_is_fresh(intraday_closes.index[-1], item["market"])
         basis = "盤中延遲報價" if delayed and session == "交易中" else (
             "盤前延遲報價" if delayed else ("盤中 5 分鐘" if session == "交易中" else "盤前 5 分鐘")
         )
-        return _intraday_quote(item, closes, intraday_closes, basis, delayed=delayed)
+        return _intraday_quote(
+            item, closes, intraday_closes, basis, delayed=delayed,
+            session="premarket" if session == "開盤前" else "regular",
+        )
     except Exception:
         # Never fabricate a live price. The UI explicitly labels the daily fallback.
         return _daily_quote(item, closes)
