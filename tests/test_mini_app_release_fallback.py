@@ -20,7 +20,10 @@ def test_mini_app_retries_network_failures_for_manifest_and_artifacts():
 
     assert "const fetchResponseWithRetry" in app
     assert ".catch((error) =>" in app
-    assert "fetchResponseWithRetry(`data/${relativePath.replace(/^data\\//, \"\")}`)" in app
+    # Artifacts are content-addressed by expected hash so a revalidated
+    # manifest can never pair with a stale cached artifact generation.
+    assert "const url = `${safeArtifactPath(manifest, name)}?sha=${expectedHash}`;" in app
+    assert "fetchResponseWithRetry(\n      url," in app
     assert "const fetchJson = (url) => fetchResponseWithRetry(url).then" in app
 
 
