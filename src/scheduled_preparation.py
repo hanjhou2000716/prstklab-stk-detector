@@ -319,7 +319,7 @@ def coordinate_preparation(
             temp_paths.append(output_path)
             child_env = dict(env)
             child_env["GITHUB_OUTPUT"] = str(output_path)
-            if slot == "pre_open":
+            if slot in {"pre_open", "post_close"}:
                 child_env[TIMING_ENV] = "1"
             command = [
                 sys.executable, "-m", "src.scheduled_delivery", "--slot", slot, "--prepare-only",
@@ -335,19 +335,27 @@ def coordinate_preparation(
                 temp_paths.append(override_path)
                 override_path.write_text(json.dumps(overrides, ensure_ascii=False), encoding="utf-8")
                 command.extend(["--official-close-overrides", str(override_path)])
-            prepared = run_before_deadline(command, deadline, command_env=child_env)
-            if slot == "pre_open" and (phases := read_prepare_phases(prepared.stdout)):
-                prepare_timings[str(attempt)] = phases
-            latest_values = _read_key_values(output_path)
-            if prepared.returncode != 0 or latest_values.get("prepared") != "true":
-                failure_reason = latest_values.get("reason") or "scheduled_delivery_prepare_contract_failed"
-                break
-            if not latest_values.get("snapshot_id"):
-                failure_reason = "prepared_snapshot_identity_missing"
-                break
-
-            if attempt == 1:
-                first_candidate = {"snapshot_id": latest_values["snapshot_id"], "data_release_sha": base_sha}
+            first_prepare_timed_out = False
+            try:
+                prepared = run_before_deadline(command, deadline, command_env=child_env)
+            except subprocess.TimeoutExpired as exc:
+                if slot != "post_close" or attempt != 1:
+                    raise
+                first_prepare_timed_out = True
+                if phases := read_prepare_phases(exc.stdout):
+                    prepare_timings[str(attempt)] = phases
+            else:
+                if slot in {"pre_open", "post_close"} and (phases := read_prepare_phases(prepared.stdout)):
+                    prepare_timings[str(attempt)] = phases
+                latest_values = _read_key_values(output_path)
+                if prepared.returncode != 0 or latest_values.get("prepared") != "true":
+                    failure_reason = latest_values.get("reason") or "scheduled_delivery_prepare_contract_failed"
+                    break
+                if not latest_values.get("snapshot_id"):
+                    failure_reason = "prepared_snapshot_identity_missing"
+                    break
+                if attempt == 1:
+                    first_candidate = {"snapshot_id": latest_values["snapshot_id"], "data_release_sha": base_sha}
 
             if attempt == 1 and source_process is not None:
                 enter_stage("final_source_check", window.overall_deadline)
@@ -396,6 +404,18 @@ def coordinate_preparation(
                     if source_conflicts:
                         failure_reason = "official_close_source_conflict"
                         break
+                if first_prepare_timed_out:
+                    # Never read or publish a candidate produced by a timed-out child.
+                    # Rebuild once from a fresh release base, within the unchanged
+                    # preparation deadline; reserve at least four minutes for it.
+                    if _remaining(window.overall_deadline, clock) < 4 * 60:
+                        failure_reason = "prepare_timeout_budget_exhausted"
+                        break
+                    overrides, source_updates = watch_quote_updates(
+                        source_probe, {}, now=market_now, require_complete=True,
+                    )
+                    rebuild_reason = "first_prepare_timeout"
+                    continue
                 try:
                     close_rows = read_prepared_close_rows(snapshot_path)
                 except (OSError, ValueError):
@@ -478,7 +498,7 @@ def coordinate_preparation(
         if not failure_reason:
             failure_reason = "scheduled_prepare_state_machine_exhausted"
     except subprocess.TimeoutExpired as exc:
-        if slot == "pre_open" and stage == "prepare" and (phases := read_prepare_phases(exc.stdout)):
+        if slot in {"pre_open", "post_close"} and stage == "prepare" and (phases := read_prepare_phases(exc.stdout)):
             prepare_timings[str(attempt)] = phases
         if slot != "post_close" and stage != "prepare":
             legacy_outer_annotation = f" ({type(exc).__name__})"
