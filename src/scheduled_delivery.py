@@ -1426,6 +1426,16 @@ def prepare(
     snapshot["source_health"] = merge_decision_health(
         snapshot.get("source_health"), "scheduled_brief", prepared_decision,
     )
+    briefing_gate = (snapshot.get("briefing") or {}).get("quality_gate") or {}
+    if briefing_gate.get("passed") is False and not (snapshot.get("briefing") or {}).get("holiday_notice"):
+        reason = f"quality_gate:{briefing_gate.get('reason') or 'critical_fields_missing_majority'}"
+        _write_decision_output(
+            {"prepared": "false", "sent": "false", "reason": reason},
+            event=decision_event, notification_status="suppressed",
+            notification_reason=reason,
+        )
+        print(f"品質門檻未通過，整則不發不更新：{reason} 缺 {briefing_gate.get('missing_fields')}")
+        return snapshot
     mark_prepare_phase("snapshot_write")
     if not write_snapshot(snapshot, snapshot_path):
         _write_decision_output(

@@ -387,7 +387,7 @@ def test_compact_market_quote_normalizes_negative_zero_and_keeps_missing_compone
     assert briefing["morning_analysis"]["sections"][0]["header_note"] == "最近收盤｜資料日 2026-09-24"
 
 
-def test_us_delayed_or_out_of_session_futures_never_appear_as_premarket_quotes():
+def test_us_delayed_futures_are_labelled_and_out_of_session_never_appear():
     rows = [
         {"ticker": "ES", "price": 7805.75, "change_percent": 0.5, "quote_time": "2026-09-25T08:20:00-04:00", "freshness": "live", "contract_basis": "continuous_contract", "source_label": "Yahoo"},
         {"ticker": "NQ", "price": 30921.75, "change_percent": 0.5, "quote_time": "2026-09-25T08:20:00-04:00", "freshness": "live", "session": "premarket", "quote_delayed": True, "contract_basis": "continuous_contract", "source_label": "Yahoo"},
@@ -399,9 +399,16 @@ def test_us_delayed_or_out_of_session_futures_never_appear_as_premarket_quotes()
     }, "us_premarket")
 
     futures = briefing["morning_analysis"]["sections"][1]
-    assert all(fact["text"].endswith("盤前行情未取得") for fact in futures["facts_structured"])
+    texts = [fact["text"] for fact in futures["facts_structured"]]
+    # ES lacks a verified session and YM is stamped at the open: both stay
+    # unavailable. NQ is exchange-delayed but timestamped inside the bounded
+    # window, so it shows explicitly labelled as delayed, never as live.
+    assert texts[0].endswith("盤前行情未取得")
+    assert "30,921.75" in texts[1] and "盤前延遲 08:20 ET" in texts[1]
+    assert texts[2].endswith("盤前行情未取得")
     assert futures["reference_facts"] == []
-    assert all(item["display_state"] == "premarket_unavailable" for item in briefing["market_card_projection"]["instruments"][3:6])
+    states = [item["display_state"] for item in briefing["market_card_projection"]["instruments"][3:6]]
+    assert states == ["premarket_unavailable", "verified_premarket", "premarket_unavailable"]
 
 
 def test_midday_briefing_explains_cross_market_move_and_technical_location():
@@ -671,3 +678,33 @@ def test_official_taiex_saved_backup_is_historical_routine_reference_only():
     assert fact["alert_eligible"] is False
     assert "最近已核實歷史參考" in fact["status_note"]
     assert "2026-09-30" in fact["status_note"]
+
+
+def test_quality_gate_fails_when_critical_fields_missing_majority():
+    briefing = build_briefing_snapshot({
+        "as_of": "2026-09-25T08:21:00-04:00",
+        "indices": [
+            {"ticker": "S&P 500", "price": 100, "change_percent": 0.5,
+             "quote_date": "2026-09-24", "freshness": "recent_close"},
+        ],
+        "quotes": [], "events": {"items": []},
+    }, "us_premarket")
+    gate = briefing["quality_gate"]
+    assert gate["passed"] is False
+    assert gate["reason"] == "critical_fields_missing_majority"
+    assert len(gate["missing_fields"]) >= 4
+    assert briefing["notification_eligible"] is False
+    assert briefing["notification_reason"].startswith("quality_gate:")
+
+
+def test_quality_gate_passes_with_majority_present():
+    rows = [
+        {"ticker": t, "price": 100, "change": 1, "change_percent": 0.5,
+         "quote_date": "2026-09-24", "freshness": "recent_close"}
+        for t in ("S&P 500", "NASDAQ", "DJIA", "SOX")
+    ]
+    briefing = build_briefing_snapshot({
+        "as_of": "2026-09-25T08:21:00-04:00",
+        "indices": rows, "quotes": [], "events": {"items": []},
+    }, "us_premarket")
+    assert briefing["quality_gate"]["passed"] is True

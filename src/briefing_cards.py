@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -117,8 +117,14 @@ def _quote_display_qualification(
             official_taiex_close
             or official_taiex_backup
             or (
-                row.get("quote_delayed") is not True
-                and row.get("stale_used") is not True
+                row.get("stale_used") is not True
+                and (
+                    row.get("quote_delayed") is not True
+                    # A delayed bar that only claims recent_close is shown as
+                    # a labelled close, never as live; rejecting it hid every
+                    # US cash index in premarket (Yahoo bars are >10m old).
+                    or freshness == "recent_close"
+                )
             )
         )
         and contract_verified
@@ -1367,8 +1373,8 @@ def _scoped_morning_analysis(
 
         def is_verified_premarket_quote(quote: dict[str, Any]) -> bool:
             if (
-                str(quote.get("freshness") or quote.get("data_status") or "").casefold() != "live"
-                or quote.get("quote_delayed") is True
+                str(quote.get("freshness") or quote.get("data_status") or "").casefold()
+                not in {"live", "recent_close"}
                 or quote.get("stale_used") is True
                 or str(quote.get("session") or "").casefold().replace("-", "_").replace(" ", "_") not in {"premarket", "pre_market", "pre"}
                 or _finite_number(quote.get("price")) is None
@@ -1391,10 +1397,19 @@ def _scoped_morning_analysis(
                 snapshot_day = snapshot_time.astimezone(new_york).date()
             except (TypeError, ValueError, OverflowError):
                 return False
-            return observed.date() == snapshot_day and (
-                4 <= observed.hour < 9
-                or (observed.hour == 9 and observed.minute < 30)
-            )
+            if not (
+                observed.date() == snapshot_day
+                and (4 <= observed.hour < 9 or (observed.hour == 9 and observed.minute < 30))
+            ):
+                return False
+            # CME quotes on Yahoo are exchange-delayed ~10-15 minutes, so a
+            # strict live gate hid ES/NQ/YM every premarket. Accept a delayed
+            # bar only inside a bounded window; the row is labelled delayed
+            # with its timestamp and stays alert-ineligible upstream.
+            if quote.get("quote_delayed") is True:
+                age = snapshot_time - observed
+                return timedelta(0) <= age <= timedelta(minutes=60)
+            return True
 
         futures_names = {
             "ES": "ES（S&P 500 指數期貨）",
@@ -1417,11 +1432,23 @@ def _scoped_morning_analysis(
             quote_date = str(qualification["date"] or "")
             if futures_quote:
                 futures_evidence.append(futures_quote)
-            if is_verified_premarket_quote(futures_quote) and price is not None and percent is not None:
+            # Delayed premarket bars fail the generic live qualification by
+            # design; the bounded premarket check above is their gate, so
+            # read the raw verified fields for that branch only.
+            raw_price = _finite_number(futures_quote.get("price"))
+            raw_change = _finite_number(futures_quote.get("change"))
+            raw_percent = _finite_number(futures_quote.get("change_percent"))
+            if is_verified_premarket_quote(futures_quote) and raw_price is not None and raw_percent is not None:
+                price, change, percent = raw_price, raw_change, raw_percent
+                quote_date = str(futures_quote.get("quote_time") or "")[:10]
+                delayed_note = (
+                    f"（盤前延遲 {str(futures_quote.get('quote_time') or '')[11:16]} ET）"
+                    if futures_quote.get("quote_delayed") is True else ""
+                )
                 live_futures.append({
                     **fact,
                     "name": name,
-                    "text": _format_compact_market_quote(name, price, change, percent),
+                    "text": _format_compact_market_quote(name, price, change, percent) + delayed_note,
                     "display_change_percent": percent,
                     "display_state": "verified_premarket",
                     "display_date": quote_date,
@@ -1765,7 +1792,24 @@ def _scoped_morning_analysis(
         section["highlights"] = section["narrative"].get("highlights", [])
         section["details"] = section["narrative"].get("details", [])
         section["limitations"] = section["narrative"].get("limitations", [])
+    critical_tickers = [ticker for ticker, _name in specs]
+    missing_tickers = [
+        str(gap.get("ticker") or "") for gap in data_gaps
+        if str(gap.get("ticker") or "") in critical_tickers
+    ]
+    # User principle: a report missing most of its critical fields is worse
+    # than no report. Over half missing fails the gate; callers must not
+    # publish or send it, and must record the reason instead.
+    quality_gate = {
+        "passed": len(missing_tickers) * 2 <= len(critical_tickers),
+        "critical_fields": critical_tickers,
+        "missing_fields": missing_tickers,
+        "missing_ratio": round(len(missing_tickers) / len(critical_tickers), 3) if critical_tickers else 0,
+        "reason": "" if len(missing_tickers) * 2 <= len(critical_tickers)
+        else "critical_fields_missing_majority",
+    }
     return {
+        "quality_gate": quality_gate,
         "ruleset": "market_scoped_card_v2" if scope in {"taiwan", "us"} else "market_scoped_card_v1",
         "narrative_version": NARRATIVE_VERSION,
         "market_scope": scope,
@@ -2058,7 +2102,23 @@ def build_briefing_snapshot(snapshot: dict[str, Any], slot: str | None = None) -
             "release_id": str(snapshot.get("release_id") or ""),
             "snapshot_id": str(snapshot.get("snapshot_id") or snapshot.get("market_snapshot_id") or ""),
         }
+    quality_gate = (
+        morning_analysis.get("quality_gate")
+        if isinstance(morning_analysis, dict) else None
+    )
+    if not isinstance(quality_gate, dict):
+        quality_gate = {"passed": True, "critical_fields": [], "missing_fields": [],
+                        "missing_ratio": 0, "reason": ""}
+    fact_refs = report_summary.get("fact_refs") if isinstance(report_summary, dict) else []
+    if (
+        isinstance(fact_refs, list) and fact_refs
+        and all(isinstance(ref, dict) and ref.get("kind") == "news" for ref in fact_refs)
+    ):
+        # A summary built from a single news story is not a summary.
+        quality_gate = {**quality_gate, "passed": False,
+                        "reason": "summary_single_news_only"}
     return {
+        "quality_gate": quality_gate,
         "slot": slot,
         "session_news_summary": session_news_summary,
         "report_summary": report_summary,
@@ -2082,8 +2142,11 @@ def build_briefing_snapshot(snapshot: dict[str, Any], slot: str | None = None) -
         "public_summary_evidence_fields": digest.get("public_summary_evidence_fields", []),
         "public_summary_reason": digest.get("public_summary_reason", ""),
         "digest_status": digest.get("status", "suppressed"),
-        "notification_eligible": digest.get("notification_eligible", False),
-        "notification_reason": digest.get("notification_reason", "insufficient_evidence"),
+        "notification_eligible": bool(digest.get("notification_eligible", False)) and quality_gate["passed"],
+        "notification_reason": (
+            digest.get("notification_reason", "insufficient_evidence")
+            if quality_gate["passed"] else f"quality_gate:{quality_gate['reason']}"
+        ),
         "briefing_id": digest.get("briefing_id", ""),
         "notification_key": digest.get("notification_key", ""),
         "canonical_content_hash": digest.get("canonical_content_hash", ""),

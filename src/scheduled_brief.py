@@ -844,6 +844,16 @@ def main() -> None:
     snapshot = build_market_snapshot()
     snapshot["briefing"] = build_briefing_snapshot(snapshot, slot)
     snapshot["briefing"]["slot_context"] = context
+    quality_gate = snapshot["briefing"].get("quality_gate") or {}
+    if quality_gate.get("passed") is False:
+        reason = f"quality_gate:{quality_gate.get('reason') or 'critical_fields_missing_majority'}"
+        _write_output({
+            "sent": "false", "delivery_status": "suppressed",
+            "notification_expected": "false", "notification_status": "suppressed",
+            "notification_reason": reason, "reason": reason,
+        })
+        print(f"品質門檻未通過，整則不發不更新：{reason} 缺 {quality_gate.get('missing_fields')}")
+        return
     published = write_snapshot(snapshot)
     if not published:
         _write_output({"sent": "false", "reason": "snapshot_publish_skipped"})
