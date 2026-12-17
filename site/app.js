@@ -2594,7 +2594,7 @@ const loadArchivedAlert = async (snapshot, notificationId, releaseId, snapshotId
   if (!row || !row.path || !row.sha256) throw new Error("immutable alert artifact is not indexed");
   const path = String(row.path);
   const sourceCommit = String(row.source_commit || "").trim().toLowerCase();
-  let alertUrl = `data/${path}`;
+  let alertUrl = `data/${path}?sha=${String(row.sha256)}`;
   let fetchOptions = { timeoutMs: 12000 };
   if (sourceCommit) {
     const alertPath = path.startsWith("data/") ? path.slice(5) : path;
@@ -2874,12 +2874,27 @@ const loadVerifiedArtifactText = async (manifest, name, options = {}) => {
   const hashes = manifest?.artifact_hashes || {};
   const expectedHash = String(hashes[name] || "");
   if (!expectedHash) throw new Error(`artifact hash missing: ${name}`);
-  const response = await fetchResponseWithRetry(safeArtifactPath(manifest, name), options);
-  const text = await response.text();
-  const deadlineAt = Number(options.deadlineAt || window.__notificationDeepLinkDeadline || 0);
-  if (deadlineAt && Date.now() > deadlineAt) throw new Error(`artifact verification deadline exceeded: ${name}`);
-  if (await sha256Hex(text) !== expectedHash) throw new Error(`artifact hash mismatch: ${name}`);
-  return text;
+  // Content-address the URL with the expected hash.  The manifest is fetched
+  // with revalidation while artifacts used the default cache, so during a
+  // Pages publish (or in Telegram's WebView) a new manifest could pair with
+  // a stale cached artifact and fail hash verification even though the
+  // published release is consistent.  A per-hash URL can never serve bytes
+  // from a previous release generation.
+  const url = `${safeArtifactPath(manifest, name)}?sha=${expectedHash}`;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const response = await fetchResponseWithRetry(
+      url,
+      attempt === 0 ? options : { ...options, revalidate: true },
+    );
+    const text = await response.text();
+    const deadlineAt = Number(options.deadlineAt || window.__notificationDeepLinkDeadline || 0);
+    if (deadlineAt && Date.now() > deadlineAt) throw new Error(`artifact verification deadline exceeded: ${name}`);
+    if (await sha256Hex(text) === expectedHash) return text;
+    // CDN publish skew: the edge may still serve the previous generation
+    // for a few seconds.  Revalidate and retry before failing closed.
+    if (attempt < 2) await sleep(600 * (attempt + 1));
+  }
+  throw new Error(`artifact hash mismatch: ${name}`);
 };
 
 
@@ -3285,9 +3300,7 @@ const loadLegacyPublishedRelease = async (manifest) => {
     if (!relativePath || relativePath.startsWith("/") || relativePath.includes("..")) {
       throw new Error(`invalid artifact path: ${name}`);
     }
-    const response = await fetchResponseWithRetry(`data/${relativePath.replace(/^data\//, "")}`);
-    const text = await response.text();
-    if (await sha256Hex(text) !== String(expectedHash)) throw new Error(`artifact hash mismatch: ${name}`);
+    const text = await loadVerifiedArtifactText(manifest, name);
     artifactTexts[name] = text;
   }
   const marketText = artifactTexts["market.json"];

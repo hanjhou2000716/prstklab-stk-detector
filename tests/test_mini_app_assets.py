@@ -208,3 +208,15 @@ def test_mini_app_bootstraps_first_paint_and_defers_large_artifacts():
     assert "full-release-verified" in app
     assert "cache: revalidate ? \"no-cache\" : \"default\"" in app
     assert "cacheBust" not in app
+
+
+def test_verified_artifacts_are_content_addressed_against_cache_skew():
+    root = Path(__file__).resolve().parents[1]
+    app = (root / "site" / "app.js").read_text(encoding="utf-8")
+
+    # New manifest + stale cached artifact (Pages publish / Telegram WebView)
+    # must not fail hash verification: URLs carry the expected hash and a
+    # mismatch revalidates before failing closed.
+    assert "?sha=${expectedHash}" in app
+    assert "revalidate: true" in app
+    assert "?sha=${String(row.sha256)}" in app
