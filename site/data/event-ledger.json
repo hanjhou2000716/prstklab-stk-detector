@@ -61319,7 +61319,7 @@
       "location_fingerprint": "",
       "action_fingerprint": "",
       "first_discovered_at": "2026-12-17T13:37:00.135494+00:00",
-      "last_reminded_at": null,
+      "last_reminded_at": "2026-12-17T13:38:13.584739+00:00",
       "escalated": false,
       "risk_level": "持續觀察",
       "risk_rank": 0,
@@ -61330,7 +61330,7 @@
       "compound_item_id": null,
       "compound_event_cluster_key": null,
       "last_decision": {
-        "recorded_at": "2026-12-17T13:37:00.470877+00:00",
+        "recorded_at": "2026-12-17T13:38:02.170833+00:00",
         "allowed": true,
         "status": "eligible",
         "reason": "new_theme",
@@ -61357,9 +61357,59 @@
           "material_state_changed": true,
           "last_notified_at": null,
           "taiwan_priority": 4
+        },
+        {
+          "recorded_at": "2026-12-17T13:38:02.170833+00:00",
+          "allowed": true,
+          "status": "eligible",
+          "reason": "new_theme",
+          "reasons": [],
+          "notification_theme_key": "ecb-d60aa6877f",
+          "event_key": "edce58586fbee61ca5f1f2748bdab382",
+          "risk": "R1",
+          "theme_window": 7200,
+          "material_state_changed": true,
+          "last_notified_at": null,
+          "taiwan_priority": 4
         }
       ],
-      "updated_at": "2026-12-17T13:37:00.470877+00:00"
+      "updated_at": "2026-12-17T13:38:13.584739+00:00",
+      "delivery_history": [
+        {
+          "event_key": "edce58586fbee61ca5f1f2748bdab382",
+          "notification_id": "edce58586fbee61ca5f1f2748bdab382",
+          "sent_at": "2026-12-17T13:38:13.584739+00:00",
+          "importance": "normal",
+          "alert_type": "central-bank",
+          "lifecycle_state": "confirmed",
+          "reason": "official_event_monitor",
+          "notification_theme_key": "ecb-d60aa6877f",
+          "risk": "R1",
+          "taiwan_priority": 4,
+          "material_state_changed": true,
+          "release_id": "release-bff792a3c02281af",
+          "snapshot_id": "51f3ec8d2012753a",
+          "delivery_status": "delivered",
+          "event_cluster_key": "evt-2ded5c18142869bd4bfa7ae7",
+          "prstk_risk": {
+            "prstk_risk_level": "R1",
+            "source": "event_alerts"
+          },
+          "notification_key": "edce58586fbee61ca5f1f2748bdab382",
+          "release_ready_at": "2026-12-17T13:38:03.242981+00:00",
+          "telegram_attempted_at": "2026-12-17T13:38:03.412762+00:00",
+          "delivery_result": "delivered",
+          "delay_reason": "none",
+          "source_url": "https://www.ecb.europa.eu//press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html",
+          "source_domain": "ecb.europa.eu",
+          "alert_lane": "event",
+          "market_scope": "global",
+          "event_policy_reason": "event_materiality_available",
+          "trace_id": "official-469aec1471a624e7"
+        }
+      ],
+      "last_theme_notification_at": "2026-12-17T13:38:13.584739+00:00",
+      "last_notified_at": "2026-12-17T13:38:13.584739+00:00"
     }
   },
   "delivery_claims": {
@@ -71083,6 +71133,35 @@
       "updated_at": "2026-12-17T00:52:18.400315+00:00",
       "failed_recipient_hashes": [],
       "delivered_at": "2026-12-17T00:52:18.400315+00:00"
+    },
+    "edce58586fbee61ca5f1f2748bdab382": {
+      "notification_key": "edce58586fbee61ca5f1f2748bdab382",
+      "slot_key": "",
+      "status": "delivered",
+      "recipient_hashes": [
+        "7a30574fc065",
+        "d36bbcc2cd2d",
+        "5b1d66aae79d",
+        "59cf5c3e48bf"
+      ],
+      "delivered_recipient_hashes": [
+        "59cf5c3e48bf",
+        "5b1d66aae79d",
+        "7a30574fc065",
+        "d36bbcc2cd2d"
+      ],
+      "attempted_recipient_hashes": [
+        "7a30574fc065",
+        "d36bbcc2cd2d",
+        "5b1d66aae79d",
+        "59cf5c3e48bf"
+      ],
+      "claimed_at": "2026-12-17T13:38:03.248905+00:00",
+      "lease_until": null,
+      "run_id_hash": "7fb1e2223280",
+      "updated_at": "2026-12-17T13:38:13.397658+00:00",
+      "failed_recipient_hashes": [],
+      "delivered_at": "2026-12-17T13:38:13.397658+00:00"
     }
   }
 }
