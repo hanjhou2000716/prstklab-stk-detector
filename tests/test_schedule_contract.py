@@ -44,7 +44,7 @@ def test_repository_dispatch_without_scheduled_for_is_an_explicit_contract_error
         now,
         trigger_kind="repository_dispatch",
         contract_version=SCHEDULE_CONTRACT_VERSION,
-        time_zone="America/New_York",
+        time_zone=SCHEDULE_TIMEZONE,
     )
 
     assert result["valid"] is False

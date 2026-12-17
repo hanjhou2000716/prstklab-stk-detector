@@ -357,6 +357,10 @@ def resolve_slot_context(
     trigger = str(trigger_kind or "compatibility").strip().casefold()
     cron_text = str(scheduled_cron or "").strip()
     cron_slot = CRON_SLOT_MAP.get(cron_text)
+    if cron_text and not cron_slot:
+        # A declared cron outside the fixed anchors (e.g. the retired
+        # 22:00 Taipei us_premarket cron) must not fall back to clock phase.
+        return None
     if cron_slot:
         if cron_slot == "us_premarket":
             if not _us_premarket_cron_matches(local_now, cron_text, run_created_at):
