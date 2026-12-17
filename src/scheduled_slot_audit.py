@@ -20,7 +20,7 @@ from urllib.parse import urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from src.atomic_file import replace_with_retry
-from src.schedule_contract import NEW_YORK, TAIPEI, fixed_scheduled_for, scheduled_anchor_key
+from src.schedule_contract import TAIPEI, fixed_scheduled_for, scheduled_anchor_key
 from src.scheduled_recipient_manifest import RecipientManifest, parse_recipient_manifest, recipient_set_version
 from src.workflow_execution_diagnostics import classify_workflow_execution
 
