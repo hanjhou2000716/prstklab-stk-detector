@@ -1418,3 +1418,8 @@ def test_weekend_morning_external_and_native_share_one_delivery(monkeypatch, day
         )
         assert [r.message_id for r in receipts] == [42] * 4
         assert post.call_count == len(stored) == 4
+
+
+def test_scheduled_preview_multiline_preserved():
+    preview = "☀️ 晨報｜12/18\n🇺🇸 美股昨收：道瓊 48,973 (+2.21%)\n📅 行事曆：無\n⚠️ 風險：VIX 20"
+    assert summarize_public_message(preview, message_kind="scheduled_brief") == preview

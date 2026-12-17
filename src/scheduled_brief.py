@@ -30,7 +30,7 @@ from src.schedule_contract import (
     validate_scheduled_context,
 )
 from src.schedule_contract import MAX_SCHEDULE_DELAY_SECONDS as CONTRACT_MAX_SCHEDULE_DELAY_SECONDS
-from src.telegram_client import PUBLIC_TEXT_MAX_CHARS, alert_mini_app_url, send_briefs, summarize_public_message
+from src.telegram_client import PUBLIC_TEXT_MAX_CHARS, SCHEDULED_BRIEF_MAX_CHARS, alert_mini_app_url, send_briefs, summarize_public_message
 
 SLOT_LABELS = {
     "morning": "晨報",
@@ -930,8 +930,8 @@ def main() -> None:
     # fallback only for sparse legacy snapshots that cannot produce a shared
     # briefing artifact.
     briefing = snapshot.get("briefing")
-    briefing_message = str(briefing.get("public_short_message") or "").strip() if isinstance(briefing, dict) else ""
-    brief = briefing_message if briefing_message and len(briefing_message) <= MAX_BRIEF_LENGTH else build_brief(snapshot, slot)
+    briefing_message = str(briefing.get("preview_message") or briefing.get("public_short_message") or "").strip() if isinstance(briefing, dict) else ""
+    brief = briefing_message if briefing_message and len(briefing_message) <= SCHEDULED_BRIEF_MAX_CHARS else build_brief(snapshot, slot)
     release_id = str(snapshot.get("release_id") or os.environ.get("RELEASE_ID") or "")
     target_url = (
         alert_mini_app_url(
