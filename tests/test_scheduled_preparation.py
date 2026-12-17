@@ -28,6 +28,8 @@ def test_post_close_window_keeps_revalidation_budget_after_1440_source_check():
     [
         ("equivalent", "prepared_release_current", "none"),
         ("updated", "prepared_release_current", "verified_source_update"),
+        ("first_timeout", "prepared_release_current", "first_prepare_timeout"),
+        ("both_timeout", "prepare_timeout_budget_exhausted", "first_prepare_timeout"),
         ("timeout", "prepare_timeout_budget_exhausted", "verified_source_update"),
         ("late_success", "prepare_timeout_budget_exhausted", "verified_source_update"),
         ("unapplied", "prepared_source_superseded_after_rebuild", "verified_source_update"),
@@ -81,6 +83,7 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
     old_futures = {**futures, "quote_date": yesterday, "quote_time": f"{yesterday}T13:45:00+08:00"}
     snapshot_path = tmp_path / "market.json"
     source_updated = expected_rebuild == "verified_source_update"
+    first_timeout = scenario in {"first_timeout", "both_timeout"}
     futures_updated = scenario.startswith("cash_sibling_")
     base_updated = expected_rebuild == "release_base_update"
     prepare_timeouts = []
@@ -136,16 +139,26 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
         prepare_timeouts.append(timeout)
         attempt = len(prepare_timeouts)
         if attempt == 1:
+            if first_timeout:
+                local += timeout
+                snapshot_path.write_text("partial snapshot", encoding="utf-8")
+                Path(env["GITHUB_OUTPUT"]).write_text("prepared=true\nsnapshot_id=partial\n")
+                raise subprocess.TimeoutExpired(command, timeout, output=b"prstk-prepare-phase snapshot_start 1000\n")
             local += 438.836
         else:
             assert timeout == 294
-            if source_updated:
+            if first_timeout:
+                overrides = Path(command[command.index("--official-close-overrides") + 1])
+                assert json.loads(overrides.read_text(encoding="utf-8")) == {
+                    "cash_quote": observed, "futures_quote": futures,
+                }
+            elif source_updated:
                 overrides = Path(command[command.index("--official-close-overrides") + 1])
                 expected = {"futures_quote": futures} if futures_updated else {"cash_quote": observed}
                 assert json.loads(overrides.read_text(encoding="utf-8")) == expected
             else:
                 assert "--official-close-overrides" not in command
-            if scenario == "timeout":
+            if scenario in {"timeout", "both_timeout"}:
                 local += timeout
                 raise subprocess.TimeoutExpired(command, timeout)
             local += 295 if scenario == "late_success" else 291
@@ -198,13 +211,19 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
     assert json.loads(artifact.read_text(encoding="utf-8")) == result
     assert result["reason"] == expected_reason
     assert result["rebuild_reason"] == expected_rebuild
-    assert result["first_candidate_identity"] == {"snapshot_id": "snapshot-1", "data_release_sha": "a" * 40}
-    expected_base = "" if scenario == "watch_conflict" else ("b" if base_updated else "a") * 40
+    first_identity = {} if first_timeout else {"snapshot_id": "snapshot-1", "data_release_sha": "a" * 40}
+    assert result["first_candidate_identity"] == first_identity
+    expected_base = "" if scenario == "watch_conflict" or first_timeout else ("b" if base_updated else "a") * 40
     assert result["first_revalidated_base_sha"] == expected_base
     assert result["source_probe_checked_at"] == checked_at
-    assert result["source_check_changed_candidate"] is source_updated
+    assert result["source_check_changed_candidate"] is (source_updated or first_timeout)
     stages = [row for row in result["stage_history"] if row["stage"] == "prepare"]
-    assert stages[0]["duration_seconds"] == 438.836
+    if first_timeout:
+        assert stages[0]["remaining_budget_seconds"] == 0
+        assert len(stages) == 2
+        assert result["prepare_phase_timings"]["1"] == [{"phase": "snapshot_start", "elapsed_ms": 0}]
+    else:
+        assert stages[0]["duration_seconds"] == 438.836
     assert stages[0]["starting_budget_seconds"] == 442
     if futures_updated:
         assert set(result["source_updates"]["TXF"]["changed_fields"]) == {"quote_date"}
@@ -237,6 +256,7 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
         assert result["regressed_close_dates"] == {}
         assert set(result["unapplied_source_updates"][ticker]["changed_fields"]) == {field}
     output = outputs.read_text(encoding="utf-8")
+    assert "snapshot_id=partial" not in output
     if expected_reason == "prepared_release_current":
         assert status == 0
         assert "prepared=true" in output
