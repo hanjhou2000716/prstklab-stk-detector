@@ -31,6 +31,8 @@ def test_manual_run_uses_latest_report_name_even_when_stale_slot_is_requested():
     assert result["effective_market_phase"] == "post_close"
     assert result["slot_date"] == "2026-09-06"
     assert result["delivery_intent"] == "notify_candidate"
+    assert result["scheduled_slot"] == "post_close"
+    assert result["scheduled_for_at"] == "2026-09-06T14:20:00+08:00"
     assert result["resolution_reason"] == "manual_actual_market_phase"
 
 
@@ -328,3 +330,14 @@ def test_late_repository_dispatch_preserves_original_slot_date_across_midnight()
     assert context["scheduled_for_at"] == scheduled
     assert context["delivery_intent"] == "publish_only"
     assert context["resolution_reason"] == "late_dispatch_publish_only"
+
+
+def test_manual_us_premarket_context_carries_canonical_anchor():
+    now = datetime(2026, 12, 17, 21, 24, tzinfo=ZoneInfo("Asia/Taipei"))
+    result = resolve_slot_context("us_premarket", now, trigger_kind="workflow_dispatch")
+    assert result is not None
+    assert result["effective_slot"] == "us_premarket"
+    assert result["scheduled_slot"] == "us_premarket"
+    assert result["slot_date"] == "2026-12-17"
+    assert result["scheduled_for_at"] == "2026-12-17T21:00:00+08:00"
+    assert result["delivery_intent"] == "notify_candidate"

@@ -219,17 +219,25 @@ def _manual_slot_context(now: datetime) -> dict[str, str]:
     """Resolve a manual run to the latest fixed Taipei-time report slot."""
     local_now = now.astimezone(ZoneInfo("Asia/Taipei"))
     selected_slot, slot_date = _phase_at(local_now)
+    scheduled_slot = ""
+    scheduled_for_at = ""
+    if selected_slot in ANCHOR_SLOTS:
+        try:
+            scheduled_for_at = fixed_scheduled_for(selected_slot, slot_date).isoformat()
+            scheduled_slot = selected_slot
+        except ValueError:
+            scheduled_for_at = ""
     return {
         "requested_slot": "auto",
         "effective_slot": selected_slot,
-        "scheduled_slot": "",
+        "scheduled_slot": scheduled_slot,
         "effective_market_phase": selected_slot,
         "slot_date": slot_date,
-        "scheduled_for_at": "",
+        "scheduled_for_at": scheduled_for_at,
         "run_started_at": local_now.isoformat(),
         "arrival_at": local_now.isoformat(),
         "delay_seconds": "0",
-        "delivery_intent": "notify_candidate" if selected_slot in ANCHOR_SLOTS else "event_only",
+        "delivery_intent": "notify_candidate" if scheduled_for_at else "event_only",
         "resolution_reason": "manual_actual_market_phase",
         "trigger_kind": "workflow_dispatch",
         "schedule_contract_version": SCHEDULE_CONTRACT_VERSION,
