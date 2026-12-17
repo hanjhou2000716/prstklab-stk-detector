@@ -22,15 +22,25 @@ def test_resolves_morning_slot_in_taiwan_time():
     assert resolve_slot("auto", now) == "morning"
 
 
-def test_manual_run_uses_latest_report_name_even_when_stale_slot_is_requested():
+def test_manual_run_honours_explicit_anchor_slot_and_records_phase():
     now = datetime(2026, 9, 6, 16, 58, tzinfo=ZoneInfo("Asia/Taipei"))
     result = resolve_slot_context("morning", now, trigger_kind="workflow_dispatch")
     assert result is not None
     assert result["requested_slot"] == "morning"
-    assert result["effective_slot"] == "post_close"
+    assert result["effective_slot"] == "morning"
     assert result["effective_market_phase"] == "post_close"
     assert result["slot_date"] == "2026-09-06"
     assert result["delivery_intent"] == "notify_candidate"
+    assert result["scheduled_slot"] == "morning"
+    assert result["scheduled_for_at"] == "2026-09-06T06:00:00+08:00"
+    assert result["resolution_reason"] == "manual_explicit_anchor_slot"
+
+
+def test_manual_auto_run_uses_latest_report_name():
+    now = datetime(2026, 9, 6, 16, 58, tzinfo=ZoneInfo("Asia/Taipei"))
+    result = resolve_slot_context("auto", now, trigger_kind="workflow_dispatch")
+    assert result is not None
+    assert result["effective_slot"] == "post_close"
     assert result["scheduled_slot"] == "post_close"
     assert result["scheduled_for_at"] == "2026-09-06T14:20:00+08:00"
     assert result["resolution_reason"] == "manual_actual_market_phase"
@@ -63,7 +73,7 @@ def test_manual_market_phase_boundaries_are_stable():
     for clock, expected in cases:
         hour, minute = (int(value) for value in clock.split(":"))
         result = resolve_slot_context(
-            "morning", datetime(2026, 9, 8, hour, minute, tzinfo=ZoneInfo("Asia/Taipei")),
+            "auto", datetime(2026, 9, 8, hour, minute, tzinfo=ZoneInfo("Asia/Taipei")),
             trigger_kind="workflow_dispatch",
         )
         assert result is not None
@@ -341,3 +351,29 @@ def test_manual_us_premarket_context_carries_canonical_anchor():
     assert result["slot_date"] == "2026-12-17"
     assert result["scheduled_for_at"] == "2026-12-17T21:00:00+08:00"
     assert result["delivery_intent"] == "notify_candidate"
+
+
+def test_manual_us_premarket_after_us_open_keeps_slot_and_anchor():
+    # Regression: force+notify at 22:34 Taipei renamed the run to the
+    # us_open phase, dropped SCHEDULED_FOR_AT and failed preparation with
+    # scheduled_prepare_invalid_context_SCHEDULED_FOR_AT.
+    now = datetime(2026, 12, 17, 22, 34, tzinfo=ZoneInfo("Asia/Taipei"))
+    result = resolve_slot_context("us_premarket", now, trigger_kind="workflow_dispatch")
+    assert result is not None
+    assert result["effective_slot"] == "us_premarket"
+    assert result["effective_market_phase"] == "us_open"
+    assert result["scheduled_slot"] == "us_premarket"
+    assert result["slot_date"] == "2026-12-17"
+    assert result["scheduled_for_at"] == "2026-12-17T21:00:00+08:00"
+    assert result["delivery_intent"] == "notify_candidate"
+    assert result["resolution_reason"] == "manual_explicit_anchor_slot"
+
+
+def test_manual_auto_after_us_open_still_carries_anchor():
+    now = datetime(2026, 12, 17, 22, 34, tzinfo=ZoneInfo("Asia/Taipei"))
+    result = resolve_slot_context("auto", now, trigger_kind="workflow_dispatch")
+    assert result is not None
+    assert result["effective_slot"] == "us_open"
+    assert result["scheduled_slot"] == "us_premarket"
+    assert result["scheduled_for_at"] == "2026-12-17T21:00:00+08:00"
+    assert result["delivery_intent"] == "event_only"
