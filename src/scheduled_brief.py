@@ -16,7 +16,6 @@ from src.event_ledger import EventLedger, is_secondary_commentary, taiwan_invest
 from src.market_data import build_market_snapshot
 from src.refresh_market_data import merge_published_metadata, write_snapshot
 from src.schedule_contract import ANCHOR_SLOTS as CONTRACT_ANCHOR_SLOTS
-from src.schedule_contract import MAX_SCHEDULE_DELAY_SECONDS as CONTRACT_MAX_SCHEDULE_DELAY_SECONDS
 from src.schedule_contract import (
     FIXED_ANCHORS,
     NEW_YORK,
@@ -30,6 +29,7 @@ from src.schedule_contract import (
     us_session_bounds,
     validate_scheduled_context,
 )
+from src.schedule_contract import MAX_SCHEDULE_DELAY_SECONDS as CONTRACT_MAX_SCHEDULE_DELAY_SECONDS
 from src.telegram_client import PUBLIC_TEXT_MAX_CHARS, alert_mini_app_url, send_briefs, summarize_public_message
 
 SLOT_LABELS = {
