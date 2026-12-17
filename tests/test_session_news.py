@@ -42,7 +42,7 @@ def test_session_summary_selects_qualified_candidate_outside_top_five_and_binds_
     report_summary = result["report_summary"]
     assert report_summary["schema_version"] == "report-summary-v1"
     assert report_summary["status"] == "ready"
-    assert len(report_summary["text"]) <= 140
+    assert len(report_summary["text"]) <= 420
     selected_story = next(story for story in stories if story["canonical_url"] == result["story_id"])
     assert selected_story["summary"] in report_summary["text"]
     assert "標普500最近收盤上漲0.50%。" in report_summary["text"]
@@ -124,7 +124,8 @@ def test_historical_session_story_is_explicit_and_quote_fallback_does_not_claim_
     assert "新聞未取得" in fallback["headline"]
     assert len(fallback["summary_sentences"]) == 2
     assert fallback["report_summary"]["status"] == "ready"
-    assert fallback["report_summary"]["text"] == "標普500最近收盤持平（0.00%）。"
+    assert fallback["report_summary"]["text"].startswith("標普500最近收盤持平（0.00%）。")
+    assert len(fallback["report_summary"]["sentences"]) >= 3
 
 
 def test_session_summary_keeps_two_complete_sentences_within_140_characters():
@@ -143,7 +144,7 @@ def test_session_summary_keeps_two_complete_sentences_within_140_characters():
     assert result["summary_sentences"][0] == "美股收盤聚焦與投資人觀察。"
     assert "2024-01-04" not in result["summary_sentences"][1]
     assert "上漲0.50%" in result["summary_sentences"][1]
-    assert len(result["report_summary"]["text"]) <= 140
+    assert len(result["report_summary"]["text"]) <= 420
 
 
 def test_unrelated_gold_story_cannot_become_taiwan_market_focus_from_metadata_alone():
@@ -190,3 +191,24 @@ def test_equity_focus_beats_higher_quality_but_unrelated_commodity_story():
     )
     assert result["status"] == "selected"
     assert result["story_id"] == stocks["canonical_url"]
+
+
+def test_taiwan_digest_is_market_summary_not_single_news():
+    story = _story("友達光電在OTC US掛牌ADR", "https://news.example/auo",
+                   "2024-01-04T00:30:00+00:00", summary="台股友達光電在OTC US掛牌ADR。", market="taiwan")
+    payload = {"news": {"intelligence": {"taiwan": {"editorial_candidates": [story]}}},
+               "taiwan_market_statistics": {
+                   "turnover": {"trade_value": 737700000000},
+                   "breadth": {"scope_verified": True, "advancing": 841, "declining": 150},
+                   "institutional_flows": {"total_net": 12950000000}}}
+    quotes = [
+        {"ticker": "TAIEX", "price": 38267, "change_percent": 3.8, "freshness": "recent_close", "quote_date": "2024-01-04"},
+        {"ticker": "TPEx", "price": 303.62, "change_percent": 4.37, "freshness": "recent_close", "quote_date": "2024-01-04"},
+    ]
+    result = build_session_news_summary(payload, "post_close", datetime(2024, 1, 4, 6, 20, tzinfo=UTC), quotes, market_scope_key="taiwan")
+    text = result["report_summary"]["text"]
+    assert text.startswith("加權指數")
+    assert "櫃買指數" in text and "三大法人合計買超" in text
+    assert "接下來看" in text
+    assert text.index("友達") > text.index("三大法人")
+    assert 3 <= len(result["report_summary"]["sentences"]) <= 5
