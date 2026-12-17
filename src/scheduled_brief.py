@@ -16,18 +16,20 @@ from src.event_ledger import EventLedger, is_secondary_commentary, taiwan_invest
 from src.market_data import build_market_snapshot
 from src.refresh_market_data import merge_published_metadata, write_snapshot
 from src.schedule_contract import ANCHOR_SLOTS as CONTRACT_ANCHOR_SLOTS
-from src.schedule_contract import MAX_SCHEDULE_DELAY_SECONDS as CONTRACT_MAX_SCHEDULE_DELAY_SECONDS
 from src.schedule_contract import (
+    FIXED_ANCHORS,
     NEW_YORK,
     SCHEDULE_CONTRACT_VERSION,
     SCHEDULE_TIMEZONE,
     fixed_scheduled_for,
     scheduled_anchor_key,
+    slot_date_for,
     timezone_for_slot,
     us_premarket_anchor,
     us_session_bounds,
     validate_scheduled_context,
 )
+from src.schedule_contract import MAX_SCHEDULE_DELAY_SECONDS as CONTRACT_MAX_SCHEDULE_DELAY_SECONDS
 from src.telegram_client import PUBLIC_TEXT_MAX_CHARS, alert_mini_app_url, send_briefs, summarize_public_message
 
 SLOT_LABELS = {
@@ -215,33 +217,62 @@ def _us_premarket_cron_matches(now: datetime, scheduled_cron: str, run_created_a
     return abs((candidate - expected).total_seconds()) <= 5 * 60
 
 
-def _manual_slot_context(now: datetime) -> dict[str, str]:
-    """Resolve a manual run to the latest fixed Taipei-time report slot."""
-    local_now = now.astimezone(ZoneInfo("Asia/Taipei"))
-    selected_slot, slot_date = _phase_at(local_now)
-    scheduled_slot = ""
-    scheduled_for_at = ""
-    if selected_slot in ANCHOR_SLOTS:
-        try:
-            scheduled_for_at = fixed_scheduled_for(selected_slot, slot_date).isoformat()
-            scheduled_slot = selected_slot
-        except ValueError:
-            scheduled_for_at = ""
+# A manual phase that is not itself a routine anchor still needs the
+# canonical anchor identity of the report it refreshes: preparation
+# fail-closes without SCHEDULED_FOR_AT, so an empty anchor turned every
+# manual run during us_open/intraday into scheduled_prepare_invalid_context.
+_MANUAL_PHASE_ANCHOR = {
+    "us_open": "us_premarket",
+    "intraday": "pre_open",
+    "midday": "pre_open",
+    "afternoon": "pre_open",
+}
+
+
+def _manual_slot_context(now: datetime, requested: str = "auto") -> dict[str, str]:
+    """Resolve a manual run, honouring an explicitly requested anchor slot.
+
+    An operator who dispatches slot=us_premarket with force+notify after
+    the US open wants that report refreshed and sent; silently renaming
+    it to the us_open phase dropped its anchor and failed preparation.
+    The actual market phase is still recorded separately.  ``auto``
+    keeps naming the run by the current phase, but always carries the
+    canonical anchor identity preparation requires.
+    """
+    local_now = now.astimezone(TAIPEI)
+    phase, phase_date = _phase_at(local_now)
+    explicit = requested in ANCHOR_SLOTS
+    selected_slot = requested if explicit else phase
+    anchor_slot = selected_slot if selected_slot in ANCHOR_SLOTS else _MANUAL_PHASE_ANCHOR.get(selected_slot, "morning")
+    if explicit:
+        slot_date = slot_date_for(selected_slot, local_now)
+    elif phase in {"us_open", "us_premarket"}:
+        slot_date = phase_date
+    else:
+        slot_date = local_now.date().isoformat()
+    try:
+        anchor = fixed_scheduled_for(anchor_slot, slot_date)
+    except ValueError:
+        # US holiday: keep the fixed clock anchor so the page can still
+        # refresh; the closed-market delivery gate suppresses Telegram.
+        hour, minute, _market = FIXED_ANCHORS[anchor_slot]
+        anchor_day = datetime.fromisoformat(slot_date).date()
+        anchor = datetime(anchor_day.year, anchor_day.month, anchor_day.day, hour, minute, tzinfo=TAIPEI)
     return {
-        "requested_slot": "auto",
+        "requested_slot": requested,
         "effective_slot": selected_slot,
-        "scheduled_slot": scheduled_slot,
-        "effective_market_phase": selected_slot,
+        "scheduled_slot": anchor_slot,
+        "effective_market_phase": phase,
         "slot_date": slot_date,
-        "scheduled_for_at": scheduled_for_at,
+        "scheduled_for_at": anchor.isoformat(),
         "run_started_at": local_now.isoformat(),
         "arrival_at": local_now.isoformat(),
-        "delay_seconds": "0",
-        "delivery_intent": "notify_candidate" if scheduled_for_at else "event_only",
-        "resolution_reason": "manual_actual_market_phase",
+        "delay_seconds": str(int((local_now - anchor).total_seconds())),
+        "delivery_intent": "notify_candidate" if selected_slot in ANCHOR_SLOTS else "event_only",
+        "resolution_reason": "manual_explicit_anchor_slot" if explicit else "manual_actual_market_phase",
         "trigger_kind": "workflow_dispatch",
         "schedule_contract_version": SCHEDULE_CONTRACT_VERSION,
-        "time_zone": timezone_for_slot(selected_slot),
+        "time_zone": timezone_for_slot(anchor_slot),
         "contract_status": "manual_compatibility",
     }
 
@@ -552,8 +583,7 @@ def resolve_slot_context(
             "contract_status": "compatibility",
         }
     if trigger in {"workflow_dispatch", "manual"}:
-        context = _manual_slot_context(local_now)
-        context["requested_slot"] = requested
+        context = _manual_slot_context(local_now, requested)
         context["trigger_kind"] = trigger
         return context
     if strict_window:
