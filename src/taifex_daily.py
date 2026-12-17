@@ -125,11 +125,31 @@ def _monthly_expiry(month: str) -> date | None:
     return None
 
 
+def _third_wednesday(month: str) -> date | None:
+    parsed = _contract_month(month)
+    if not parsed:
+        return None
+    year, month_number = int(parsed[:4]), int(parsed[4:])
+    wednesdays = [
+        day for day in range(1, calendar.monthrange(year, month_number)[1] + 1)
+        if date(year, month_number, day).weekday() == 2
+    ]
+    return date(year, month_number, wednesdays[2]) if len(wednesdays) >= 3 else None
+
+
 def _contract_is_unexpired(month: str, now: datetime) -> bool:
+    local_now = now.astimezone(TAIPEI)
+    # Expiry is the third Wednesday rolled *forward* over holidays, so before
+    # that Wednesday the contract is unexpired regardless of the holiday
+    # calendar.  This matters every December: the near month rolls into the
+    # next year, whose pinned calendar may not be published yet, and requiring
+    # it here rejected every next-year contract (2026-12-17 TXF outage).
+    third_wednesday = _third_wednesday(month)
+    if third_wednesday is not None and local_now.date() < third_wednesday:
+        return True
     expiry = _monthly_expiry(month)
     if expiry is None:
         return False
-    local_now = now.astimezone(TAIPEI)
     return local_now.date() < expiry or (local_now.date() == expiry and local_now.time() < time(13, 30))
 
 

@@ -2122,5 +2122,5 @@ def build_briefing_snapshot(snapshot: dict[str, Any], slot: str | None = None) -
             "policy_update_allowed": False,
             "pii_included": False,
         },
-        "reminder": "僅供公開資訊整理與教育性觀察，不構成投資建議。",
+        "reminder": "",
     }

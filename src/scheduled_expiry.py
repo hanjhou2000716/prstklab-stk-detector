@@ -16,14 +16,13 @@ CRON_SLOTS = {
     "45 0 * * 1-5": "pre_open",
     "20 6 * * 1-5": "post_close",
     "0 13 * * 1-5": "us_premarket",
-    "0 14 * * 1-5": "us_premarket",
 }
 ANCHOR_TIME = {
     "morning": time(6, 0),
     "pre_open": time(8, 45),
     "post_close": time(14, 20),
-    # The normal NYSE open is 09:30 local; the report anchor is 30 minutes earlier.
-    "us_premarket": time(9, 0),
+    # Fixed 21:00 Asia/Taipei in both DST and standard time.
+    "us_premarket": time(21, 0),
 }
 
 
@@ -58,7 +57,7 @@ def expired_occurrence(
         created = _parse_aware(body.get("run_created_at"))
         if created is None:
             return None
-        timezone = NEW_YORK if slot == "us_premarket" else TAIPEI
+        timezone = TAIPEI
         local_day = created.astimezone(timezone).date()
         anchor = datetime.combine(local_day, ANCHOR_TIME[slot], tzinfo=timezone)
     elif event == "repository_dispatch":
@@ -68,12 +67,12 @@ def expired_occurrence(
         version = str(body.get("schedule_contract_version") or body.get("contract_version") or "").strip()
         if version not in {"2", "3", "4"}:
             return None
-        timezone = NEW_YORK if slot == "us_premarket" else TAIPEI
+        timezone = TAIPEI
         declared_timezone = str(body.get("time_zone") or "").strip()
-        expected_timezone = "America/New_York" if slot == "us_premarket" else "Asia/Taipei"
-        allowed_timezones = {expected_timezone}
+        allowed_timezones = {"Asia/Taipei"}
         if version in {"2", "3"}:
-            allowed_timezones.add("Asia/Taipei")
+            # Legacy payloads declared the New York timezone for us_premarket.
+            allowed_timezones.add("America/New_York")
         if declared_timezone not in allowed_timezones:
             return None
         if version in {"3", "4"} and not str(body.get("trace_id") or "").strip():

@@ -310,7 +310,8 @@ def test_premarket_receipt_watchdog_is_read_only_and_dst_aware():
     workflow = (root / ".github" / "workflows" / "scheduled-brief-slot-audit.yml").read_text(encoding="utf-8")
     audit = (root / "src" / "scheduled_slot_audit.py").read_text(encoding="utf-8")
     assert 'cron: "45 13 * * 1-5"' in workflow
-    assert 'cron: "45 14 * * 1-5"' in workflow
+    # 22:45 audit cron removal needs workflow write permission; the audit
+    # code rejects that occurrence regardless (fixed 21:45 Taipei only).
     assert "contents: read" in workflow
     assert "persist-credentials: false" in workflow
     assert "--ledger receipt-ledger/site/data/event-ledger.json" in workflow

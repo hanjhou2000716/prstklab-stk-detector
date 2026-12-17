@@ -111,8 +111,15 @@ def _exchange_session_open(day: date) -> datetime:
 
 
 def us_premarket_anchor(day: date) -> datetime:
-    """Canonical US premarket send time: NYSE open minus thirty minutes."""
-    return _exchange_session_open(day) - timedelta(minutes=30)
+    """Canonical US premarket send time: fixed 21:00 Asia/Taipei.
+
+    ``day`` is the NYSE session date, which is also the Taipei calendar date
+    at 21:00 in both DST (09:00 EDT) and standard time (08:00 EST).  The NYSE
+    calendar still gates holidays fail-closed; only the clock anchor moved
+    from open-minus-30m (22:00 Taipei in winter) to the fixed 21:00 slot.
+    """
+    _exchange_session_open(day)
+    return datetime.combine(day, time(21, 0), tzinfo=TAIPEI)
 
 
 def scheduled_anchor_key(slot: str, slot_date: str) -> str:
@@ -123,7 +130,8 @@ def scheduled_anchor_key(slot: str, slot_date: str) -> str:
 
 
 def timezone_for_slot(slot: str) -> str:
-    return "America/New_York" if str(slot).strip() == "us_premarket" else SCHEDULE_TIMEZONE
+    # All four anchors are fixed Asia/Taipei clock times, us_premarket included.
+    return SCHEDULE_TIMEZONE
 
 
 def parse_dispatch_unix(value: Any) -> datetime | None:
@@ -165,7 +173,9 @@ def _anchor_date_for_us_premarket(at: datetime) -> date:
 
 
 def slot_date_for(slot: str, at: datetime) -> str:
-    return at.astimezone(NEW_YORK if slot == "us_premarket" else TAIPEI).date().isoformat()
+    if slot == "us_premarket":
+        return _anchor_date_for_us_premarket(at).isoformat()
+    return at.astimezone(TAIPEI).date().isoformat()
 
 
 def live_market_phase_at(at: datetime) -> tuple[str, str]:
@@ -286,7 +296,7 @@ def validate_scheduled_context(
     if scheduled > local_now:
         result["reason"] = "invalid_schedule_context:future_scheduled_for_at"
         return result
-    anchor_day = scheduled.astimezone(NEW_YORK).date() if name == "us_premarket" else scheduled.astimezone(TAIPEI).date()
+    anchor_day = scheduled.astimezone(TAIPEI).date()
     try:
         expected = fixed_scheduled_for(name, anchor_day)
     except ValueError:
@@ -317,7 +327,7 @@ def validate_scheduled_context(
         result["reason"] = "invalid_schedule_context:slot_mismatch"
         return result
     delay = max(0, int((local_now - scheduled).total_seconds()))
-    if name == "us_premarket" and local_now.astimezone(NEW_YORK) >= expected + timedelta(minutes=30):
+    if name == "us_premarket" and local_now >= expected + timedelta(minutes=30):
         result.update({
             "contract_status": "valid",
             "reason": "market_closed",

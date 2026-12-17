@@ -10,7 +10,7 @@ def test_gate_refuses_stale_or_unverified_context():
 def test_card_contains_conditions_and_disclaimer():
     card = build_explainability_card({"ticker": "2330", "passed_conditions": ["liquidity"], "failed_conditions": ["valuation"]}, evaluate_advice_gate({}))
     assert card["failed_conditions"] == ["valuation"]
-    assert "不構成投資建議" in card["disclaimer"]
+    assert card["disclaimer"] == ""
 
 
 def _valid_context() -> dict:

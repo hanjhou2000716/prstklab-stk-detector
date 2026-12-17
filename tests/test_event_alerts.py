@@ -193,7 +193,7 @@ def test_taiex_persistent_high_risk_signal_has_hourly_realert_policy_and_escalat
         }],
     )
     event = snapshot["items"][0]
-    assert event["realert_interval_minutes"] is None
+    assert event["realert_interval_minutes"] == 60  # emergency lane: hourly dedupe
     assert ":極端:" in event["signal_state"]
 
 
@@ -499,3 +499,28 @@ def test_brief_uses_compact_event_pattern_and_risk_title():
         "events": {"items": [{"brief_title": "台指價格訊號觸發｜急跌｜高風險"}]},
     }
     assert build_brief(snapshot, "intraday") == "台股盤中｜台指價格訊號觸發｜急跌｜高風險"
+
+
+def test_emergency_thresholds_escalate_with_hourly_dedupe():
+    from src.event_alerts import _price_signal
+
+    nq = _price_signal(
+        {"ticker": "NQ", "name": "Nasdaq-100 指數期貨", "price": 21000.0,
+         "change": -330.0, "change_percent": -1.6, "quote_time": "2026-12-17T21:05:00+08:00"},
+        [],
+    )
+    assert nq is not None and nq["emergency"] is True
+    assert nq["realert_interval_minutes"] == 60
+    assert nq["brief_title"].startswith("🚨緊急事件")
+    vix = _price_signal(
+        {"ticker": "VIX", "name": "VIX", "price": 30.0, "change": 6.0,
+         "change_percent": 25.0, "quote_time": "2026-12-17T21:05:00+08:00"},
+        [],
+    )
+    assert vix is not None and vix["emergency"] is True
+    calm = _price_signal(
+        {"ticker": "NQ", "name": "Nasdaq-100 指數期貨", "price": 21000.0,
+         "change": -220.0, "change_percent": -1.05, "quote_time": "2026-12-17T21:05:00+08:00"},
+        [],
+    )
+    assert calm is None or calm["emergency"] is False

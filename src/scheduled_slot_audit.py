@@ -20,7 +20,7 @@ from urllib.parse import urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from src.atomic_file import replace_with_retry
-from src.schedule_contract import NEW_YORK, TAIPEI, fixed_scheduled_for, scheduled_anchor_key
+from src.schedule_contract import TAIPEI, fixed_scheduled_for, scheduled_anchor_key
 from src.scheduled_recipient_manifest import RecipientManifest, parse_recipient_manifest, recipient_set_version
 from src.workflow_execution_diagnostics import classify_workflow_execution
 
@@ -29,7 +29,6 @@ SCHEDULE_TO_SLOT = {
     "30 1 * * 1-5": "pre_open",
     "5 7 * * 1-5": "post_close",
     "45 13 * * 1-5": "us_premarket",
-    "45 14 * * 1-5": "us_premarket",
 }
 
 
@@ -91,8 +90,9 @@ def _candidate_slot(schedule: str, occurrence: datetime) -> tuple[str, datetime]
     if slot is None:
         return None
     if slot == "us_premarket":
-        local = occurrence.astimezone(NEW_YORK)
-        if local.hour != 9 or local.minute != 45:
+        # Audit runs 45 minutes after the fixed 21:00 Asia/Taipei anchor.
+        local = occurrence.astimezone(TAIPEI)
+        if local.hour != 21 or local.minute != 45:
             return None
         return slot, local
     local = occurrence.astimezone(TAIPEI)
@@ -538,16 +538,15 @@ def _external_slot_anchor(
     try:
         if not slot_date and dispatch_unix:
             dispatch_time = datetime.fromtimestamp(int(dispatch_unix), tz=UTC)
-            local_zone = NEW_YORK if slot == "us_premarket" else TAIPEI
+            local_zone = TAIPEI
             slot_date = dispatch_time.astimezone(local_zone).date().isoformat()
         if not slot_date:
             return None
         day = datetime.fromisoformat(f"{slot_date}T00:00:00").date()
         if slot == "us_premarket":
-            # The pre-install timing gate uses only the nominal NY local
-            # anchor. The exchange calendar is checked later by audit_slot,
-            # after the workflow has installed its declared dependencies.
-            expected = datetime.combine(day, day_time(9, 0), tzinfo=NEW_YORK)
+            # Fixed 21:00 Asia/Taipei anchor. The exchange calendar is
+            # checked later by audit_slot, after dependencies install.
+            expected = datetime.combine(day, day_time(21, 0), tzinfo=TAIPEI)
         else:
             taiwan_anchors = {
                 "morning": day_time(6, 0),
@@ -748,7 +747,7 @@ def audit_slot(
                 "status": "blocked", "reason": "original_slot_anchor_unavailable",
                 "slot": slot, "market_date": slot_date, **source_fields,
             }
-        original_slot_anchor = datetime.fromisoformat(f"{slot_date}T09:00:00").replace(tzinfo=NEW_YORK)
+        original_slot_anchor = datetime.fromisoformat(f"{slot_date}T21:00:00").replace(tzinfo=TAIPEI)
     audit_due_at = original_slot_anchor + timedelta(minutes=45)
     source_fields["audit_due_at"] = audit_due_at.isoformat()
     source_fields["scheduled_slot_at"] = original_slot_anchor.isoformat()

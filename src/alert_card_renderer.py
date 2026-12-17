@@ -97,7 +97,6 @@ h1{{font-size:58px;line-height:1.18;margin:28px 0 24px}}
 <h1>{title}</h1><div class="state">狀態｜{state}</div>
 <section class="panel"><p>{reason}</p><div class="meta">release｜{release_id}<br>snapshot｜{snapshot_id}</div></section>
 <section class="panel evidence"><p><span class="label">事件：</span>{event}</p><p><span class="label">為何重要：</span>{importance}</p><p><span class="label">可能連動：</span>{transmission}</p><p><span class="label">股市觀察：</span>{watch}</p><p><span class="label">來源：</span>{sources}</p><p><span class="label">行情核對：</span>{market}</p><p><span class="label">失效條件：</span>{invalidation}</p></section>
-<div class="footer">僅供公開資訊整理與教育性觀察，不構成投資建議。</div>
 </main></body></html>"""
 
 

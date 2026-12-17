@@ -653,7 +653,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     importance_detail: profile.why,
     market_impact: profile.linked,
     watch: profile.watch,
-    friendly_reminder: "僅供公開資訊整理與教育性觀察，不構成投資建議。",
     related: profile.related,
     source_trace: {
       verification: externalAlert.source === "gdelt" ? "兩個獨立新聞網域交叉核對" : "已簽章驗證的外部公開快訊",
@@ -727,7 +726,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     setText("alert-trigger", notificationState ? "驗證完成前，不判定本通知內容。" : "日內價格訊號尚未觸及提醒門檻。");
     setText("alert-context", notificationState ? "可稍後重新開啟此通知進行核對。" : "持續核對公開資料與主要市場變化。");
     setText("alert-stock-observation", notificationState ? "尚未載入本通知的原版行情。" : "等待可核對的市場變化，不預設市場間因果。");
-    setText("alert-reminder", "僅供公開資訊整理與教育性觀察，不構成投資建議。");
     document.getElementById("alert-quote-grid").innerHTML = notificationState
       ? '<p class="empty">通知原版行情尚未載入</p>'
       : '<p class="empty">目前沒有符合門檻的價格訊號</p>';
@@ -743,7 +741,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     setText("alert-trigger", "請等待下一份可核對的 FinancialJuice 事件。");
     setText("alert-context", "不以其他事件替代，也不預設市場方向。");
     setText("alert-stock-observation", "暫無可驗證的市場觀察。");
-    setText("alert-reminder", "僅供公開資訊整理與教育性觀察，不構成投資建議。");
     document.getElementById("alert-quote-grid").innerHTML = '<p class="empty">本事件無可核對的連動市場</p>';
     renderAlertTrace(event);
     return;
@@ -831,7 +828,6 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
   setText("alert-stock-observation", ["taiwan", "us"].includes(marketCardProjection?.market_scope)
     ? (marketCardProjection.takeaway || event.stock_observation || "台股現貨與期貨分列觀察。")
     : event.watch || event.stock_observation || event.follow_up_observation || "觀察已連動市場是否出現可核對的同步變化。");
-  setText("alert-reminder", event.friendly_reminder || "僅供公開資訊整理與教育性觀察，不構成投資建議。");
   const quoteItems = [];
   const quoteTickers = new Set();
   const linkagePlaceholders = Array.isArray(event.linked_market_details)
@@ -1455,7 +1451,22 @@ const renderBriefing = (briefing, generatedAt) => {
   const reportLabel = reportLabels[String(report.slot || "").trim()];
   if (reportLabel) setText("briefing-report-title", reportLabel);
   const displayTime = generatedAt ? new Date(generatedAt).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "公開資料更新中";
-  setText("briefing-time", `${displayTime} CST`);
+  // A routine slot is stale once the next fixed anchor has passed; say so
+  // instead of presenting e.g. the 08:45 pre-open card all evening.
+  const anchorMinutes = { morning: 360, pre_open: 525, post_close: 860, us_premarket: 1260 };
+  const slotMinute = anchorMinutes[String(report.slot || "").trim()];
+  let staleNote = "";
+  if (generatedAt && slotMinute !== undefined) {
+    const gen = new Date(generatedAt);
+    const nowTaipei = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
+    const genTaipei = new Date(gen.toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
+    const nextAnchor = Math.min(...Object.values(anchorMinutes).filter((m) => m > slotMinute), 1440);
+    const minutesNow = nowTaipei.getHours() * 60 + nowTaipei.getMinutes();
+    if (genTaipei.toDateString() !== nowTaipei.toDateString() || minutesNow >= nextAnchor) {
+      staleNote = "｜已過期，等待下一時段更新";
+    }
+  }
+  setText("briefing-time", `${displayTime} CST${staleNote}`);
   const routineSlots = new Set(["morning", "pre_open", "post_close", "us_premarket"]);
   const isRoutine = routineSlots.has(String(report.slot || ""));
   const session = report.session_news_summary;
@@ -1516,7 +1527,6 @@ const renderBriefing = (briefing, generatedAt) => {
     else addOverviewText("p", "briefing-overview-base",
       report.assessment_summary || report.overview || "本次以公開市場報價、官方事件與風險資料整理市場脈絡。");
   }
-  setText("briefing-reminder", report.reminder || "僅供公開資訊整理與教育性觀察，不構成投資建議。");
   const correlation = document.getElementById("briefing-correlation");
   if (correlation) {
     correlation.replaceChildren();
@@ -2463,7 +2473,10 @@ const render = (snapshot, { deferAlert = false } = {}) => {
   window.marketSnapshot = snapshot;
   const externalAlert = activeExternalAlert(snapshot.external_alert);
   setText("data-status", snapshot.data_status || "資料更新中");
-  setText("updated-at", snapshot.generated_at ? new Date(snapshot.generated_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "尚未更新");
+  const generatedMs = snapshot.generated_at ? Date.parse(snapshot.generated_at) : NaN;
+  const ageMinutes = Number.isFinite(generatedMs) ? Math.max(0, Math.round((Date.now() - generatedMs) / 60000)) : null;
+  const ageNote = ageMinutes === null ? "" : ageMinutes < 2 ? "｜即時" : ageMinutes < 60 ? `｜${ageMinutes} 分鐘前` : `｜${Math.floor(ageMinutes / 60)} 小時 ${ageMinutes % 60} 分鐘前（非即時）`;
+  setText("updated-at", snapshot.generated_at ? `${new Date(snapshot.generated_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false })}${ageNote}` : "尚未更新");
   if (deferAlert) {
     renderDeepLinkPending(snapshot);
   } else {
@@ -3486,3 +3499,14 @@ const startPublishedRelease = async () => {
 };
 
 startPublishedRelease();
+// Revalidate the published release every 60s while visible so a new slot /
+// monitor snapshot appears without reopening the Mini App.  The manifest
+// fetch already bypasses cache generations; this only re-runs that check.
+window.setInterval(() => {
+  if (document.visibilityState === "visible" && !window.__notificationDeepLinkDeadline) {
+    startPublishedRelease();
+  }
+}, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") startPublishedRelease();
+});

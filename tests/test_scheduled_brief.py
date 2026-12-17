@@ -86,16 +86,16 @@ def test_us_premarket_uses_2100_taiwan_during_new_york_dst():
     assert resolve_slot("auto", summer_2200) is None
 
 
-def test_us_premarket_uses_2200_taiwan_during_new_york_standard_time():
+def test_us_premarket_uses_fixed_2100_taiwan_during_new_york_standard_time():
     winter_2100 = datetime(2026, 1, 22, 21, 0, tzinfo=ZoneInfo("Asia/Taipei"))
     winter_2200 = datetime(2026, 1, 22, 22, 0, tzinfo=ZoneInfo("Asia/Taipei"))
-    assert resolve_slot("auto", winter_2100) is None
-    assert resolve_slot("auto", winter_2200) == "us_premarket"
+    assert resolve_slot("auto", winter_2100) == "us_premarket"
+    assert resolve_slot("auto", winter_2200) is None
 
 
 def test_external_dispatch_accepts_exchange_local_us_premarket_all_year():
     summer = datetime(2026, 7, 27, 21, 0, tzinfo=ZoneInfo("Asia/Taipei"))
-    winter = datetime(2026, 1, 22, 22, 0, tzinfo=ZoneInfo("Asia/Taipei"))
+    winter = datetime(2026, 1, 22, 21, 0, tzinfo=ZoneInfo("Asia/Taipei"))
     assert resolve_slot("us_premarket", summer, strict_window=True) == "us_premarket"
     assert resolve_slot("us_premarket", winter, strict_window=True) == "us_premarket"
 
@@ -126,13 +126,13 @@ def test_delayed_cron_run_uses_declared_slot_instead_of_runner_time():
     assert int(context["delay_seconds"]) > 30 * 60
 
 
-def test_us_premarket_cron_accepts_the_correct_dst_candidate():
+def test_us_premarket_cron_accepts_only_fixed_2100_taipei_all_year():
     summer = datetime(2026, 7, 27, 21, 0, tzinfo=ZoneInfo("Asia/Taipei"))
-    winter = datetime(2026, 1, 22, 22, 0, tzinfo=ZoneInfo("Asia/Taipei"))
+    winter = datetime(2026, 1, 22, 21, 0, tzinfo=ZoneInfo("Asia/Taipei"))
     assert resolve_slot("auto", summer, scheduled_cron="0 13 * * 1-5") == "us_premarket"
     assert resolve_slot("auto", summer, scheduled_cron="0 14 * * 1-5") is None
-    assert resolve_slot("auto", winter, scheduled_cron="0 13 * * 1-5") is None
-    assert resolve_slot("auto", winter, scheduled_cron="0 14 * * 1-5") == "us_premarket"
+    assert resolve_slot("auto", winter, scheduled_cron="0 13 * * 1-5") == "us_premarket"
+    assert resolve_slot("auto", winter, scheduled_cron="0 14 * * 1-5") is None
 
 
 def test_delayed_us_premarket_cron_keeps_previous_taipei_slot_date():
