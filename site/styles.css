@@ -531,8 +531,7 @@ h1 { font-size: clamp(1.1rem, 5.2vw, 1.55rem); }
 }
 
 /* Balanced layout: blue hero backplate + one framed card layer.
-   Inner data stays integrated as hairline rows (no nested boxes),
-   especially the US premarket card: framed outside, rows inside. */
+   Index quotes keep the original left/right two framed boxes. */
 :root { --canvas: #e9edf0; --card: #fbfcfd; --card-strong: #eef3f6; --line: #ccd6dc; }
 body { background: var(--canvas); }
 /* Blue backplate (hero) restored */
@@ -557,17 +556,26 @@ body { background: var(--canvas); }
 .alert-card-header, .briefing-report-header { padding: 16px 18px 0; }
 .alert-banner { margin-inline: 18px; }
 .alert-quote-grid, .briefing-market-topics, .briefing-observations { padding-inline: 18px; }
-/* Inner data: integrated hairline rows, one item per row, no inner boxes */
-.alert-quote-grid { grid-template-columns: 1fr; gap: 0; }
-.alert-quote, .briefing-topic-quote {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  border: 0; border-top: 1px solid var(--line); border-radius: 0;
-  background: transparent; box-shadow: none; padding: 9px 2px;
+/* Index quotes: original left/right two framed boxes */
+.alert-quote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.alert-quote {
+  display: block; min-width: 0; padding: 11px;
+  border: 1px solid #dde5ea; border-radius: 11px;
+  background: var(--card-strong); box-shadow: none;
 }
-.alert-quote b, .briefing-topic-quote span { flex: 1 1 auto; min-width: 0; }
-.alert-quote strong, .briefing-topic-quote strong { margin-top: 0; text-align: right; white-space: nowrap; }
-.alert-quote small, .briefing-topic-quote small { margin-top: 0; text-align: right; white-space: nowrap; }
-.briefing-topic-quote em { margin-top: 0; white-space: nowrap; }
+.alert-quote b, .alert-quote strong, .alert-quote small { display: block; text-align: left; }
+.alert-quote strong { margin-top: 5px; white-space: normal; overflow-wrap: anywhere; }
+.alert-quote small { margin-top: 3px; white-space: normal; }
+.briefing-topic-quote {
+  display: block; min-width: 0; min-height: 118px; padding: 12px;
+  border: 1px solid #e3e8eb; border-radius: 12px;
+  background: #edf2f5; box-shadow: none;
+}
+.briefing-topic-quote span, .briefing-topic-quote strong,
+.briefing-topic-quote small, .briefing-topic-quote em { display: block; text-align: left; }
+.briefing-topic-quote strong { margin-top: 7px; white-space: normal; overflow-wrap: anywhere; }
+.briefing-topic-quote small { margin-top: 4px; white-space: normal; }
+.briefing-topic-quote em { margin-top: 7px; white-space: normal; }
 .risk-metric-card, .research-price, .research-item-bottom, .alert-reminder,
 .source-health-event, .alert-trace, .alert-pending, .event-timeline {
   border: 0; border-radius: 0; background: transparent; box-shadow: none;
