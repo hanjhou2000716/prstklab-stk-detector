@@ -30,14 +30,14 @@ def test_run_before_deadline_does_not_expire_and_expiry_is_inclusive():
     ) is not None
 
 
-def test_new_york_expiry_uses_daylight_saving_timezone_and_fixed_anchor():
+def test_us_premarket_expiry_uses_fixed_2100_taipei_anchor():
     result = expired_occurrence(
         event_name="repository_dispatch",
         payload={
             "slot": "us_premarket",
             "dispatch_unix": "1791291600",
             "schedule_contract_version": "4",
-            "time_zone": "America/New_York",
+            "time_zone": "Asia/Taipei",
             "trace_id": "scheduled-us-20261006",
         },
         now=datetime(2026, 10, 6, 14, 0, tzinfo=UTC),
@@ -45,8 +45,8 @@ def test_new_york_expiry_uses_daylight_saving_timezone_and_fixed_anchor():
     assert result is not None
     assert result["slot"] == "us_premarket"
     assert result["slot_date"] == "2026-10-06"
-    assert result["anchor"].endswith("-04:00")
-    assert result["deadline"].endswith("-04:00")
+    assert result["anchor"] == "2026-10-06T21:00:00+08:00"
+    assert result["deadline"] == "2026-10-06T21:30:00+08:00"
 
 
 def test_manual_or_unknown_schedule_never_gets_silently_expired():
