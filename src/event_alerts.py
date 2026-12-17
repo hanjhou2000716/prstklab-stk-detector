@@ -139,9 +139,15 @@ def detect_major_event(story: dict[str, str]) -> dict[str, str] | None:
     if category == "semiconductor" and any(term.lower() in all_text for term in EARNINGS_TERMS):
         labels["semiconductor"] = "半導體財報"
     if category in labels:
+        emergency = category in {"fed", "conflict", "black_swan"} or any(
+            term in all_text for term in ("熔斷", "暫停交易", "circuit breaker", "trading halt", "halted")
+        )
         return {
             **enriched,
-            "short_label": labels[category],
+            "emergency": emergency,
+            "emergency_reason": labels[category] if emergency else "",
+            "realert_interval_minutes": 60 if emergency else None,
+            "short_label": "🚨緊急事件" if emergency else labels[category],
             "classification": category,
             "classification_reason": classification.get("reason"),
             "matched_terms": classification.get("matched_terms", []),
@@ -655,6 +661,21 @@ def _price_signal(
             domain = str(value).strip().lower().removeprefix("www.")
         if domain and domain not in verified_domains:
             verified_domains.append(domain)
+    # Emergency lane (user-approved thresholds): same monitor/ledger path,
+    # escalated label + 1-hour dedupe bucket via realert_interval_minutes.
+    session_text = str(index.get("session") or index.get("quote_basis") or "")
+    emergency_reason = ""
+    if ticker == "TAIEX" and taiwan_intraday and abs(percent) >= 2.0:
+        emergency_reason = f"台股加權盤中 {percent:+.2f}%（門檻 ±2%）"
+    elif ticker == "TXF" and any(k in session_text for k in ("盤後", "night", "after_hours")) and abs(percent) >= 1.5:
+        emergency_reason = f"台指期夜盤 {percent:+.2f}%（門檻 ±1.5%）"
+    elif ticker in {"NQ", "NQ=F"} and abs(percent) >= 1.5:
+        emergency_reason = f"那斯達克期貨 {percent:+.2f}%（門檻 ±1.5%）"
+    elif ticker == "VIX" and percent >= 20.0:
+        emergency_reason = f"VIX 單日 {percent:+.2f}%（門檻 +20%）"
+    if emergency_reason:
+        label = "🚨緊急事件"
+        risk = "高風險"
     prstk_risk_level = _price_risk_code(risk, market_sync=bool(impact_confirmation.get("confirmed")))
     priority_level = (
         "P1"
@@ -672,7 +693,9 @@ def _price_signal(
         "risk_level": risk,
         "prstk_risk_level": prstk_risk_level,
         "prstk_risk": {"prstk_risk_level": prstk_risk_level, "source": "price_signal"},
-        "brief_title": f"{label}｜{pattern}｜{risk}",
+        "brief_title": f"🚨緊急事件｜{emergency_reason}" if emergency_reason else f"{label}｜{pattern}｜{risk}",
+        "emergency": bool(emergency_reason),
+        "emergency_reason": emergency_reason,
         "title": f"{index.get('name', ticker)}日內變動 {move}",
         "summary": f"{index.get('name', ticker)} {price:,.2f}" if isinstance(price, (int, float)) else f"{index.get('name', ticker)} 公開報價更新",
         "trigger": trigger,
@@ -708,7 +731,9 @@ def _price_signal(
         # A Taiwan alert is keyed to its signed 0.5% band.  The monitor can
         # therefore notify only on a newly crossed band, not every five-minute
         # poll or a later scheduled briefing with the same percentage.
-        "realert_interval_minutes": None,
+        # Emergency: same event dedupes for one hour (ledger time bucket);
+        # a new band/state (escalation) still re-alerts inside the hour.
+        "realert_interval_minutes": 60 if emergency_reason else None,
         "signal_band": round(percent * 2) / 2 if taiwan_intraday else None,
         "signal_state": f"{pattern}:{risk}:{_signal_stage(percent, move_15m)}:{'up' if move_15m is not None and move_15m > 0 else 'down' if move_15m is not None and move_15m < 0 else 'daily'}:{round(percent * 2) / 2:+.1f}" if taiwan_intraday else f"{pattern}:{risk}:{_signal_stage(percent, move_15m)}:{'up' if move_15m is not None and move_15m > 0 else 'down' if move_15m is not None and move_15m < 0 else 'daily'}",
     }

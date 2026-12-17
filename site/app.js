@@ -2478,7 +2478,10 @@ const render = (snapshot, { deferAlert = false } = {}) => {
   window.marketSnapshot = snapshot;
   const externalAlert = activeExternalAlert(snapshot.external_alert);
   setText("data-status", snapshot.data_status || "資料更新中");
-  setText("updated-at", snapshot.generated_at ? new Date(snapshot.generated_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "尚未更新");
+  const generatedMs = snapshot.generated_at ? Date.parse(snapshot.generated_at) : NaN;
+  const ageMinutes = Number.isFinite(generatedMs) ? Math.max(0, Math.round((Date.now() - generatedMs) / 60000)) : null;
+  const ageNote = ageMinutes === null ? "" : ageMinutes < 2 ? "｜即時" : ageMinutes < 60 ? `｜${ageMinutes} 分鐘前` : `｜${Math.floor(ageMinutes / 60)} 小時 ${ageMinutes % 60} 分鐘前（非即時）`;
+  setText("updated-at", snapshot.generated_at ? `${new Date(snapshot.generated_at).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false })}${ageNote}` : "尚未更新");
   if (deferAlert) {
     renderDeepLinkPending(snapshot);
   } else {
@@ -3501,3 +3504,14 @@ const startPublishedRelease = async () => {
 };
 
 startPublishedRelease();
+// Revalidate the published release every 60s while visible so a new slot /
+// monitor snapshot appears without reopening the Mini App.  The manifest
+// fetch already bypasses cache generations; this only re-runs that check.
+window.setInterval(() => {
+  if (document.visibilityState === "visible" && !window.__notificationDeepLinkDeadline) {
+    startPublishedRelease();
+  }
+}, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") startPublishedRelease();
+});
