@@ -7,10 +7,9 @@ import os
 import subprocess
 import sys
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 
 @dataclass(frozen=True)
@@ -143,35 +142,37 @@ def _metadata(path: str) -> dict[str, Any]:
     return data
 
 
-def intraday_backup(decision: DispatchDecision, now: datetime) -> DispatchDecision:
-    """Only fill a missing automatic scan in the current Taiwan five-minute bucket."""
+def periodic_backup(decision: DispatchDecision, now: datetime) -> DispatchDecision:
+    """Wake the monitor all day when no automatic scan ran in the last 15 minutes.
+
+    GitHub schedule runs for this repository are severely delayed or dropped,
+    so outside Taiwan intraday hours nothing filled the gap and the liveness
+    audit opened incidents (e.g. #1265). The audit threshold and the
+    fail-closed release gate are unchanged; this only adds a wakeup.
+    """
     if (decision.reason != "monitor_schedule_covers_poll"
-            or os.getenv("GITHUB_EVENT_NAME") != "repository_dispatch"
+            or os.getenv("GITHUB_EVENT_NAME") not in {"schedule", "repository_dispatch"}
             or os.getenv("GITHUB_RUN_ATTEMPT") != "1"
             or os.getenv("GITHUB_REF") != "refs/heads/main"):
         return decision
-    local = now.astimezone(ZoneInfo("Asia/Taipei"))
-    if local.weekday() >= 5 or not time(8, 45) <= local.time() <= time(13, 30):
-        return decision
-    start = now.astimezone(UTC).replace(minute=now.minute // 5 * 5, second=0, microsecond=0)
-    run_id = os.environ["GITHUB_RUN_ID"]
+    window_start = now.astimezone(UTC) - timedelta(minutes=15)
     try:
-        run = _metadata(f"runs/{int(run_id)}")
-        created = datetime.fromisoformat(str(run["created_at"]))
-        if str(run["id"]) != run_id or not start <= created <= now:
-            return DispatchDecision(False, "intraday_tick_stale", "")
         result = _metadata(
             "workflows/official-event-monitor.yml/runs?branch=main&per_page=100"
-            f"&created=%3E%3D{start:%Y-%m-%dT%H:%M:%SZ}"
+            f"&created=%3E%3D{window_start:%Y-%m-%dT%H:%M:%SZ}"
         )
         rows = result["workflow_runs"]
         if not isinstance(rows, list) or len(rows) != result["total_count"]:
             raise ValueError("incomplete monitor history")
         if any(row["event"] in ("schedule", "repository_dispatch") for row in rows):
-            return DispatchDecision(False, "intraday_scan_present", "")
+            return DispatchDecision(False, "periodic_scan_present", "")
     except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError) as exc:
-        raise SystemExit("intraday_monitor_history_unavailable") from exc
-    return DispatchDecision(True, "intraday_scan_missing", "taiwan-intraday-backup")
+        raise SystemExit("periodic_monitor_history_unavailable") from exc
+    return DispatchDecision(True, "periodic_scan_missing", "periodic-monitor-backup")
+
+
+# Backwards-compatible alias for existing callers/tests.
+intraday_backup = periodic_backup
 
 
 def main() -> int:
@@ -195,9 +196,7 @@ def main() -> int:
         has_durable_recovery=durable_recovery_pending(result),
     )
     now = datetime.now(UTC)
-    decision = intraday_backup(decision, now)
-    if decision.reason == "intraday_scan_missing" and int(datetime.now(UTC).timestamp()) // 300 != int(now.timestamp()) // 300:
-        decision = DispatchDecision(False, "intraday_tick_stale", "")
+    decision = periodic_backup(decision, now)
     print(json.dumps(asdict(decision), separators=(",", ":")))
     return 0
 
