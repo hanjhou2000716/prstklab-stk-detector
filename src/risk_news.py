@@ -545,10 +545,28 @@ def fetch_taifex_vix_quote() -> dict[str, Any]:
         quote_date = datetime.strptime(str(quote["CDate"]), "%Y%m%d").date().isoformat()
     except (KeyError, TypeError, ValueError):
         quote_date = None
+    change_basis = "reference_price" if change_percent is not None else None
+    if change_percent is None and value_status == "recent_reference":
+        # Pre-open the MIS endpoint only exposes the prior close as the
+        # reference, with no day-before value, so the card showed "—".
+        # The official daily download carries the last two closes; use its
+        # change only when its latest close matches this reference value.
+        try:
+            history = fetch_taifex_vix()
+        except Exception:
+            history = None
+        if (
+            isinstance(history, dict)
+            and history.get("change_percent") is not None
+            and abs(float(history.get("value") or 0) - value) < 0.005
+        ):
+            change_percent = history["change_percent"]
+            change_basis = "official_daily_download"
     return {
         "value": round(value, 2),
         "date": quote_date,
         "change_percent": change_percent,
+        "change_basis": change_basis,
         # The official live endpoint does not publish enough history to compute
         # a percentile. Keep this explicit rather than manufacturing one.
         "percentile": None,

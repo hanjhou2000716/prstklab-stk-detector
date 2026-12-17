@@ -47,7 +47,6 @@ CRON_SLOT_MAP = {
     "45 0 * * 1-5": "pre_open",
     "20 6 * * 1-5": "post_close",
     "0 13 * * 1-5": "us_premarket",
-    "0 14 * * 1-5": "us_premarket",
 }
 
 
@@ -171,7 +170,8 @@ def _phase_at(local_now: datetime) -> tuple[str, str]:
         new_york_now = local_now.astimezone(NEW_YORK)
         day = new_york_now.date()
         market_open, market_close = us_session_bounds(day)
-        if market_open - timedelta(minutes=30) <= new_york_now < market_open:
+        anchor = us_premarket_anchor(day)
+        if anchor <= local_now < anchor + timedelta(minutes=30):
             return "us_premarket", day.isoformat()
         if market_open <= new_york_now < market_close:
             return "us_open", day.isoformat()
@@ -204,7 +204,7 @@ def _strict_slot_at(now: datetime) -> str | None:
 
 
 def _us_premarket_cron_matches(now: datetime, scheduled_cron: str, run_created_at: str | None = None) -> bool:
-    """Accept only the run's UTC cron occurrence matching NYSE open minus 30m."""
+    """Accept only the run's UTC cron occurrence matching fixed 21:00 Taipei."""
     candidate = _scheduled_time_for_cron(now, scheduled_cron, run_created_at)
     if candidate is None:
         return False
@@ -397,11 +397,9 @@ def resolve_slot_context(
                 "contract_status": "invalid",
             }
         late = delay_seconds >= MAX_SCHEDULE_DELAY_SECONDS
-        market_closed = cron_slot == "us_premarket" and local_now.astimezone(NEW_YORK) >= scheduled_at + timedelta(minutes=30)
+        market_closed = cron_slot == "us_premarket" and local_now >= scheduled_at + timedelta(minutes=30)
         actual_phase, _actual_date = _phase_at(local_now)
-        slot_date = scheduled_at.astimezone(
-            NEW_YORK if cron_slot == "us_premarket" else TAIPEI
-        ).date().isoformat()
+        slot_date = scheduled_at.astimezone(TAIPEI).date().isoformat()
         resolved_slot = actual_phase if late or market_closed else cron_slot
         return {
             "requested_slot": requested,

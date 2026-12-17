@@ -472,3 +472,15 @@ def test_saved_txf_backup_diagnostics_identify_expired_history():
     ):
         assert validated_txf_backup(store, now=datetime.fromisoformat("2026-09-30T14:28:00+08:00"), diagnostics=diagnostics) is None
     assert diagnostics == [{"source": "taifex_saved_backup", "outcome": "backup_expired"}]
+
+
+def test_next_year_contract_unexpired_before_third_wednesday_without_calendar():
+    # 2026-12-17 regression: near month rolled to 202701 while the pinned
+    # TAIFEX calendar only covers 2026; expiry rolls forward from the third
+    # Wednesday, so before it the contract is unexpired regardless.
+    assert _contract_is_unexpired(
+        "202701", datetime.fromisoformat("2026-12-17T08:51:00+08:00")
+    )
+    assert not _contract_is_unexpired(
+        "202612", datetime.fromisoformat("2026-12-17T08:51:00+08:00")
+    )

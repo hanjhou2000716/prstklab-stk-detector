@@ -69,7 +69,7 @@ def test_four_anchor_audit_crons_map_to_exchange_local_deadlines():
         ("45 22 * * *", "2026-09-25T06:45:00+08:00", "morning"),
         ("30 1 * * 1-5", "2026-09-28T09:30:00+08:00", "pre_open"),
         ("5 7 * * 1-5", "2026-09-28T15:05:00+08:00", "post_close"),
-        ("45 13 * * 1-5", "2026-09-25T09:45:00-04:00", "us_premarket"),
+        ("45 13 * * 1-5", "2026-09-25T21:45:00+08:00", "us_premarket"),
     ]
     for schedule, expected_time, expected_slot in cases:
         occurrence = audit._candidate_occurrence(
@@ -229,9 +229,9 @@ def test_nyse_closed_is_expected_skip_and_invalid_run_time_is_blocked(monkeypatc
         }}
     })
     closed = audit.audit_slot(
-        ledger_path=tmp_path / "unused.json", schedule="45 14 * * 1-5",
-        run_created_at="2026-12-25T14:45:00Z",
-        now=datetime.fromisoformat("2026-12-25T14:45:01Z"),
+        ledger_path=tmp_path / "unused.json", schedule="45 13 * * 1-5",
+        run_created_at="2026-12-25T13:45:00Z",
+        now=datetime.fromisoformat("2026-12-25T13:45:01Z"),
         expected_recipient_hashes=EXPECTED_RECIPIENT_HASHES,
     )
     assert closed["status"] == "expected_skip"

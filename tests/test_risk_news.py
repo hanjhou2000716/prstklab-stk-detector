@@ -212,11 +212,16 @@ def test_taifex_zero_placeholder_uses_explicit_recent_reference(monkeypatch):
             }]}}
 
     monkeypatch.setattr("src.risk_news.requests.post", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(
+        "src.risk_news.fetch_taifex_vix",
+        lambda: {"value": 24.99, "change_percent": -3.41},
+    )
 
     result = fetch_taifex_vix_quote()
 
     assert result["value"] == 24.99
-    assert result["change_percent"] is None
+    assert result["change_percent"] == -3.41
+    assert result["change_basis"] == "official_daily_download"
     assert result["freshness_state"] == "recent_reference"
     assert result["value_status"] == "recent_reference"
     assert result["live_value"] == 0.0

@@ -158,7 +158,7 @@ def test_cron_job_payload_uses_runtime_timestamp_and_trace_placeholders():
         ("morning", "2026-09-09T06:00:30+08:00", "2026-09-09T06:00:00+08:00"),
         ("pre_open", "2026-09-09T08:45:30+08:00", "2026-09-09T08:45:00+08:00"),
         ("post_close", "2026-09-09T14:20:30+08:00", "2026-09-09T14:20:00+08:00"),
-        ("us_premarket", "2026-09-09T21:00:30+08:00", "2026-09-09T09:00:00-04:00"),
+        ("us_premarket", "2026-09-09T21:00:30+08:00", "2026-09-09T21:00:00+08:00"),
     ),
 )
 def test_v3_dispatch_reconstructs_the_fixed_anchor(slot, dispatch, expected):
@@ -214,7 +214,7 @@ def test_v3_us_premarket_after_midnight_keeps_the_previous_slot_date():
     assert result["contract_status"] == "valid"
     assert result["slot_date"] == "2026-09-09"
     assert result["reason"] == "market_closed"
-    assert result["scheduled"].isoformat() == "2026-09-09T09:00:00-04:00"
+    assert result["scheduled"].isoformat() == "2026-09-09T21:00:00+08:00"
 
 
 def test_v3_dispatch_after_the_next_anchor_is_rejected():

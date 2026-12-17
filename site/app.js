@@ -1455,7 +1455,22 @@ const renderBriefing = (briefing, generatedAt) => {
   const reportLabel = reportLabels[String(report.slot || "").trim()];
   if (reportLabel) setText("briefing-report-title", reportLabel);
   const displayTime = generatedAt ? new Date(generatedAt).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "公開資料更新中";
-  setText("briefing-time", `${displayTime} CST`);
+  // A routine slot is stale once the next fixed anchor has passed; say so
+  // instead of presenting e.g. the 08:45 pre-open card all evening.
+  const anchorMinutes = { morning: 360, pre_open: 525, post_close: 860, us_premarket: 1260 };
+  const slotMinute = anchorMinutes[String(report.slot || "").trim()];
+  let staleNote = "";
+  if (generatedAt && slotMinute !== undefined) {
+    const gen = new Date(generatedAt);
+    const nowTaipei = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
+    const genTaipei = new Date(gen.toLocaleString("en-US", { timeZone: "Asia/Taipei" }));
+    const nextAnchor = Math.min(...Object.values(anchorMinutes).filter((m) => m > slotMinute), 1440);
+    const minutesNow = nowTaipei.getHours() * 60 + nowTaipei.getMinutes();
+    if (genTaipei.toDateString() !== nowTaipei.toDateString() || minutesNow >= nextAnchor) {
+      staleNote = "｜已過期，等待下一時段更新";
+    }
+  }
+  setText("briefing-time", `${displayTime} CST${staleNote}`);
   const routineSlots = new Set(["morning", "pre_open", "post_close", "us_premarket"]);
   const isRoutine = routineSlots.has(String(report.slot || ""));
   const session = report.session_news_summary;
