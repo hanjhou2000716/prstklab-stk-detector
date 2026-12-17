@@ -1570,10 +1570,23 @@ def _scheduled_queue_budget(
     if str(slot_context.get("delivery_intent") or "") != "notify_candidate":
         return max(0, requested_seconds), ""
     raw_anchor = str(slot_context.get("scheduled_for_at") or "").strip()
-    if not raw_anchor:
-        raise WriterQueueError("scheduled_queue_anchor_missing")
     if slot not in {"morning", "pre_open", "post_close", "us_premarket"}:
         raise WriterQueueError("scheduled_queue_slot_invalid")
+    if not raw_anchor:
+        # Manual workflow_dispatch contexts historically omitted the anchor
+        # while still requesting notification, which blocked refresh+TG.
+        # Derive only the canonical fixed anchor for that slot/date; all
+        # downstream data/delivery validation remains fail-closed.
+        trigger = str(slot_context.get("trigger_kind") or "").strip().casefold()
+        slot_date = str(slot_context.get("slot_date") or "").strip()
+        if trigger not in {"workflow_dispatch", "manual"} or not slot_date:
+            raise WriterQueueError("scheduled_queue_anchor_missing")
+        try:
+            from src.schedule_contract import fixed_scheduled_for
+
+            raw_anchor = fixed_scheduled_for(slot, slot_date).isoformat()
+        except (ImportError, OSError, ValueError):
+            raise WriterQueueError("scheduled_queue_anchor_missing") from None
     try:
         anchor = datetime.fromisoformat(raw_anchor.replace("Z", "+00:00"))
     except ValueError:

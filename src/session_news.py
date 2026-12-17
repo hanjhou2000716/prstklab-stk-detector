@@ -192,49 +192,97 @@ _QUOTE_SPECS = {
     "us": (("S&P 500", "標普500"), ("NASDAQ", "那斯達克"), ("DJIA", "道瓊"), ("SOX", "費半"), ("NQ", "那指期貨"), ("ES", "標普期貨")),
 }
 
-def _quote_observations(quote_items, market):
+def _quote_observations(
+    quote_items: list[dict[str, Any]], market: str
+) -> list[dict[str, Any]]:
     from src.briefing_cards import _quote_display_qualification
-    by = {str(i.get("ticker") or "").strip().upper(): i for i in quote_items if isinstance(i, dict)}
-    out=[]
-    for ticker,name in _QUOTE_SPECS.get(market,()):
-        q=by.get(ticker.upper())
-        if not q: continue
-        qual=_quote_display_qualification(q,ticker)
-        if qual.get("routine_eligible") is not True or qual.get("state") not in {"live","recent_close"}: continue
-        price,chg=qual.get("price"),qual.get("change_percent")
-        if price is None or chg is None: continue
-        label="盤前報價" if qual.get("freshness")=="live" else "最近收盤"
-        direction="上漲" if chg>0 else "下跌" if chg<0 else "持平"
-        out.append({"ticker":ticker,"name":name,"price":price,"change_percent":chg,
-          "freshness":qual.get("freshness"),"observed_date":str(qual.get("date") or ""),
-          "text":f"{name}{label}{direction}{abs(chg):.2f}%" if chg else f"{name}{label}持平（0.00%）"})
-    return out
 
-def _statistics_sentence(snapshot, market):
-    if market!="taiwan" or not isinstance(snapshot,dict): return None
-    stats=snapshot.get("taiwan_market_statistics")
-    if not isinstance(stats,dict): return None
-    parts=[]
-    turnover=stats.get("turnover") if isinstance(stats.get("turnover"),dict) else {}
-    tv=turnover.get("trade_value")
-    if isinstance(tv,(int,float)) and not isinstance(tv,bool):
-        parts.append(f"成交金額 {tv/1e8:,.0f} 億元" if tv>1e8 else f"成交金額 {tv:,.0f}")
-    breadth=stats.get("breadth") if isinstance(stats.get("breadth"),dict) else {}
-    if breadth.get("scope_verified") is True and breadth.get("advancing") is not None and breadth.get("declining") is not None:
-        parts.append(f"上漲 {breadth['advancing']:.0f} 家、下跌 {breadth['declining']:.0f} 家")
-    flows=stats.get("institutional_flows") if isinstance(stats.get("institutional_flows"),dict) else {}
-    net=flows.get("total_net")
-    if isinstance(net,(int,float)) and not isinstance(net,bool):
-        yi=net/1e8 if abs(net)>1e8 else net
-        parts.append(f"三大法人合計{'買超' if net>0 else '賣超' if net<0 else '買賣相抵'} {abs(yi):,.1f} 億元" if abs(net)>1e8 else f"三大法人合計淨額 {net:+,.0f}")
-    return "；".join(parts)+"。" if parts else None
+    by_ticker = {
+        str(item.get("ticker") or "").strip().upper(): item
+        for item in quote_items
+        if isinstance(item, dict)
+    }
+    observations: list[dict[str, Any]] = []
+    for ticker, name in _QUOTE_SPECS.get(market, ()):
+        quote = by_ticker.get(ticker.upper())
+        if not quote:
+            continue
+        qualification = _quote_display_qualification(quote, ticker)
+        if qualification.get("routine_eligible") is not True:
+            continue
+        if qualification.get("state") not in {"live", "recent_close"}:
+            continue
+        price = qualification.get("price")
+        change = qualification.get("change_percent")
+        if price is None or change is None:
+            continue
+        label = "盤前報價" if qualification.get("freshness") == "live" else "最近收盤"
+        direction = "上漲" if change > 0 else "下跌" if change < 0 else "持平"
+        text = (
+            f"{name}{label}{direction}{abs(change):.2f}%"
+            if change
+            else f"{name}{label}持平（0.00%）"
+        )
+        observations.append(
+            {
+                "ticker": ticker,
+                "name": name,
+                "price": price,
+                "change_percent": change,
+                "freshness": qualification.get("freshness"),
+                "observed_date": str(qualification.get("date") or ""),
+                "text": text,
+            }
+        )
+    return observations
 
-_SLOT_WATCH={
- "morning":"接下來看台股開盤能否承接美股與台指期夜盤方向，並留意匯率與外資期貨部位變化。",
- "pre_open":"開盤後看量能是否跟上、權值股與族群擴散程度，以及台指期與現貨是否收斂。",
- "post_close":"接下來看美股與台指期夜盤能否延續，並留意法人籌碼與融資變化是否背離。",
- "us_premarket":"今晚看美股開盤後費半與台積電 ADR 連動，以及殖利率、VIX 是否放大波動。",
+
+def _statistics_sentence(snapshot: dict[str, Any], market: str) -> str | None:
+    if market != "taiwan" or not isinstance(snapshot, dict):
+        return None
+    stats = snapshot.get("taiwan_market_statistics")
+    if not isinstance(stats, dict):
+        return None
+    parts: list[str] = []
+    turnover_raw = stats.get("turnover")
+    turnover: dict[str, Any] = turnover_raw if isinstance(turnover_raw, dict) else {}
+    trade_value = turnover.get("trade_value")
+    if isinstance(trade_value, (int, float)) and not isinstance(trade_value, bool):
+        if trade_value > 1e8:
+            parts.append(f"成交金額 {trade_value / 1e8:,.0f} 億元")
+        else:
+            parts.append(f"成交金額 {trade_value:,.0f}")
+    breadth_raw = stats.get("breadth")
+    breadth: dict[str, Any] = breadth_raw if isinstance(breadth_raw, dict) else {}
+    advancing = breadth.get("advancing")
+    declining = breadth.get("declining")
+    if (
+        breadth.get("scope_verified") is True
+        and isinstance(advancing, (int, float))
+        and not isinstance(advancing, bool)
+        and isinstance(declining, (int, float))
+        and not isinstance(declining, bool)
+    ):
+        parts.append(f"上漲 {advancing:.0f} 家、下跌 {declining:.0f} 家")
+    flows_raw = stats.get("institutional_flows")
+    flows: dict[str, Any] = flows_raw if isinstance(flows_raw, dict) else {}
+    net = flows.get("total_net")
+    if isinstance(net, (int, float)) and not isinstance(net, bool):
+        if abs(net) > 1e8:
+            label = "買超" if net > 0 else "賣超" if net < 0 else "買賣相抵"
+            parts.append(f"三大法人合計{label} {abs(net / 1e8):,.1f} 億元")
+        else:
+            parts.append(f"三大法人合計淨額 {net:+,.0f}")
+    return "；".join(parts) + "。" if parts else None
+
+
+_SLOT_WATCH = {
+    "morning": "接下來看台股開盤能否承接美股與台指期夜盤方向，並留意匯率與外資期貨部位變化。",
+    "pre_open": "開盤後看量能是否跟上、權值股與族群擴散程度，以及台指期與現貨是否收斂。",
+    "post_close": "接下來看美股與台指期夜盤能否延續，並留意法人籌碼與融資變化是否背離。",
+    "us_premarket": "今晚看美股開盤後費半與台積電 ADR 連動，以及殖利率、VIX 是否放大波動。",
 }
+
 
 def _public_news_sentence(story: dict[str, Any]) -> str | None:
     summary = _complete_summary_sentence(str(story.get("summary") or ""), max_length=96)
