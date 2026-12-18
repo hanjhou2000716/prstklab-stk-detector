@@ -462,7 +462,7 @@ def evaluate_official_terminal(values: Mapping[str, str]) -> dict[str, Any]:
     ):
         return _result(
             values, "official", status="delivered_reconciliation_incomplete",
-            reason="post_send_public_release_not_reconciled_do_not_resend",
+            reason="post_send_ledger_not_reconciled_do_not_resend",
             expected=True, failure=True, no_resend=True,
         )
     if _flag(values, "SEND_SENT") and not _flag(values, "DURABLE_RECEIPT_VERIFIED"):
