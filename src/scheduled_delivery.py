@@ -1674,46 +1674,20 @@ def send(
         public_url=public_url,
         require_production_research=require_production_research,
     )
-    local_snapshot_fallback = False
-    # Telegram delivery must not depend on GitHub Pages: any expected
-    # notification (routine, alert, or manual resend) falls back to the
-    # locally verified snapshot, text-only without a Pages button, when
-    # Pages is unavailable or its deployment identity is unverified.
-    if allow_local_snapshot_fallback and notification_expected and not gate.superseded:
-        window_open, _window_reason = _scheduled_send_window(slot, slot_context, datetime.now(UTC))
-        fallback_candidate = (
-            (not public_url and gate.allowed)
-            or gate.error_category == "pages_unavailable"
-            or (not deployment_identity_verified and gate.allowed)
-        )
-        if window_open and fallback_candidate:
-            local_gate = verify_release_for_delivery(
-                manifest_path=manifest_path,
-                expected_snapshot_id=snapshot_id,
-                public_url=None,
-                require_production_research=require_production_research,
-            )
-            if local_gate.allowed:
-                gate = local_gate
-                local_snapshot_fallback = True
-    public_proof_missing = (
-        allow_local_snapshot_fallback and not local_snapshot_fallback
-        and (not public_url or not deployment_identity_verified)
+    # Telegram delivery must not depend on GitHub Pages or the public
+    # release gate. Any expected notification (routine, alert, or manual
+    # resend) falls back to the locally prepared snapshot, text-only
+    # without a Pages button, whenever Pages is unavailable, its
+    # deployment identity is unverified, or the gate blocks for any
+    # reason (including superseded / identity mismatch). The message
+    # text comes from the local snapshot, never from Pages.
+    local_snapshot_fallback = bool(
+        allow_local_snapshot_fallback
+        and (manual_resend or notification_expected)
+        and (not gate.allowed or not public_url or not deployment_identity_verified)
     )
-    pages_unavailable = (
-        gate.error_category == "pages_unavailable"
-        or not public_url
-        or not deployment_identity_verified
-    )
-    if (manual_resend or (notification_expected and pages_unavailable)) and (
-        not gate.allowed or public_proof_missing
-    ):
-        # Delivery must not wait on Pages identity; send text-only
-        # without a dashboard button pointing at a stale build.
-        local_snapshot_fallback = True
-        public_proof_missing = False
-    if (not gate.allowed and not local_snapshot_fallback) or public_proof_missing:
-        reason = "release_gate_blocked" if not gate.allowed else "public_release_identity_unverified"
+    if not gate.allowed and not local_snapshot_fallback:
+        reason = "release_gate_blocked"
         _write_decision_output({
             "sent": "false",
             "delivery_status": "blocked",

@@ -34,7 +34,7 @@ def test_official_event_workflow_is_dispatchable_and_idempotent():
     assert "steps.status.outputs.should_send == 'true'" in workflow
     assert "DEPLOYMENT_ERROR_CODE" in workflow
     assert "expected_delivery_or_persistent_recipient_receipt_missing" in terminal
-    assert "post_send_public_release_not_reconciled_do_not_resend" in terminal
+    assert "post_send_public_release_not_reconciled_do_not_resend" not in terminal
     assert "Fail on blocked notification preflight" in workflow
     assert "steps.status.outputs.hard_failure == 'true'" in workflow
     assert "notification_preflight_reason" in workflow
