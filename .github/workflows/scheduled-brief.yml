@@ -822,7 +822,7 @@ jobs:
             echo "- attempts: ${RELEASE_GATE_ATTEMPTS}"
             echo "- elapsed_seconds: ${RELEASE_GATE_ELAPSED_SECONDS}"
             echo "- errors: ${RELEASE_GATE_ERRORS:-none}"
-            echo "- delivery policy: claim and sender require allowed=true"
+            echo "- delivery policy: Telegram does not depend on Pages"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Save release gate diagnostics
         if: always() && steps.late_expiry.outputs.expired != 'true'
