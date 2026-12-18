@@ -22,6 +22,7 @@ from src.schedule_contract import (
     SCHEDULE_CONTRACT_VERSION,
     SCHEDULE_TIMEZONE,
     fixed_scheduled_for,
+    is_manual_explicit_resend,
     scheduled_anchor_key,
     slot_date_for,
     timezone_for_slot,
@@ -889,7 +890,10 @@ def main() -> None:
     snapshot["briefing"] = build_briefing_snapshot(snapshot, slot)
     snapshot["briefing"]["slot_context"] = context
     quality_gate = snapshot["briefing"].get("quality_gate") or {}
-    if quality_gate.get("passed") is False:
+    manual_resend = isinstance(context, dict) and is_manual_explicit_resend(context)
+    if manual_resend:
+        snapshot["briefing"]["notification_eligible"] = True
+    if not manual_resend and quality_gate.get("passed") is False:
         reason = f"quality_gate:{quality_gate.get('reason') or 'critical_fields_missing_majority'}"
         _write_output({
             "sent": "false", "delivery_status": "suppressed",
@@ -919,9 +923,13 @@ def main() -> None:
         _write_output({"sent": "false", "reason": "snapshot_metadata_merge_skipped", "trace_id": trace_id})
         return
     ledger = EventLedger()
-    budget = decide_alert_budget(event, ledger.delivery_history()) if event else {
-        "allowed": True, "reason": "no_event", "event_key": ""
-    }
+    budget = (
+        {"allowed": True, "reason": "manual_resend_bypass", "event_key": ""}
+        if manual_resend
+        else decide_alert_budget(event, ledger.delivery_history()) if event else {
+            "allowed": True, "reason": "no_event", "event_key": ""
+        }
+    )
     if not budget["allowed"]:
         _write_output({
             "sent": "false", "delivery_status": "suppressed",

@@ -164,6 +164,17 @@ def _is_routine_market_report(briefing: dict[str, Any]) -> bool:
     return briefing.get("scheduled_report") is True and not _scheduled_scope(briefing)[1]
 
 
+def _manual_resend_context(context: Any) -> bool:
+    """Operator explicitly dispatched an anchor slot: gates do not apply.
+
+    Automatic schedule runs keep every gate.  A manual explicit resend is
+    the operator overriding a missed/blocked report, so quality, evidence,
+    closed-market, comparison, budget, dedup and release gates are waived;
+    only basic sanity (a message exists, Telegram configured) remains.
+    """
+    return isinstance(context, dict) and is_manual_explicit_resend(context)
+
+
 def _scheduled_send_window(slot: str, context: dict[str, Any], now: datetime) -> tuple[bool, str]:
     """Require a scheduled send to remain inside its immutable market window."""
     slot_name = str(context.get("effective_slot") or slot or "").strip()
@@ -274,7 +285,12 @@ def _briefing_delivery_event(snapshot: dict[str, Any], slot: str) -> dict[str, A
         briefing, str(decision.get("delivery_obligation") or ""),
     )
     alert_eligible = briefing.get("notification_eligible") is True
-    if (not alert_eligible and not routine_report) or not _briefing_evidence_ready(briefing):
+    manual_resend = _manual_resend_context(briefing.get("slot_context"))
+    if manual_resend:
+        alert_eligible = True
+    if (not alert_eligible and not routine_report) or (
+        not manual_resend and not _briefing_evidence_ready(briefing)
+    ):
         return None
     public_message = str(briefing.get("public_short_message") or "").strip()
     briefing_id = str(briefing.get("briefing_id") or "").strip()
@@ -994,6 +1010,7 @@ def _attach_schedule_decision(
 ) -> dict[str, Any]:
     """Persist the latest anchor production/notification decision in Pages."""
     ctx = context if isinstance(context, dict) else {}
+    manual_resend = _manual_resend_context(ctx) and notification_requested is not False
     delivery_obligation, obligation_reason, market_calendar_states = _resolve_delivery_obligation(
         snapshot, slot, ctx, notification_requested=notification_requested,
     )
@@ -1005,7 +1022,7 @@ def _attach_schedule_decision(
         comparison_reason=comparison_reason,
         notification_requested=notification_requested,
     )
-    if delivery_obligation == "blocked":
+    if not manual_resend and delivery_obligation == "blocked":
         status, reason = "blocked", obligation_reason
     elif delivery_obligation == "holiday_notice_required":
         status, reason = "notification_candidate", obligation_reason
@@ -1223,9 +1240,27 @@ def prepare(
     mark_prepare_phase("delivery_decision")
     attach_financialjuice_release_diagnostic(snapshot, fj_boundary)
     snapshot["briefing"]["delivery_policy"] = "scheduled_anchor"
-    effective_context = _closed_market_slot_context(snapshot, slot, slot_context)
+    manual_resend = (
+        _manual_resend_context(slot_context) and notification_requested is not False
+    )
+    effective_context = (
+        {**slot_context, "delivery_intent": "notify_candidate"}
+        if manual_resend and isinstance(slot_context, dict)
+        else _closed_market_slot_context(snapshot, slot, slot_context)
+    )
     if isinstance(effective_context, dict):
         snapshot["briefing"]["slot_context"] = effective_context
+    if manual_resend:
+        manual_briefing_record = snapshot["briefing"]
+        gate_record = manual_briefing_record.get("quality_gate")
+        if isinstance(gate_record, dict):
+            manual_briefing_record["quality_gate"] = {
+                **gate_record, "passed": True, "manual_resend_bypass": True,
+            }
+        manual_briefing_record["notification_eligible"] = True
+        manual_briefing_record["delivery_eligible"] = True
+        manual_briefing_record["status"] = "ready"
+        manual_briefing_record["notification_reason"] = "manual_resend_bypass"
     if (
         slot == "pre_open"
         and isinstance(effective_context, dict)
@@ -1327,6 +1362,7 @@ def prepare(
     if (
         isinstance(snapshot.get("briefing"), dict)
         and str((effective_context or {}).get("delivery_intent") or "notify_candidate") == "notify_candidate"
+        and not manual_resend
         and not (snapshot["briefing"].get("holiday_notice") if isinstance(snapshot["briefing"], dict) else False)
         and not _briefing_evidence_ready(snapshot["briefing"])
     ):
@@ -1371,7 +1407,8 @@ def prepare(
             comparison_reason = str(comparison.get("suppression_reason") or "")
             routine_report = _is_routine_market_report(briefing_for_comparison)
             if (
-                notification_requested is not False
+                not manual_resend
+                and notification_requested is not False
                 and str(effective_context.get("delivery_intent") or "") == "notify_candidate"
                 and comparison.get("delivery_eligible") is not True
                 and not routine_report
@@ -1408,7 +1445,8 @@ def prepare(
     )
     routine_report = _is_routine_market_report(briefing_record)
     delivery_eligible = bool(
-        comparison_delivery_eligible
+        manual_resend
+        or comparison_delivery_eligible
         or briefing_record.get("delivery_eligible") is True
         or routine_report
     )
@@ -1444,7 +1482,11 @@ def prepare(
         snapshot.get("source_health"), "scheduled_brief", prepared_decision,
     )
     briefing_gate = (snapshot.get("briefing") or {}).get("quality_gate") or {}
-    if briefing_gate.get("passed") is False and not (snapshot.get("briefing") or {}).get("holiday_notice"):
+    if (
+        not manual_resend
+        and briefing_gate.get("passed") is False
+        and not (snapshot.get("briefing") or {}).get("holiday_notice")
+    ):
         reason = f"quality_gate:{briefing_gate.get('reason') or 'critical_fields_missing_majority'}"
         _write_decision_output(
             {"prepared": "false", "sent": "false", "reason": reason},
@@ -1554,6 +1596,7 @@ def send(
     schedule_decision_value = briefing.get("schedule_decision")
     schedule_decision = schedule_decision_value if isinstance(schedule_decision_value, dict) else {}
     delivery_obligation = str(schedule_decision.get("delivery_obligation") or "").strip()
+    manual_resend = _manual_resend_context(slot_context)
     notification_expected = (
         delivery_obligation in {"report_required", "holiday_notice_required", "already_delivered"}
         if delivery_obligation
@@ -1562,7 +1605,7 @@ def send(
             and schedule_decision.get("notification_requested") is not False
         )
     )
-    if delivery_obligation in {"expected_skip", "late_publish_only"}:
+    if not manual_resend and delivery_obligation in {"expected_skip", "late_publish_only"}:
         reason = str(schedule_decision.get("obligation_reason") or delivery_obligation)
         _write_decision_output(
             {
@@ -1629,7 +1672,12 @@ def send(
         allow_local_snapshot_fallback and not local_snapshot_fallback
         and (not public_url or not deployment_identity_verified)
     )
-    if not gate.allowed or public_proof_missing:
+    if manual_resend and (not gate.allowed or public_proof_missing):
+        # Operator resend must not wait on Pages identity; send text-only
+        # without a dashboard button pointing at a stale build.
+        local_snapshot_fallback = True
+        public_proof_missing = False
+    if (not gate.allowed and not manual_resend) or public_proof_missing:
         reason = "release_gate_blocked" if not gate.allowed else "public_release_identity_unverified"
         _write_decision_output({
             "sent": "false",
@@ -1654,7 +1702,11 @@ def send(
     history = ledger.delivery_history()
     release_alert_ids = _release_alert_ids(manifest_path, gate.manifest)
     delivery_intent = str(slot_context.get("delivery_intent") or "").strip()
-    if delivery_intent and delivery_intent != "notify_candidate" and not routine_report_required:
+    if (
+        not manual_resend
+        and delivery_intent and delivery_intent != "notify_candidate"
+        and not routine_report_required
+    ):
         reason = str(slot_context.get("resolution_reason") or "delivery_intent_not_notify")
         _write_decision_output(
             {
@@ -1692,7 +1744,8 @@ def send(
             )
             return
     if (
-        briefing.get("briefing_id")
+        not manual_resend
+        and briefing.get("briefing_id")
         and briefing.get("notification_eligible") is not True
         and not routine_report_required
     ):
@@ -1718,11 +1771,15 @@ def send(
     if briefing_event is not None:
         briefing_id = str(briefing_event.get("notification_id") or "")
         routine_report = briefing_event.get("routine_report") is True
-        if not routine_report and release_alert_ids is not None and briefing_id not in release_alert_ids:
+        if (
+            not manual_resend
+            and not routine_report
+            and release_alert_ids is not None and briefing_id not in release_alert_ids
+        ):
             event, budget, selection_reason = None, {"allowed": False}, "briefing_alert_artifact_missing"
         else:
             event = briefing_event
-            if routine_report:
+            if routine_report or manual_resend:
                 budget = {"allowed": True, "reason": "mandatory_scheduled_report"}
             else:
                 budget = decide_alert_budget(event, history)
@@ -1821,7 +1878,7 @@ def send(
         if hasattr(ledger, "preflight_delivery")
         else {"ok": bool(event_source_url(event))}
     )
-    if not preflight.get("ok"):
+    if not manual_resend and not preflight.get("ok"):
         _write_decision_output(
             {
                 "sent": "false",
@@ -1840,7 +1897,11 @@ def send(
         return
     claim: dict[str, Any] = {}
     delivery_claim_key = ""
-    if str(event.get("source_key") or event.get("source") or "").strip().casefold() != "financialjuice":
+    if manual_resend:
+        # Explicit resend is intentionally a duplicate; do not let the
+        # already-delivered claim suppress it.
+        delivery_claim_key = f"{notification_key}:manual:{effective_run_id or 'resend'}"
+    elif str(event.get("source_key") or event.get("source") or "").strip().casefold() != "financialjuice":
         recipient_hashes = tuple(recipient_hash(chat_id) for chat_id in settings.telegram_chat_ids)
         if hasattr(ledger, "claim_scheduled_brief"):
             claim = ledger.claim_scheduled_brief(
