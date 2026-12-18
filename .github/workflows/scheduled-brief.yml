@@ -107,7 +107,7 @@ jobs:
     needs: occurrence
     if: needs.occurrence.outputs.expired != 'true'
     # The Pages retry action exposes temporary unavailability through outputs;
-    # release-gate failures remain hard failures and block notification.
+    # Telegram delivery does not depend on Pages (see send_brief).
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -874,7 +874,7 @@ jobs:
               "retryable": os.environ.get("RELEASE_GATE_RETRYABLE", "false") == "true",
               "superseded": os.environ.get("RELEASE_GATE_SUPERSEDED", "false") == "true",
               "workflow_run_id": os.environ.get("WORKFLOW_RUN_ID", ""),
-              "delivery_policy": "claim_and_sender_require_allowed",
+              "delivery_policy": "telegram_does_not_depend_on_pages",
           }
           Path("release-gate-diagnostics.json").write_text(
               json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
@@ -897,10 +897,7 @@ jobs:
           always() && !cancelled() && steps.late_expiry.outputs.expired != 'true' &&
           steps.writer_queue.outputs.should_continue == 'true' && steps.prepared_release.outputs.current == 'true' &&
           steps.prepare.outputs.prepared == 'true' && steps.release_policy.outputs.publish == 'true' &&
-          env.NOTIFY == 'true' && steps.prepare.outputs.notification_expected == 'true' &&
-          (steps.release_gate.outputs.allowed == 'true' ||
-          steps.release_gate.outputs.error_category == 'pages_unavailable' ||
-          (steps.release_gate.outcome == 'skipped' && steps.deployment_identity.outputs.verified != 'true'))
+          env.NOTIFY == 'true' && steps.prepare.outputs.notification_expected == 'true'
         id: send_brief
         env:
           # Notification credentials are scoped to this step; collection and
@@ -921,11 +918,11 @@ jobs:
             --send-only
             --slot-key "${{ steps.window.outputs.key }}"
             --snapshot "$SNAPSHOT_PATH"
-            --manifest "$PAGES_MANIFEST_PATH"
-            --public-url "${{ steps.deployment.outputs.page_url }}"
+            --manifest "${PAGES_MANIFEST_PATH:-$MANIFEST_PATH}"
+            --public-url "${{ steps.release_gate.outputs.allowed == 'true' && steps.deployment.outputs.page_url || '' }}"
             --allow-local-snapshot-fallback
           )
-          if [ "$DEPLOYMENT_IDENTITY_VERIFIED" = "true" ]; then
+          if [ "${{ steps.release_gate.outputs.allowed }}" = "true" ] && [ "$DEPLOYMENT_IDENTITY_VERIFIED" = "true" ]; then
             arguments+=(--deployment-identity-verified)
           fi
           python -m src.scheduled_delivery "${arguments[@]}"
@@ -965,6 +962,7 @@ jobs:
           DELAY_SECONDS: ${{ steps.window.outputs.delay_seconds || '0' }}
           TRIGGER_KIND: ${{ steps.window.outputs.trigger_kind || github.event_name }}
           DELIVERED_COUNT: ${{ steps.send_brief.outputs.delivered_count || '' }}
+          DELIVERY_STATUS: ${{ steps.send_brief.outputs.delivery_status || '' }}
           FAILED_COUNT: ${{ steps.send_brief.outputs.failed_count || '' }}
           QUEUE_STATUS: ${{ steps.writer_queue.outputs.queue_status || 'not_required' }}
           QUEUE_REASON: ${{ steps.writer_queue.outputs.reason || '' }}
@@ -1015,7 +1013,17 @@ jobs:
           notification_status="$SEND_STATUS"
           notification_reason="$SEND_REASON"
           notification_expected="$NOTIFICATION_EXPECTED_VALUE"
-          if [ "$EXPIRED_STATUS" = "true" ]; then
+          # A delivered Telegram message is terminal: later Pages or
+          # release-gate failures must not overwrite it with failed.
+          notification_delivered="false"
+          if [ "$notification_status" = "delivered" ] || [ "$DELIVERY_STATUS" = "delivered" ]; then
+            notification_delivered="true"
+          fi
+          case "${DELIVERED_COUNT:-}" in
+            ''|*[!0-9]*) ;;
+            *) if [ "$DELIVERED_COUNT" -gt 0 ] && { [ -z "${FAILED_COUNT:-}" ] || [ "$FAILED_COUNT" = "0" ]; }; then notification_delivered="true"; fi ;;
+          esac
+          if [ "$EXPIRED_STATUS" = "true" ] && [ "$notification_delivered" != "true" ]; then
             scan_status="expired_before_publication"
             notification_expected="false"
             notification_status="expired_not_attempted"
@@ -1023,7 +1031,7 @@ jobs:
           elif [ "$PREPARE_OUTCOME" = "failure" ] && [ "$NOTIFICATION_REQUESTED" = "true" ] && [ "$WINDOW_DELIVERY_INTENT" = "notify_candidate" ] && [ "$DELIVERY_OBLIGATION" = "undetermined" ]; then
             notification_expected="true"
           fi
-          if [ "$NOTIFICATION_REQUESTED" != "true" ]; then
+          if [ "$NOTIFICATION_REQUESTED" != "true" ] && [ "$notification_delivered" != "true" ]; then
             notification_expected="false"
           fi
           if [ -z "$notification_status" ]; then
@@ -1064,6 +1072,7 @@ jobs:
               notification_reason="manual_notification_opt_in_required"
             fi
           fi
+          if [ "$notification_delivered" != "true" ]; then
           if [ "$RELEASE_MANIFEST_OUTCOME" = "failure" ]; then
             scan_status="release_manifest_failed"
             notification_status="failed"
@@ -1134,6 +1143,7 @@ jobs:
             scan_status="preparation_failed"
             notification_status="failed"
             notification_reason="${PREPARE_FAILURE_REASON:-scheduled_prepare_failed}"
+          fi
           fi
           if [ "$RELEASE_MANIFEST_OUTCOME" = "failure" ]; then
             pages_publication_status="not_run_release_manifest_failed"
