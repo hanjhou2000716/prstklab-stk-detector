@@ -52,7 +52,7 @@ from src.railway_observation_client import load_railway_observations
 from src.railway_secret import delivery_shared_secret
 from src.refresh_market_data import merge_published_metadata, write_snapshot
 from src.release_gate import verify_release_for_delivery
-from src.schedule_contract import NEW_YORK, fixed_scheduled_for, us_session_bounds
+from src.schedule_contract import NEW_YORK, fixed_scheduled_for, is_manual_explicit_resend, us_session_bounds
 from src.scheduled_brief import (
     _pick_event,
     _write_output,
@@ -189,6 +189,11 @@ def _scheduled_send_window(slot: str, context: dict[str, Any], now: datetime) ->
         else:
             deadline = (expected + timedelta(minutes=30)).astimezone(UTC)
         if instant >= deadline:
+            if is_manual_explicit_resend(context):
+                # Operator explicitly resending a missed anchor report;
+                # identity above is verified, only the automatic
+                # occurrence's window is waived.
+                return True, "manual_explicit_resend_window"
             return False, "delivery_deadline_passed"
     except (TypeError, ValueError, OverflowError, OSError):
         return False, "scheduled_anchor_unverifiable"
@@ -215,13 +220,21 @@ def scheduled_send_window_remaining_seconds(
     else:
         deadline = expected + timedelta(minutes=30)
     remaining = (deadline.astimezone(UTC) - now.astimezone(UTC)).total_seconds()
+    if remaining <= 0 and is_manual_explicit_resend(context):
+        # Bounded resend window from now; callers clamp polling timeouts.
+        return 30 * 60
     return max(0, int(remaining))
 
 
 def scheduled_delivery_deadline(
-    slot: str, context: dict[str, Any], *, slot_key: str = "",
+    slot: str, context: dict[str, Any], *, slot_key: str = "", now: datetime | None = None,
 ) -> datetime:
-    """Return the immutable UTC deadline for the original scheduled anchor."""
+    """Return the immutable UTC deadline for the original scheduled anchor.
+
+    An explicit manual resend after that deadline gets a bounded
+    now+30m deadline instead, so snapshot staging does not expire
+    before the resend can be delivered.
+    """
     slot_name = str(context.get("effective_slot") or context.get("scheduled_slot") or slot or "").strip()
     slot_date = str(context.get("slot_date") or "").strip()
     if not slot_date:
@@ -234,7 +247,11 @@ def scheduled_delivery_deadline(
         deadline, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
     else:
         deadline = expected + timedelta(minutes=30)
-    return deadline.astimezone(UTC)
+    deadline = deadline.astimezone(UTC)
+    current = (now or datetime.now(UTC)).astimezone(UTC)
+    if deadline <= current and is_manual_explicit_resend(context):
+        return current + timedelta(minutes=30)
+    return deadline
 
 
 def _routine_report_required(briefing: dict[str, Any], obligation: str) -> bool:

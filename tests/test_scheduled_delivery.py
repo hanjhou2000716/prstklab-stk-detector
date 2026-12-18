@@ -192,6 +192,45 @@ def test_durable_telegram_guard_keeps_the_original_slot_deadline():
     )
 
 
+def test_manual_explicit_resend_send_window_after_deadline():
+    # 2026-12-18: pre_open anchor 08:45 Taipei, explicit resend at noon.
+    context = {
+        "effective_slot": "pre_open",
+        "scheduled_slot": "pre_open",
+        "slot_date": "2026-12-18",
+        "scheduled_for_at": "2026-12-18T08:45:00+08:00",
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_explicit_anchor_slot",
+    }
+    noon = datetime.fromisoformat("2026-12-18T12:00:00+08:00")
+    assert scheduled_delivery._scheduled_send_window("pre_open", context, noon) == (
+        True, "manual_explicit_resend_window",
+    )
+    assert scheduled_delivery.scheduled_send_window_remaining_seconds("pre_open", context, noon) == 1800
+    assert scheduled_delivery.scheduled_delivery_deadline(
+        "pre_open", context, now=noon,
+    ) == datetime.fromisoformat("2026-12-18T04:30:00+00:00")
+
+
+def test_manual_auto_and_automatic_still_blocked_after_deadline():
+    noon = datetime.fromisoformat("2026-12-18T12:00:00+08:00")
+    for trigger, reason in (
+        ("workflow_dispatch", "manual_actual_market_phase"),
+        ("schedule", "scheduled_anchor_on_time"),
+    ):
+        context = {
+            "effective_slot": "pre_open",
+            "slot_date": "2026-12-18",
+            "scheduled_for_at": "2026-12-18T08:45:00+08:00",
+            "trigger_kind": trigger,
+            "resolution_reason": reason,
+        }
+        assert scheduled_delivery._scheduled_send_window("pre_open", context, noon) == (
+            False, "delivery_deadline_passed",
+        )
+        assert scheduled_delivery.scheduled_send_window_remaining_seconds("pre_open", context, noon) == 0
+
+
 def test_routine_market_report_does_not_require_an_event_candidate():
     assert scheduled_delivery._is_routine_market_report({
         "scheduled_report": True,

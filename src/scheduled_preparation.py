@@ -18,6 +18,7 @@ from typing import Any
 
 from src.market_source_watch import TAIPEI, prepared_close_dates, read_prepared_close_rows, watch_quote_updates
 from src.prepare_timing import TIMING_ENV, read_prepare_phases
+from src.schedule_contract import is_manual_explicit_resend
 
 SCHEMA_VERSION = "scheduled-preparation-v1"
 
@@ -30,15 +31,25 @@ class PreparationWindow:
     delivery_deadline: float
 
 
-def preparation_window(slot: str, scheduled_for: str, started_at: float) -> PreparationWindow:
+def preparation_window(
+    slot: str, scheduled_for: str, started_at: float, *, manual_resend: bool = False,
+) -> PreparationWindow:
     anchor = datetime.fromisoformat(scheduled_for.replace("Z", "+00:00"))
     if anchor.tzinfo is None or anchor.utcoffset() is None:
         raise ValueError("scheduled_anchor_timezone_missing")
     anchor_epoch = anchor.timestamp()
+    max_prepare_seconds = 13 * 60 if slot == "post_close" else 8 * 60
+    if manual_resend and anchor_epoch + 25 * 60 <= started_at:
+        # Explicit resend of a missed report (e.g. pre_open dispatched at
+        # noon): the automatic occurrence's anchor+30m delivery reserve
+        # is already exhausted, so rebase the bounded preparation window
+        # on the resend start instead of failing with
+        # prepare_budget_exhausted_reserve_required.  The canonical anchor
+        # remains the report identity everywhere else.
+        anchor_epoch = started_at
     delivery_deadline = anchor_epoch + 30 * 60
     source_check_deadline = anchor_epoch + 20 * 60
     first_attempt_deadline = min(started_at + 8 * 60, source_check_deadline)
-    max_prepare_seconds = 13 * 60 if slot == "post_close" else 8 * 60
     overall_deadline = min(started_at + max_prepare_seconds, delivery_deadline - 5 * 60)
     return PreparationWindow(
         first_attempt_deadline=first_attempt_deadline,
@@ -136,7 +147,12 @@ def coordinate_preparation(
     """Prepare, optionally rebuild once, and verify one immutable data base."""
     env = dict(os.environ if environ is None else environ)
     started_at = clock()
-    window = preparation_window(slot, scheduled_for, started_at)
+    try:
+        parsed_context = json.loads(slot_context) if slot_context else {}
+    except ValueError:
+        parsed_context = {}
+    manual_resend = isinstance(parsed_context, dict) and is_manual_explicit_resend(parsed_context)
+    window = preparation_window(slot, scheduled_for, started_at, manual_resend=manual_resend)
     source_process: subprocess.Popen[Any] | None = None
     source_path: Path | None = None
     temp_paths: list[Path] = []
