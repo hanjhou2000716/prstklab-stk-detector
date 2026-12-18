@@ -8,6 +8,7 @@ the existing briefing evidence and EventLedger gates.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
 from typing import Any
@@ -55,6 +56,25 @@ FIXED_ANCHORS: dict[str, tuple[int, int, str]] = {
 }
 RETIRED_ROUTINE_SLOTS = frozenset({"intraday", "midday", "afternoon", "us_open"})
 ANCHOR_SLOTS = frozenset(FIXED_ANCHORS)
+
+
+def is_manual_explicit_resend(context: Mapping[str, object]) -> bool:
+    """True only for an operator dispatch naming an anchor slot explicitly.
+
+    Such a run (force+notify hours after the anchor, e.g. resending a
+    missed pre_open report) keeps the canonical anchor as report
+    identity, but the automatic occurrence's delivery reserve/window
+    must not block it; scheduled_expiry likewise only expires automatic
+    occurrences.  Automatic schedules and manual ``auto`` phase runs are
+    not resends and stay bound by the original window.  Anchor/slot
+    identity and all downstream data/delivery gates remain fail-closed.
+    """
+    trigger = str(context.get("trigger_kind") or "").strip().casefold()
+    return (
+        trigger in {"workflow_dispatch", "manual"}
+        and str(context.get("resolution_reason") or "") == "manual_explicit_anchor_slot"
+    )
+
 
 # A market-only refresh still needs a real display phase.  Keep this separate
 # from ``FIXED_ANCHORS``: intraday/midday/afternoon are valid Pages views, but

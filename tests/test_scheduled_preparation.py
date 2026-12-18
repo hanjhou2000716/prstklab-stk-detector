@@ -23,6 +23,31 @@ def test_post_close_window_keeps_revalidation_budget_after_1440_source_check():
     assert window.overall_deadline > window.first_attempt_deadline
 
 
+def test_manual_explicit_resend_window_rebases_after_reserve_exhausted():
+    # 2026-12-18: pre_open anchor 08:45 Taipei; explicit resend at noon
+    # must not fail with prepare_budget_exhausted_reserve_required.
+    anchor = "2026-12-18T08:45:00+08:00"
+    started = datetime.fromisoformat("2026-12-18T12:00:00+08:00").timestamp()
+    window = preparation_window("pre_open", anchor, started, manual_resend=True)
+    assert window.first_attempt_deadline == started + 8 * 60
+    assert window.overall_deadline == started + 8 * 60
+    assert window.delivery_deadline == started + 30 * 60
+
+
+def test_automatic_window_still_exhausted_after_reserve():
+    anchor = "2026-12-18T08:45:00+08:00"
+    started = datetime.fromisoformat("2026-12-18T12:00:00+08:00").timestamp()
+    window = preparation_window("pre_open", anchor, started)
+    assert window.overall_deadline <= started
+
+
+def test_manual_resend_within_window_keeps_original_deadlines():
+    anchor = "2026-12-18T08:45:00+08:00"
+    started = datetime.fromisoformat("2026-12-18T08:50:00+08:00").timestamp()
+    window = preparation_window("pre_open", anchor, started, manual_resend=True)
+    assert datetime.fromtimestamp(window.delivery_deadline, TAIPEI).isoformat() == "2026-12-18T09:15:00+08:00"
+
+
 @pytest.mark.parametrize(
     ("scenario", "expected_reason", "expected_rebuild"),
     [
