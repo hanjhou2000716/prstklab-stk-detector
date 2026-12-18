@@ -1893,7 +1893,9 @@ _PREVIEW_NAMES = {
 }
 
 
-def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
+def _preview_quote_line(
+    row: dict[str, Any] | None, ticker: str, as_of: Any = None,
+) -> str | None:
     if not isinstance(row, dict):
         return None
     qualification = _quote_display_qualification(
@@ -1901,6 +1903,23 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
     )
     price = qualification.get("price")
     percent = qualification.get("change_percent")
+    label = ""
+    if (price is None or percent is None) and ticker == "TXF":
+        # The card layer already qualifies an official TAIFEX day-session
+        # row as a dated historical reference once today's day session has
+        # completed but its daily report is not published yet (the usual
+        # afternoon manual-resend window).  The preview gate must use the
+        # same qualification instead of reporting that verified row as a
+        # missing required field; the date label keeps it from reading as
+        # today's night-session quote.
+        scoped = _scoped_quote_qualification(row, ticker, as_of)
+        if scoped.get("verified"):
+            price = scoped.get("price")
+            percent = scoped.get("change_percent")
+            observed = str(scoped.get("date") or "")
+            if scoped.get("state") == "historical_reference" or not scoped.get("is_today"):
+                date_label = observed[5:].replace("-", "/") if len(observed) == 10 else ""
+                label = f"（{date_label}日盤參考）"
     if price is None or percent is None:
         # Premarket futures / representative stocks may be exchange-delayed
         # live bars; accept a bounded delayed bar with an explicit label.
@@ -1915,7 +1934,7 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
             return None
         price, percent = raw_price, raw_percent
     name = _PREVIEW_NAMES.get(ticker, ticker)
-    delayed = "（延遲）" if row.get("quote_delayed") is True else ""
+    delayed = label or ("（延遲）" if row.get("quote_delayed") is True else "")
     return f"{name} {price:,.2f}（{percent:+.2f}%）{delayed}"
 
 
@@ -1951,8 +1970,12 @@ def build_preview_message(
             for item in values:
                 if isinstance(item, dict) and item.get("ticker"):
                     rows.setdefault(str(item["ticker"]), item)
+    preview_as_of = (
+        snapshot.get("as_of") or snapshot.get("fetched_at")
+        or snapshot.get("generated_at")
+    )
     lines_by_ticker = {
-        ticker: _preview_quote_line(rows.get(ticker), ticker)
+        ticker: _preview_quote_line(rows.get(ticker), ticker, preview_as_of)
         for ticker in {*required, *_PREVIEW_NAMES}
     }
     missing = [ticker for ticker in required if not lines_by_ticker.get(ticker)]
