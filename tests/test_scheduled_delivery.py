@@ -1801,3 +1801,25 @@ def test_delayed_brief_event_anchor_keeps_the_original_scheduled_slot():
     )
     assert event is not None
     assert event["anchor_key"] == "taiwan:2026-09-26:morning"
+
+
+def test_manual_explicit_resend_bypasses_briefing_gates():
+    def snapshot(trigger, reason):
+        return {"briefing": {
+            "briefing_id": "b1",
+            "public_short_message": "📊 台股盤前｜12/18\n加權昨收：38,267",
+            "notification_eligible": False,
+            "quality_gate": {"passed": False, "reason": "preview_required_fields_missing"},
+            "slot_context": {
+                "effective_slot": "pre_open", "scheduled_slot": "pre_open",
+                "slot_date": "2026-12-18",
+                "scheduled_for_at": "2026-12-18T08:45:00+08:00",
+                "trigger_kind": trigger, "resolution_reason": reason,
+            },
+        }}
+    manual = snapshot("workflow_dispatch", "manual_explicit_anchor_slot")
+    assert scheduled_delivery._manual_resend_context(manual["briefing"]["slot_context"]) is True
+    assert _briefing_delivery_event(manual, "pre_open") is not None
+    automatic = snapshot("schedule", "scheduled_anchor_on_time")
+    assert scheduled_delivery._manual_resend_context(automatic["briefing"]["slot_context"]) is False
+    assert _briefing_delivery_event(automatic, "pre_open") is None
