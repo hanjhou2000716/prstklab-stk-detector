@@ -465,8 +465,8 @@ def test_missing_claim_is_diagnosed_from_exact_read_only_workflow_terminal(monke
             if "page=2" in request.full_url:
                 return Response(json.dumps({"total_count": 2, "workflow_runs": [{
                     "id": 12346,
-                    "path": ".github/workflows/other.yml",
-                    "event": "schedule",
+                    "path": ".github/workflows/scheduled-brief.yml",
+                    "event": "repository_dispatch",
                     "created_at": "2026-09-28T01:00:00Z",
                     "head_sha": "b" * 40,
                     "status": "completed",
@@ -507,10 +507,11 @@ def test_missing_claim_is_diagnosed_from_exact_read_only_workflow_terminal(monke
     assert diagnosis["status"] == "matched"
     assert diagnosis["terminal_reason"].endswith("scheduled_public_summary_invalid")
     assert diagnosis["run_id"] == 12345
+    assert diagnosis["run_url"] == "https://github.com/acme/prstk/actions/runs/12345"
     assert diagnosis["stages"]["public_gate"] == "true"
     assert diagnosis["execution_diagnostic"]["classification"] == "workflow_step_failed"
     assert diagnosis["annotation_evidence_status"] == "not_required"
-    assert len(requested_urls) == 5
+    assert len(requested_urls) == 7
     assert all("test-token" not in url for url in requested_urls)
 
 

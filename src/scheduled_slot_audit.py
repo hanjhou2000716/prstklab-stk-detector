@@ -495,7 +495,7 @@ def _diagnose_scheduled_run(
             "reason": "exact_slot_terminal_found",
             "run_id": run.get("id"),
             "workflow_sha": head_sha if re.fullmatch(r"[0-9a-fA-F]{40}", head_sha) else "unknown",
-            "run_url": f"https://github.com/{repository}/actions/runs/{run_id}",
+            "run_url": f"https://github.com/{repository}/actions/runs/{run['id']}",
             "run_conclusion": str(run.get("conclusion") or run.get("status") or "unknown")[:40],
             "terminal_status": status,
             "terminal_reason": reason,
