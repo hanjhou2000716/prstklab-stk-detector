@@ -472,16 +472,45 @@ def test_holiday_notice_partial_delivery_remains_failed_without_resend() -> None
 
 
 def test_scheduled_preparation_and_expectation_mismatch_is_not_green() -> None:
+    # No delivery evidence: the scheduled() defaults are a delivered run,
+    # which now classifies delivered even without a canonical obligation
+    # (see test_missing_obligation_does_not_override_delivery_evidence).
     missing_obligation = evaluate_scheduled_terminal(scheduled(
         DELIVERY_OBLIGATION="undetermined",
         PREPARE_OUTCOME="success",
+        SEND_OUTCOME="skipped",
+        DELIVERY_STATUS="",
+        DELIVERED_COUNT="0",
+        SEND_SENT="false",
     ))
     missing_expectation = evaluate_scheduled_terminal(scheduled(
         NOTIFICATION_EXPECTED="false",
     ))
 
+    assert missing_obligation["status"] == "failed"
+    assert missing_obligation["reason"] == (
+        "prepared_run_missing_canonical_delivery_obligation"
+    )
     assert missing_obligation["failure"] is True
+    assert missing_obligation["expected"] is True
+    assert missing_obligation["no_resend"] is False
     assert missing_expectation["failure"] is True
+
+
+def test_missing_obligation_does_not_override_delivery_evidence() -> None:
+    result = evaluate_scheduled_terminal(scheduled(
+        DELIVERY_OBLIGATION="undetermined",
+        PREPARE_OUTCOME="success",
+        WINDOW_DELIVERY_INTENT="notify_candidate",
+        SEND_OUTCOME="success",
+        DELIVERY_STATUS="delivered",
+        DELIVERED_COUNT="1",
+        FAILED_COUNT="0",
+    ))
+
+    assert result["status"] == "delivered"
+    assert result["failure"] is False
+    assert result["no_resend"] is True
 
 
 def test_scheduled_prepare_race_keeps_the_actionable_failure_reason() -> None:

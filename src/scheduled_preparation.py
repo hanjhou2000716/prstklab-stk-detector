@@ -499,6 +499,20 @@ def coordinate_preparation(
             })
             latest_values.pop("reason", None)
             latest_values.pop("prepare_failure_reason", None)
+            # The terminal classifier must never see a prepared run without
+            # a canonical obligation: early prepare exits historically
+            # omitted it and the run failed as
+            # prepared_run_missing_canonical_delivery_obligation even when
+            # the report was ready (or already delivered).
+            if not latest_values.get("delivery_obligation"):
+                latest_values["delivery_obligation"] = (
+                    "report_required"
+                    if latest_values.get("notification_expected") == "true"
+                    else "expected_skip"
+                )
+                latest_values.setdefault(
+                    "obligation_reason", "inferred_from_notification_expectation",
+                )
             _append_output(env.get("GITHUB_OUTPUT", ""), latest_values)
             result = {
                 **result_context(ready=True),
@@ -544,6 +558,9 @@ def coordinate_preparation(
     }
     if not legacy_outer_annotation:
         failed_values["notification_expected"] = latest_values.get("notification_expected", "true")
+    if not failed_values.get("delivery_obligation"):
+        failed_values["delivery_obligation"] = "blocked"
+        failed_values.setdefault("obligation_reason", failure_reason)
     _append_output(env.get("GITHUB_OUTPUT", ""), failed_values)
     print(f"::error::scheduled_prepare_failed:{failure_reason}{legacy_outer_annotation}")
     result = {

@@ -15,14 +15,18 @@ def _send_block(workflow: str, marker: str) -> str:
     return workflow[start:] if end < 0 else workflow[start:end]
 
 
-def test_scheduled_notification_passes_public_release_and_original_slot_to_sender():
+def test_scheduled_notification_does_not_depend_on_pages_release_gate():
     workflow = _workflow("scheduled-brief.yml")
     block = _send_block(workflow, "- name: Send scheduled Telegram report or eligible alert")
     assert "steps.late_expiry.outputs.expired != 'true'" in block
     assert "steps.writer_queue.outputs.should_continue == 'true'" in block
     assert "steps.prepared_release.outputs.current == 'true'" in block
-    assert "steps.release_gate.outputs.allowed == 'true'" in block
-    assert "steps.release_gate.outputs.error_category == 'pages_unavailable'" in block
+    # Telegram delivery does not depend on Pages: the release gate only
+    # controls whether the public URL / identity flag are passed; when it
+    # has not passed, the sender falls back to the local snapshot.
+    assert "steps.release_gate.outputs.error_category" not in block
+    assert "steps.deployment.outputs.page_url || ''" in block
+    assert '--manifest "${PAGES_MANIFEST_PATH:-$MANIFEST_PATH}"' in block
     assert "--allow-local-snapshot-fallback" in block
     assert "--slot-key" in block
     assert "--send-only" in block

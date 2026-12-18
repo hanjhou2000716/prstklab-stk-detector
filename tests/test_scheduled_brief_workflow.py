@@ -225,8 +225,13 @@ def test_scheduled_release_gate_is_identity_bound_bounded_and_fail_closed():
         "- name: Publish scheduled notification decision", 1
     )[0]
     assert "always() && !cancelled()" in sender
-    assert "steps.release_gate.outputs.allowed == 'true' ||" in sender
-    assert "steps.release_gate.outputs.error_category == 'pages_unavailable'" in sender
+    # Sender is not gated on Pages: release gate only decides the public
+    # URL / deployment-identity flag, otherwise local snapshot fallback.
+    assert "steps.release_gate.outputs.error_category" not in sender
+    assert "steps.deployment.outputs.page_url || ''" in sender
+    assert '--manifest "${PAGES_MANIFEST_PATH:-$MANIFEST_PATH}"' in sender
+    assert "telegram_does_not_depend_on_pages" in workflow
+    assert "notification_delivered" in workflow
     assert "--allow-local-snapshot-fallback" in sender
     assert "DEPLOYMENT_IDENTITY_VERIFIED" in sender
     assert "--deployment-identity-verified" in sender
