@@ -18,8 +18,9 @@ def test_post_close_window_keeps_revalidation_budget_after_1440_source_check():
     anchor = "2026-10-08T14:20:00+08:00"
     started = datetime.fromisoformat("2026-10-08T14:32:22+08:00").timestamp()
     window = preparation_window("post_close", anchor, started)
-    assert datetime.fromtimestamp(window.first_attempt_deadline, TAIPEI).isoformat() == "2026-10-08T14:40:00+08:00"
-    assert datetime.fromtimestamp(window.overall_deadline, TAIPEI).isoformat() == "2026-10-08T14:45:00+08:00"
+    assert datetime.fromtimestamp(window.first_attempt_deadline, TAIPEI).isoformat() == "2026-10-08T14:40:22+08:00"
+    assert datetime.fromtimestamp(window.overall_deadline, TAIPEI).isoformat() == "2026-10-08T14:45:22+08:00"
+    assert datetime.fromtimestamp(window.source_check_deadline, TAIPEI).isoformat() == "2026-10-08T14:40:00+08:00"
     assert window.overall_deadline > window.first_attempt_deadline
 
 
@@ -29,16 +30,20 @@ def test_manual_explicit_resend_window_rebases_after_reserve_exhausted():
     anchor = "2026-12-18T08:45:00+08:00"
     started = datetime.fromisoformat("2026-12-18T12:00:00+08:00").timestamp()
     window = preparation_window("pre_open", anchor, started, manual_resend=True)
-    assert window.first_attempt_deadline == started + 8 * 60
-    assert window.overall_deadline == started + 8 * 60
-    assert window.delivery_deadline == started + 30 * 60
+    assert window.first_attempt_deadline == started + 12 * 60
+    assert window.overall_deadline == started + 13 * 60
+    assert window.delivery_deadline == started + 18 * 60
 
 
-def test_automatic_window_still_exhausted_after_reserve():
-    anchor = "2026-12-18T08:45:00+08:00"
-    started = datetime.fromisoformat("2026-12-18T12:00:00+08:00").timestamp()
-    window = preparation_window("pre_open", anchor, started)
-    assert window.overall_deadline <= started
+def test_late_start_keeps_full_prepare_budget():
+    # 2026-12-18 prepare_timeout_budget_exhausted: a late start must not
+    # shrink the prepare budget below the full bounded window.  The
+    # downstream send window still blocks stale automatic delivery.
+    anchor = "2026-12-18T21:00:00+08:00"
+    started = datetime.fromisoformat("2026-12-18T21:18:00+08:00").timestamp()
+    window = preparation_window("us_premarket", anchor, started)
+    assert window.first_attempt_deadline == started + 12 * 60
+    assert window.overall_deadline == started + 13 * 60
 
 
 def test_manual_resend_within_window_keeps_original_deadlines():
@@ -171,7 +176,7 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
                 raise subprocess.TimeoutExpired(command, timeout, output=b"prstk-prepare-phase snapshot_start 1000\n")
             local += 438.836
         else:
-            assert timeout == 294
+            assert timeout == 315
             if first_timeout:
                 overrides = Path(command[command.index("--official-close-overrides") + 1])
                 assert json.loads(overrides.read_text(encoding="utf-8")) == {
@@ -186,7 +191,7 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
             if scenario in {"timeout", "both_timeout"}:
                 local += timeout
                 raise subprocess.TimeoutExpired(command, timeout)
-            local += 295 if scenario == "late_success" else 291
+            local += 316 if scenario == "late_success" else 291
         cash_row = observed
         futures_row = futures
         if source_updated and not futures_updated and (attempt == 1 or scenario == "unapplied"):
@@ -249,7 +254,7 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
         assert result["prepare_phase_timings"]["1"] == [{"phase": "snapshot_start", "elapsed_ms": 0}]
     else:
         assert stages[0]["duration_seconds"] == 438.836
-    assert stages[0]["starting_budget_seconds"] == 442
+    assert stages[0]["starting_budget_seconds"] == 463
     if futures_updated:
         assert set(result["source_updates"]["TXF"]["changed_fields"]) == {"quote_date"}
     elif source_updated:
@@ -292,7 +297,7 @@ def test_post_close_replays_incident_budget_and_never_releases_old_candidate(
         if scenario != "watch_conflict":
             assert "snapshot_id=snapshot-1" not in output
     if scenario in {"timeout", "late_success"}:
-        assert stages[1]["starting_budget_seconds"] == 294
+        assert stages[1]["starting_budget_seconds"] == 315
         assert stages[1]["remaining_budget_seconds"] == 0
     if base_updated:
         assert restored_bases == ["a" * 40, "b" * 40]
@@ -512,7 +517,7 @@ def test_preopen_records_which_prepare_phase_used_the_budget(tmp_path, timed_out
         clock=lambda: now, run=run,
     )
 
-    assert prepare_budgets == [460]
+    assert prepare_budgets == [700]
     expected = [
         {"phase": "snapshot_start", "elapsed_ms": 0},
         {"phase": "market_quotes", "elapsed_ms": 500},
