@@ -2084,8 +2084,9 @@ def send(
                 data_directory = manifest_path.parent
                 if data_directory.name != "data":
                     data_directory /= "data"
+                verified_snapshot = None
                 try:
-                    source, index_row = load_verified_release_snapshot(data_directory, gate, identity)
+                    verified_snapshot = load_verified_release_snapshot(data_directory, gate, identity)
                 except (OSError, ValueError):
                     # Root cause of text_delivery_failed (run #1261): a
                     # Pages snapshot verification failure raised here and
@@ -2094,8 +2095,8 @@ def send(
                     # failure must never block the message. Send now with
                     # the corresponding dashboard target.
                     print("scheduled_delivery_error=snapshot_verification_failed_send_anyway")
-                    source = index_row = None
-                if source is not None:
+                if verified_snapshot is not None:
+                    source, index_row = verified_snapshot
                     keys: dict[str, str] = {}
 
                     def snapshot_link(chat_id: str) -> str:
