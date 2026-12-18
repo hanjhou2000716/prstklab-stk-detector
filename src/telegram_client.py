@@ -568,6 +568,14 @@ def summarize_public_message(
     """
     if limit <= 0:
         return ""
+    # Preview-spec scheduled reports are multi-line by design; the one-line
+    # summarizer must not collapse them (that turned the five daily reports
+    # into a single truncated sentence). Preserve valid preview text as-is.
+    if str(message_kind or "").strip().casefold() == "scheduled_brief" and "\n" in str(text or ""):
+        preview = str(text).strip()
+        if is_valid_public_summary(preview, source="scheduled_brief"):
+            return preview
+        return ""
     level = str(prstk_risk_level or "R2").upper()
     if level not in PRSTK_RISK_LEVELS:
         level = "R2"
