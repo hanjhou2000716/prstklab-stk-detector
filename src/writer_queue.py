@@ -1609,7 +1609,7 @@ def _scheduled_queue_budget(
     budget = max(0, min(max(0, requested_seconds), available))
     trigger = str(slot_context.get("trigger_kind") or "").strip().casefold()
     if (
-        budget <= 0
+        budget < max(0, requested_seconds)
         and trigger in {"workflow_dispatch", "manual"}
         and str(slot_context.get("resolution_reason") or "") == "manual_explicit_anchor_slot"
     ):

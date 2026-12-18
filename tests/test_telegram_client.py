@@ -1423,3 +1423,17 @@ def test_weekend_morning_external_and_native_share_one_delivery(monkeypatch, day
 def test_scheduled_preview_multiline_preserved():
     preview = "☀️ 晨報｜12/18\n🇺🇸 美股昨收：道瓊 48,973 (+2.21%)\n📅 行事曆：無\n⚠️ 風險：VIX 20"
     assert summarize_public_message(preview, message_kind="scheduled_brief") == preview
+
+
+def test_preview_report_valid_without_source_at_transport():
+    # Regression: send_brief/_send_brief_once call the validator without
+    # source; the full preview format must not hit the 60-char contract.
+    text = (
+        "🌅 晨報｜12/18 06:00\n"
+        "📅 今日行事曆：無重大事件\n"
+        "📈 美股昨收：道瓊 +0.43%、那斯達克 +1.48%\n"
+        "⚠️ 風險：VIX 22.75"
+    )
+    assert len(text) > 60
+    assert is_valid_public_summary(text) is True
+    assert summarize_public_message(text, message_kind="scheduled_brief") == text

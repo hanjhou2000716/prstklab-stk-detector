@@ -39,7 +39,7 @@ def preparation_window(
         raise ValueError("scheduled_anchor_timezone_missing")
     anchor_epoch = anchor.timestamp()
     max_prepare_seconds = 13 * 60 if slot == "post_close" else 8 * 60
-    if manual_resend and anchor_epoch + 25 * 60 <= started_at:
+    if manual_resend and anchor_epoch + 25 * 60 - max_prepare_seconds <= started_at:
         # Explicit resend of a missed report (e.g. pre_open dispatched at
         # noon): the automatic occurrence's anchor+30m delivery reserve
         # is already exhausted, so rebase the bounded preparation window

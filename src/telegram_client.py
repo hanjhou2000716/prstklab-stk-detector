@@ -670,6 +670,13 @@ def is_valid_public_summary(text: str, *, source: str = "") -> bool:
     exposes a source event to users.
     """
     raw = str(text or "").strip()
+    # Transport callers (send_brief/_send_brief_once) do not carry
+    # message_kind; a preview-spec report must not fall into the
+    # one-sentence contract just because source was omitted.  That
+    # omission turned the full five-report format into a ValueError
+    # at the last mile even after summarize_public_message kept it.
+    if not source.strip() and "\n" in raw and "｜" in raw.splitlines()[0]:
+        source = "scheduled_brief"
     if source.casefold() in {"scheduled_brief", "market_briefing"} and "\n" in raw:
         # Preview-spec report: titled emoji sections, calendar + risk lines.
         return (

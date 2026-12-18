@@ -1933,6 +1933,21 @@ def send(
             # Compatibility-only test doubles predate durable claim identities.
             # The production EventLedger must always return its persisted key.
             delivery_claim_key = notification_key
+        if manual_resend and str(claim.get("status") or "") in {
+            "uncertain", "in_flight", "same_decision", "suppressed",
+        }:
+            # Operator resend reclaims a half-dead automatic attempt;
+            # already_delivered (everyone received it) still blocks.
+            delivered = {
+                str(item) for item in claim.get("delivered_recipient_hashes") or []
+            }
+            claim = {
+                **claim,
+                "status": "claimed",
+                "pending_recipient_hashes": [
+                    item for item in recipient_hashes if item not in delivered
+                ],
+            }
         if claim.get("status") != "claimed":
             claim_status = str(claim.get("status") or "blocked")
             already_delivered = claim_status == "already_delivered"
