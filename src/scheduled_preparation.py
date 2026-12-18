@@ -38,19 +38,29 @@ def preparation_window(
     if anchor.tzinfo is None or anchor.utcoffset() is None:
         raise ValueError("scheduled_anchor_timezone_missing")
     anchor_epoch = anchor.timestamp()
-    max_prepare_seconds = 13 * 60 if slot == "post_close" else 8 * 60
-    if manual_resend and anchor_epoch + 25 * 60 - max_prepare_seconds <= started_at:
-        # Explicit resend of a missed report (e.g. pre_open dispatched at
-        # noon): the automatic occurrence's anchor+30m delivery reserve
-        # is already exhausted, so rebase the bounded preparation window
-        # on the resend start instead of failing with
-        # prepare_budget_exhausted_reserve_required.  The canonical anchor
-        # remains the report identity everywhere else.
-        anchor_epoch = started_at
-    delivery_deadline = anchor_epoch + 30 * 60
+    # 2026-12-18 prepare_timeout_budget_exhausted root cause: the budget
+    # was min(started+8m, anchor+25m), so a late start (GitHub schedule
+    # delay, writer-queue wait, Chromium install) shrank preparation
+    # below what the data fetch needs, and even an on-time start hard-
+    # killed the prepare child at eight minutes with no retry outside
+    # post_close.  The workflow step already allows fourteen minutes.
+    # Guarantee the full bounded budget from the actual start for every
+    # run (manual resend included); the canonical anchor remains the
+    # report identity, the post_close official-source cutoff stays at
+    # anchor+20m, and the downstream send window still blocks a stale
+    # automatic report, so a very late start cannot send old news.
+    max_prepare_seconds = 13 * 60
+    overall_deadline = started_at + max_prepare_seconds
+    delivery_deadline = max(anchor_epoch + 30 * 60, overall_deadline + 5 * 60)
     source_check_deadline = anchor_epoch + 20 * 60
-    first_attempt_deadline = min(started_at + 8 * 60, source_check_deadline)
-    overall_deadline = min(started_at + max_prepare_seconds, delivery_deadline - 5 * 60)
+    if slot == "post_close":
+        # First attempt eight minutes, leaving at least four minutes
+        # for the one rebuild after a first-attempt timeout.
+        first_attempt_deadline = min(started_at + 8 * 60, overall_deadline - 4 * 60)
+    else:
+        # No rebuild path outside post_close: give the single attempt
+        # the whole budget except one minute for base revalidation.
+        first_attempt_deadline = overall_deadline - 60
     return PreparationWindow(
         first_attempt_deadline=first_attempt_deadline,
         overall_deadline=overall_deadline,
