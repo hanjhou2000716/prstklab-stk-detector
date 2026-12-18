@@ -596,11 +596,30 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
             expected=True, failure=True,
         )
     if obligation == "undetermined":
+        # A missing canonical obligation is a prepare-output gap, not proof
+        # that nothing was sent: send() derives expectation from the window
+        # intent when the obligation is absent. Never let the missing label
+        # override actual delivery evidence, or a delivered report is
+        # classified failed and operators resend it.
+        delivered_count = _count(values, "DELIVERED_COUNT") or 0
+        failed_count = _count(values, "FAILED_COUNT")
+        if (
+            _text(values, "SEND_OUTCOME") == "success"
+            and _text(values, "DELIVERY_STATUS") == "delivered"
+            and delivered_count >= 1
+            and failed_count == 0
+        ):
+            return _result(
+                values, "scheduled", status="delivered",
+                reason="delivered_without_canonical_delivery_obligation",
+                expected=True, failure=False, no_resend=True,
+            )
         if prepare_outcome == "success" or _text(values, "WINDOW_DELIVERY_INTENT") == "notify_candidate":
             return _result(
                 values, "scheduled", status="failed",
                 reason="prepared_run_missing_canonical_delivery_obligation",
-                expected=expected, failure=True,
+                expected=True, failure=True,
+                no_resend=_flag(values, "SEND_SENT") or delivered_count > 0,
             )
         return _result(
             values, "scheduled", status="not_required",

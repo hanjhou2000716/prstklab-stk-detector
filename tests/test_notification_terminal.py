@@ -481,7 +481,24 @@ def test_scheduled_preparation_and_expectation_mismatch_is_not_green() -> None:
     ))
 
     assert missing_obligation["failure"] is True
+    assert missing_obligation["expected"] is True
     assert missing_expectation["failure"] is True
+
+
+def test_missing_obligation_does_not_override_delivery_evidence() -> None:
+    result = evaluate_scheduled_terminal(scheduled(
+        DELIVERY_OBLIGATION="undetermined",
+        PREPARE_OUTCOME="success",
+        WINDOW_DELIVERY_INTENT="notify_candidate",
+        SEND_OUTCOME="success",
+        DELIVERY_STATUS="delivered",
+        DELIVERED_COUNT="1",
+        FAILED_COUNT="0",
+    ))
+
+    assert result["status"] == "delivered"
+    assert result["failure"] is False
+    assert result["no_resend"] is True
 
 
 def test_scheduled_prepare_race_keeps_the_actionable_failure_reason() -> None:

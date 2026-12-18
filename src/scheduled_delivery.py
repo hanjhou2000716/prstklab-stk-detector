@@ -1178,6 +1178,9 @@ def prepare(
         _write_decision_output({
             "prepared": "false",
             "sent": "false",
+            "delivery_obligation": "blocked",
+            "obligation_reason": "financialjuice_release_contract_blocked",
+            "notification_expected": "false",
             "reason": "financialjuice_release_contract_blocked",
             "financialjuice_release_status": "invalid",
             "quarantined_alert_count": fj_boundary["quarantined_alert_count"],
@@ -1489,7 +1492,14 @@ def prepare(
     ):
         reason = f"quality_gate:{briefing_gate.get('reason') or 'critical_fields_missing_majority'}"
         _write_decision_output(
-            {"prepared": "false", "sent": "false", "reason": reason},
+            {
+                "prepared": "false", "sent": "false", "reason": reason,
+                "delivery_obligation": schedule_decision["delivery_obligation"],
+                "obligation_reason": schedule_decision["obligation_reason"],
+                "notification_expected": (
+                    "true" if schedule_decision["notification_expected"] else "false"
+                ),
+            },
             event=decision_event, notification_status="suppressed",
             notification_reason=reason,
         )
@@ -1498,7 +1508,14 @@ def prepare(
     mark_prepare_phase("snapshot_write")
     if not write_snapshot(snapshot, snapshot_path):
         _write_decision_output(
-            {"prepared": "false", "sent": "false", "reason": "snapshot_publish_skipped"},
+            {
+                "prepared": "false", "sent": "false", "reason": "snapshot_publish_skipped",
+                "delivery_obligation": schedule_decision["delivery_obligation"],
+                "obligation_reason": schedule_decision["obligation_reason"],
+                "notification_expected": (
+                    "true" if schedule_decision["notification_expected"] else "false"
+                ),
+            },
             event=decision_event, notification_status="blocked", notification_reason="snapshot_publish_skipped",
         )
         return snapshot
@@ -1512,7 +1529,14 @@ def prepare(
     snapshot.setdefault("briefing", {}).update(metadata)
     if not merge_published_metadata(metadata, destination=snapshot_path, expected_snapshot_id=correlation["snapshot_id"]):
         _write_decision_output(
-            {"prepared": "false", "sent": "false", "reason": "snapshot_metadata_merge_skipped"},
+            {
+                "prepared": "false", "sent": "false", "reason": "snapshot_metadata_merge_skipped",
+                "delivery_obligation": schedule_decision["delivery_obligation"],
+                "obligation_reason": schedule_decision["obligation_reason"],
+                "notification_expected": (
+                    "true" if schedule_decision["notification_expected"] else "false"
+                ),
+            },
             event=event, notification_status="blocked", notification_reason="snapshot_metadata_merge_skipped",
         )
         return snapshot
@@ -1624,7 +1648,7 @@ def send(
             last_receipt_status="not_attempted",
         )
         return
-    if delivery_obligation == "blocked":
+    if not manual_resend and delivery_obligation == "blocked":
         reason = str(schedule_decision.get("obligation_reason") or "delivery_obligation_blocked")
         _write_decision_output(
             {
