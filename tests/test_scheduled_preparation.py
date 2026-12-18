@@ -444,6 +444,9 @@ def test_non_post_close_preserves_previous_timeout_output(tmp_path, capsys, slot
         "preparation_stage": timed_out_stage, "preparation_attempts": "1",
         "data_release_base_sha": base if timed_out_stage in {"prepare", "base_revalidation"} else "unknown",
         "data_release_current_sha": "unknown", "base_current": "false",
+        # A failed preparation must still emit a canonical obligation so the
+        # terminal classifier never sees undetermined.
+        "delivery_obligation": "blocked", "obligation_reason": reason,
     })
     if prepare_timeout:
         expected_output["notification_expected"] = "true"
