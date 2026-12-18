@@ -1706,8 +1706,8 @@ def test_routine_report_uses_local_snapshot_when_pages_is_unavailable(
 
     text = output.read_text(encoding="utf-8")
     assert len(gate_calls) == 1
-    assert captured["target_url"] is None
-    assert captured["include_dashboard_button"] is False
+    assert captured["target_url"] and "snapshot=" in captured["target_url"]
+    assert captured["include_dashboard_button"] is True
     assert "sent=true" in text
     assert "delivery_mode=local_prepared_snapshot_no_pages" in text
     assert "public_release_verified=false" in text
@@ -1804,8 +1804,8 @@ def test_local_snapshot_fallback_sends_despite_gate_identity_mismatch(
     )
 
     text = output.read_text(encoding="utf-8")
-    assert captured["target_url"] is None
-    assert captured["include_dashboard_button"] is False
+    assert captured["target_url"] and "snapshot=" in captured["target_url"]
+    assert captured["include_dashboard_button"] is True
     assert "sent=true" in text
     assert "delivery_mode=local_prepared_snapshot_no_pages" in text
 

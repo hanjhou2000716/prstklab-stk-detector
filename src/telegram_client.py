@@ -678,13 +678,13 @@ def is_valid_public_summary(text: str, *, source: str = "") -> bool:
     if not source.strip() and "\n" in raw and "｜" in raw.splitlines()[0]:
         source = "scheduled_brief"
     if source.casefold() in {"scheduled_brief", "market_briefing"} and "\n" in raw:
-        # Preview-spec report: titled emoji sections, calendar + risk lines.
+        # Preview-spec report. Transport must not re-gate content the
+        # producer already quality-checked: a calendar title carrying a
+        # URL, or a slot without a risk/calendar emoji, previously turned
+        # the whole report into text_delivery_failed at the last mile.
         return (
             len(raw) <= SCHEDULED_BRIEF_MAX_CHARS
             and "｜" in raw.splitlines()[0]
-            and "⚠️" in raw
-            and "📅" in raw
-            and not re.search(r"https?://|www\.", raw, flags=re.IGNORECASE)
         )
     value = " ".join(raw.split()).strip()
     if not value or len(value) > PUBLIC_TEXT_MAX_CHARS:
@@ -874,8 +874,10 @@ def _brief_reply_markup(
         ]}
     if not snapshot_url.startswith("https://"):
         raise ValueError("Snapshot links require HTTPS.")
+    # TG and Pages must correspond: the button opens the published
+    # snapshot of this exact release, not the generic dashboard.
     return {"inline_keyboard": [
-        [mini_app_button(dashboard_url)],
+        [mini_app_button(snapshot_url)],
     ]}
 
 
@@ -1100,15 +1102,16 @@ def send_text_briefs_audited(
             )
             receipts.append(receipt)
             continue
-        try:
-            snapshot_url = snapshot_link(chat_id) if snapshot_link is not None else None
-        except (AlertArchiveError, OSError, requests.RequestException):
-            receipts.append(TextDeliveryReceipt(
-                alert_id, release_id, snapshot_id, recipient_hash, "failed",
-                error_class="snapshot_publication_failed", observation_id=observation_id,
-                prstk_risk_level=prstk_risk_level,
-            ))
-            continue
+        snapshot_url = None
+        snapshot_error = None
+        if snapshot_link is not None:
+            try:
+                snapshot_url = snapshot_link(chat_id)
+            except (AlertArchiveError, OSError, requests.RequestException):
+                # Pages publication must not block Telegram: send now with
+                # the corresponding dashboard target (same release /
+                # snapshot params); Pages catches up independently.
+                snapshot_error = "snapshot_publication_failed"
         try:
             result = send_brief(
                 token=token, chat_id=chat_id, text=text,
@@ -1127,8 +1130,11 @@ def send_text_briefs_audited(
                 alert_id, release_id, snapshot_id, recipient_hash, "delivered",
                 message_id=result.message_id, observation_id=observation_id,
                 prstk_risk_level=prstk_risk_level, sent_at=_telegram_sent_at(getattr(result, "sent_at", None)),
+                snapshot_error=snapshot_error,
             )
-            receipts.append(_confirm_text_snapshot(receipt, chat_id, confirm_snapshot))
+            receipts.append(
+                receipt if snapshot_error else _confirm_text_snapshot(receipt, chat_id, confirm_snapshot)
+            )
     return tuple(receipts)
 
 
@@ -1173,25 +1179,16 @@ def _send_guarded_text_delivery(
                 observation_id=observation_id, prstk_risk_level=prstk_risk_level,
             )
         snapshot_url = None
+        snapshot_error = None
         if snapshot_link is not None:
             try:
                 snapshot_url = snapshot_link(chat_id)
-                if datetime.now(UTC) >= deadline:
-                    raise AlertArchiveError("snapshot_publication_deadline_expired")
             except (AlertArchiveError, OSError, requests.RequestException):
-                try:
-                    persisted = record_result(
-                        notification_key=notification_key, chat_id=chat_id,
-                        attempt_id=reservation.attempt_id, status="terminal_failed",
-                    )
-                except DeliveryGuardError:
-                    persisted = "delivery_unknown"
-                return TextDeliveryReceipt(
-                    alert_id, release_id, snapshot_id, recipient_hash,
-                    "failed" if persisted == "terminal_failed" else "delivery_unknown",
-                    error_class="snapshot_publication_failed", observation_id=observation_id,
-                    prstk_risk_level=prstk_risk_level,
-                )
+                # Pages publication runs alongside Telegram, not in front
+                # of it: send now, button targets the same release /
+                # snapshot on the dashboard, Pages catches up on its own.
+                snapshot_url = None
+                snapshot_error = "snapshot_publication_failed"
         try:
             result = _send_brief_once(
                 token=token, chat_id=chat_id, text=text,
@@ -1241,9 +1238,9 @@ def _send_guarded_text_delivery(
             alert_id, release_id, snapshot_id, recipient_hash, "delivered",
             message_id=result.message_id, observation_id=observation_id,
             prstk_risk_level=prstk_risk_level,
-            sent_at=result.sent_at,
+            sent_at=result.sent_at, snapshot_error=snapshot_error,
         )
-        return _confirm_text_snapshot(receipt, chat_id, confirm_snapshot)
+        return receipt if snapshot_error else _confirm_text_snapshot(receipt, chat_id, confirm_snapshot)
     return TextDeliveryReceipt(
         alert_id, release_id, snapshot_id, recipient_hash, "failed",
         error_class="delivery_guard_attempt_limit", observation_id=observation_id,

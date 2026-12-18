@@ -605,7 +605,11 @@ def test_audited_snapshot_publication_and_confirmation_are_distinct(monkeypatch)
 
     def send(**kwargs):
         calls.append(("send", kwargs["chat_id"]))
-        assert kwargs["snapshot_url"] == "https://example.test/app/notification/verified"
+        if kwargs["chat_id"] == "online":
+            assert kwargs["snapshot_url"] == "https://example.test/app/notification/verified"
+        else:
+            # Pages publication failure must not block Telegram.
+            assert kwargs["snapshot_url"] is None
         return telegram_client.TelegramResult(message_id=42, sent_at=1796817750)
 
     def confirm(chat_id, sent_at):
@@ -620,10 +624,10 @@ def test_audited_snapshot_publication_and_confirmation_are_distinct(monkeypatch)
         snapshot_link=snapshot_link, confirm_snapshot=confirm,
     )
     assert calls == [
-        ("publish", "blocked"), ("publish", "online"),
-        ("send", "online"), ("confirm", "online", 1796817750),
+        ("publish", "blocked"), ("send", "blocked"),
+        ("publish", "online"), ("send", "online"), ("confirm", "online", 1796817750),
     ]
-    assert blocked.status == "failed" and blocked.error_class == "snapshot_publication_failed"
+    assert blocked.status == "delivered" and blocked.snapshot_error == "snapshot_publication_failed"
     assert delivered.status == "delivered" and delivered.message_id == 42
     assert delivered.snapshot_error == "snapshot_confirmation_failed"
 
@@ -1055,7 +1059,7 @@ def test_guarded_text_respects_existing_recipient_state(
     assert receipt.message_id == message_id
 
 
-def test_guarded_text_records_terminal_failure_when_snapshot_cannot_publish(monkeypatch):
+def test_guarded_text_sends_anyway_when_snapshot_cannot_publish(monkeypatch):
     from src.telegram_delivery_guard import GuardReservation
 
     monkeypatch.setattr(
@@ -1067,10 +1071,9 @@ def test_guarded_text_records_terminal_failure_when_snapshot_cannot_publish(monk
         "src.telegram_delivery_guard.record_result",
         lambda **kwargs: records.append(kwargs) or kwargs["status"],
     )
-    monkeypatch.setattr(
-        "src.telegram_client.requests.post",
-        lambda *_args, **_kwargs: pytest.fail("Telegram must not be called"),
-    )
+    response = Mock(ok=True, status_code=200)
+    response.json.return_value = {"ok": True, "result": {"message_id": 42}}
+    monkeypatch.setattr("src.telegram_client.requests.post", Mock(return_value=response))
 
     def unavailable(_chat_id):
         raise OSError("snapshot service unavailable")
@@ -1081,8 +1084,8 @@ def test_guarded_text_records_terminal_failure_when_snapshot_cannot_publish(monk
         release_id="release", snapshot_id="snapshot", notification_key="event-key",
         snapshot_link=unavailable,
     )
-    assert len(records) == 1 and records[0]["status"] == "terminal_failed"
-    assert receipt.status == "failed" and receipt.error_class == "snapshot_publication_failed"
+    assert len(records) == 1 and records[0]["status"] == "delivered"
+    assert receipt.status == "delivered" and receipt.snapshot_error == "snapshot_publication_failed"
 
 
 @pytest.mark.parametrize(
@@ -1436,4 +1439,11 @@ def test_preview_report_valid_without_source_at_transport():
     )
     assert len(text) > 60
     assert is_valid_public_summary(text) is True
+    assert summarize_public_message(text, message_kind="scheduled_brief") == text
+
+
+def test_preview_report_without_risk_calendar_emoji_still_sends():
+    # Transport must not re-gate producer-checked content.
+    text = "🌆 美股盤後｜12/18\n期貨三指數：NQ +0.5%\n來源 https://example.test/x"
+    assert is_valid_public_summary(text, source="scheduled_brief") is True
     assert summarize_public_message(text, message_kind="scheduled_brief") == text
