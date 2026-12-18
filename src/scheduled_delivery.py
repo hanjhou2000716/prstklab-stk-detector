@@ -1651,7 +1651,11 @@ def send(
         require_production_research=require_production_research,
     )
     local_snapshot_fallback = False
-    if allow_local_snapshot_fallback and routine_report_required and not gate.superseded:
+    # Telegram delivery must not depend on GitHub Pages: any expected
+    # notification (routine, alert, or manual resend) falls back to the
+    # locally verified snapshot, text-only without a Pages button, when
+    # Pages is unavailable or its deployment identity is unverified.
+    if allow_local_snapshot_fallback and notification_expected and not gate.superseded:
         window_open, _window_reason = _scheduled_send_window(slot, slot_context, datetime.now(UTC))
         fallback_candidate = (
             (not public_url and gate.allowed)
@@ -1672,12 +1676,19 @@ def send(
         allow_local_snapshot_fallback and not local_snapshot_fallback
         and (not public_url or not deployment_identity_verified)
     )
-    if manual_resend and (not gate.allowed or public_proof_missing):
-        # Operator resend must not wait on Pages identity; send text-only
+    pages_unavailable = (
+        gate.error_category == "pages_unavailable"
+        or not public_url
+        or not deployment_identity_verified
+    )
+    if (manual_resend or (notification_expected and pages_unavailable)) and (
+        not gate.allowed or public_proof_missing
+    ):
+        # Delivery must not wait on Pages identity; send text-only
         # without a dashboard button pointing at a stale build.
         local_snapshot_fallback = True
         public_proof_missing = False
-    if (not gate.allowed and not manual_resend) or public_proof_missing:
+    if (not gate.allowed and not local_snapshot_fallback) or public_proof_missing:
         reason = "release_gate_blocked" if not gate.allowed else "public_release_identity_unverified"
         _write_decision_output({
             "sent": "false",
