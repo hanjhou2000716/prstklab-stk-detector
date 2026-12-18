@@ -1606,7 +1606,23 @@ def _scheduled_queue_budget(
     # Preserve up to eight minutes for bounded preparation plus the final
     # five-minute publish/public-gate/delivery window.
     available = int((deadline - current).total_seconds()) - 13 * 60
-    return max(0, min(max(0, requested_seconds), available)), deadline.isoformat()
+    budget = max(0, min(max(0, requested_seconds), available))
+    trigger = str(slot_context.get("trigger_kind") or "").strip().casefold()
+    if (
+        budget <= 0
+        and trigger in {"workflow_dispatch", "manual"}
+        and str(slot_context.get("resolution_reason") or "") == "manual_explicit_anchor_slot"
+    ):
+        # An operator explicitly dispatching an anchor slot with
+        # force+notify is resending a missed report (e.g. pre_open after
+        # 09:02 Taipei).  The canonical anchor stays as report identity,
+        # but the automatic occurrence's delivery reserve must not block
+        # the resend: scheduled_expiry likewise only expires automatic
+        # occurrences.  Anchor/slot identity above and all downstream
+        # data/delivery gates remain fail-closed.
+        budget = max(0, requested_seconds)
+        deadline = current + timedelta(seconds=budget + 13 * 60)
+    return budget, deadline.isoformat()
 
 
 def _fetch_main_revision(

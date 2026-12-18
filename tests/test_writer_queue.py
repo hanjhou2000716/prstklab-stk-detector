@@ -1107,6 +1107,59 @@ def test_scheduled_queue_wait_preserves_slot_delivery_reserve():
     assert expired[0] == 0
 
 
+def test_manual_explicit_preopen_resend_not_blocked_by_expired_reserve():
+    # 2026-12-18: pre_open anchor 08:45 Taipei, automatic reserve ends
+    # 09:02; an explicit force+notify resend after that must still queue.
+    context = {
+        "scheduled_slot": "pre_open",
+        "effective_slot": "pre_open",
+        "requested_slot": "pre_open",
+        "scheduled_for_at": "2026-12-18T08:45:00+08:00",
+        "delivery_intent": "notify_candidate",
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_explicit_anchor_slot",
+    }
+    budget, deadline = writer_queue._scheduled_queue_budget(
+        context,
+        requested_seconds=3300,
+        now=datetime.fromisoformat("2026-12-18T12:00:00+08:00"),
+    )
+    assert budget == 3300
+    assert deadline == "2026-12-18T05:08:00+00:00"
+
+
+def test_automatic_preopen_still_blocked_by_expired_reserve():
+    context = {
+        "scheduled_slot": "pre_open",
+        "scheduled_for_at": "2026-12-18T08:45:00+08:00",
+        "delivery_intent": "notify_candidate",
+        "trigger_kind": "schedule",
+        "resolution_reason": "scheduled_anchor_on_time",
+    }
+    budget, _deadline = writer_queue._scheduled_queue_budget(
+        context,
+        requested_seconds=3300,
+        now=datetime.fromisoformat("2026-12-18T12:00:00+08:00"),
+    )
+    assert budget == 0
+
+
+def test_manual_auto_phase_not_granted_resend_budget():
+    context = {
+        "scheduled_slot": "pre_open",
+        "scheduled_for_at": "2026-12-18T08:45:00+08:00",
+        "delivery_intent": "notify_candidate",
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_actual_market_phase",
+    }
+    budget, _deadline = writer_queue._scheduled_queue_budget(
+        context,
+        requested_seconds=3300,
+        now=datetime.fromisoformat("2026-12-18T12:00:00+08:00"),
+    )
+    assert budget == 0
+
+
 @pytest.mark.parametrize(("remaining", "expected_timeout"), [(0.25, 0.25), (30.0, 15.0)])
 def test_main_revision_request_respects_queue_deadline(monkeypatch, remaining, expected_timeout):
     monkeypatch.setattr(writer_queue.time, "monotonic", lambda: 100.0)
