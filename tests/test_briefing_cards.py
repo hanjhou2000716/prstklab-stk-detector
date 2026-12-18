@@ -752,3 +752,24 @@ def test_preview_message_all_slots_and_missing_field_gate():
     _text, gate = build_preview_message(snapshot, "us_premarket")
     assert gate["passed"] is False
     assert gate["missing_fields"] == ["NVDA"]
+
+
+def test_preview_message_accepts_dated_historical_txf_on_afternoon_resend():
+    from src.briefing_cards import build_preview_message
+    snapshot = _preview_snapshot()
+    snapshot["as_of"] = "2026-12-18T14:31:00+08:00"
+    for row in snapshot["indices"]:
+        if row["ticker"] == "TXF":
+            row.update({
+                "quote_date": "2026-12-17",
+                "quote_time": "2026-12-17T13:45:00+08:00",
+                "freshness": "stale", "data_status": "stale",
+                "stale_used": True, "backup_used": True, "quote_delayed": True,
+                "contract_month": "202701", "session": "regular",
+                "quote_basis": "TAIFEX_TXF_DAY|contract=202701|session=regular",
+                "instrument_id": "market:txf:taifex:202701:regular",
+                "source_url": "https://openapi.taifex.com.tw/v1/DailyMarketReportFut",
+            })
+    text, gate = build_preview_message(snapshot, "pre_open")
+    assert gate["passed"] is True, gate
+    assert "台指期 100.00（+1.00%）（12/17日盤參考）" in text
