@@ -1251,16 +1251,16 @@ def prepare(
     if isinstance(effective_context, dict):
         snapshot["briefing"]["slot_context"] = effective_context
     if manual_resend:
-        briefing_record = snapshot["briefing"]
-        gate_record = briefing_record.get("quality_gate")
+        manual_briefing_record = snapshot["briefing"]
+        gate_record = manual_briefing_record.get("quality_gate")
         if isinstance(gate_record, dict):
-            briefing_record["quality_gate"] = {
+            manual_briefing_record["quality_gate"] = {
                 **gate_record, "passed": True, "manual_resend_bypass": True,
             }
-        briefing_record["notification_eligible"] = True
-        briefing_record["delivery_eligible"] = True
-        briefing_record["status"] = "ready"
-        briefing_record["notification_reason"] = "manual_resend_bypass"
+        manual_briefing_record["notification_eligible"] = True
+        manual_briefing_record["delivery_eligible"] = True
+        manual_briefing_record["status"] = "ready"
+        manual_briefing_record["notification_reason"] = "manual_resend_bypass"
     if (
         slot == "pre_open"
         and isinstance(effective_context, dict)
