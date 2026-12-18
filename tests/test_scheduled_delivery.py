@@ -1854,3 +1854,9 @@ def test_manual_explicit_resend_bypasses_briefing_gates():
     automatic = snapshot("schedule", "scheduled_anchor_on_time")
     assert scheduled_delivery._manual_resend_context(automatic["briefing"]["slot_context"]) is False
     assert _briefing_delivery_event(automatic, "pre_open") is None
+
+
+def test_delivery_deadline_missing_slot_date_falls_back():
+    now = datetime(2026, 12, 18, 13, 0, tzinfo=UTC)
+    deadline = scheduled_delivery.scheduled_delivery_deadline("us_premarket", {}, now=now)
+    assert deadline > now
