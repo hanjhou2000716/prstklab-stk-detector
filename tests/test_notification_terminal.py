@@ -314,7 +314,11 @@ def test_scheduled_delivery_requires_receipt_and_public_reconciliation() -> None
 
     assert delivered["status"] == "delivered"
     assert delivered["failure"] is False
-    assert callback_missing["status"] == "delivered_reconciliation_incomplete"
+    # Callback outage after verified durable receipt is pending
+    # bookkeeping, not a delivery failure.
+    assert callback_missing["status"] == "delivered"
+    assert callback_missing["failure"] is False
+    assert callback_missing["reason"] == "recipient_receipt_verified_callback_pending"
     assert callback_missing["no_resend"] is True
     assert receipt_endpoint_optional["failure"] is False
     assert partial["failure"] is True
@@ -422,7 +426,7 @@ def test_scheduled_local_snapshot_uncertainty_is_never_blindly_retried() -> None
     assert result["unknown_count"] == 1
 
 
-def test_scheduled_local_snapshot_requires_receipt_callback_when_configured() -> None:
+def test_scheduled_local_snapshot_callback_failure_is_pending_not_failure() -> None:
     result = evaluate_scheduled_terminal(scheduled(
         DELIVERY_MODE="local_prepared_snapshot_no_pages",
         PUBLIC_RELEASE_VERIFIED="false",
@@ -437,8 +441,9 @@ def test_scheduled_local_snapshot_requires_receipt_callback_when_configured() ->
         RECEIPT_CALLBACK_OUTCOME="failure",
     ))
 
-    assert result["status"] == "delivered_reconciliation_incomplete"
-    assert result["failure"] is True
+    assert result["status"] == "delivered_local_snapshot_pages_pending"
+    assert result["failure"] is False
+    assert result["reason"].endswith("pages_and_callback_pending")
     assert result["no_resend"] is True
 
 def test_scheduled_verified_original_release_keeps_delivery_success_while_sync_is_pending() -> None:

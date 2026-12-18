@@ -873,10 +873,11 @@ def configure_mini_app_menus(*, token: str, chat_ids: tuple[str, ...], mini_app_
 def _brief_reply_markup(
     dashboard_url: str, *, target_url: str | None, snapshot_url: str | None,
 ) -> dict[str, object] | None:
-    # TG and Pages must correspond: prefer the published snapshot of this
-    # exact release, then the same release/snapshot dashboard target.
+    # TG and Pages must correspond: prefer the same release/snapshot
+    # Pages dashboard target (new layout); the plain-text snapshot page
+    # is only a fallback when no Pages target was published.
     # A malformed button URL must never kill the message itself.
-    for candidate in (snapshot_url, target_url, dashboard_url):
+    for candidate in (target_url, snapshot_url, dashboard_url):
         if candidate and candidate.startswith("https://"):
             url = candidate if candidate is snapshot_url else versioned_mini_app_url(candidate)
             return {"inline_keyboard": [[mini_app_button(url)]]}

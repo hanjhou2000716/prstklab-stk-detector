@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, time, timedelta
 from functools import lru_cache
+from os import environ
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -70,9 +71,22 @@ def is_manual_explicit_resend(context: Mapping[str, object]) -> bool:
     identity and all downstream data/delivery gates remain fail-closed.
     """
     trigger = str(context.get("trigger_kind") or "").strip().casefold()
+    reason = str(context.get("resolution_reason") or "").strip()
+    if trigger or reason:
+        # Explicit context wins: a manual ``auto`` dispatch (trigger set,
+        # reason not the explicit anchor) must not be upgraded by env.
+        return (
+            trigger in {"workflow_dispatch", "manual"}
+            and reason == "manual_explicit_anchor_slot"
+        )
+    # Some workflow steps rebuild a minimal context (slot/date/anchor
+    # only), dropping trigger_kind/resolution_reason.  A manual
+    # force+notify dispatch is still an explicit resend; scheduled and
+    # other events never are.
     return (
-        trigger in {"workflow_dispatch", "manual"}
-        and str(context.get("resolution_reason") or "") == "manual_explicit_anchor_slot"
+        environ.get("GITHUB_EVENT_NAME", "").strip().casefold() == "workflow_dispatch"
+        and environ.get("FORCE", "").strip().casefold() == "true"
+        and environ.get("NOTIFY", "").strip().casefold() == "true"
     )
 
 

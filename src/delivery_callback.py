@@ -13,6 +13,7 @@ import hmac
 import json
 import os
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -63,13 +64,27 @@ def _post_callback(url: str, backend: str, payload: dict[str, object]) -> None:
         raise RuntimeError(f"{backend} delivery receipt secret is not configured")
     body = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     signature = "sha256=" + hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
-    response = requests.post(
-        url,
-        data=body,
-        headers={"Content-Type": "application/json", "X-PRSTK-Signature": signature},
-        timeout=15,
-    )
-    response.raise_for_status()
+    # Bounded retry for transient transport/5xx failures only; a 4xx is
+    # a configuration/signature problem and retrying cannot fix it.
+    for attempt in range(3):
+        try:
+            response = requests.post(
+                url,
+                data=body,
+                headers={"Content-Type": "application/json", "X-PRSTK-Signature": signature},
+                timeout=15,
+            )
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt == 2:
+                raise
+            time.sleep(0.5 * (attempt + 1))
+            continue
+        status = getattr(response, "status_code", None)
+        if isinstance(status, int) and 500 <= status < 600 and attempt < 2:
+            time.sleep(0.5 * (attempt + 1))
+            continue
+        response.raise_for_status()
+        return
 
 
 def _financialjuice_trace() -> dict[str, object] | None:

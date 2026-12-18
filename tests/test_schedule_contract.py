@@ -14,6 +14,7 @@ from src.schedule_contract import (
     build_scheduled_dispatch_payload,
     creator_batch_cutoff,
     creator_batch_late_end,
+    is_manual_explicit_resend,
     validate_scheduled_context,
 )
 from src.scheduled_brief import resolve_schedule_diagnostic, resolve_slot_context
@@ -277,3 +278,42 @@ def test_future_schedule_anchor_is_rejected_instead_of_clamped_to_zero_delay():
     )
     assert result["contract_status"] == "invalid"
     assert result["reason"] == "invalid_schedule_context:future_scheduled_for_at"
+
+
+def test_manual_explicit_resend_env_fallback_for_minimal_context(monkeypatch):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("FORCE", "true")
+    monkeypatch.setenv("NOTIFY", "true")
+    minimal = {"effective_slot": "us_premarket", "slot_date": "2026-12-18"}
+    assert is_manual_explicit_resend(minimal) is True
+    # Explicit context wins over env: manual auto is not a resend.
+    assert is_manual_explicit_resend({
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_auto_phase",
+    }) is False
+    assert is_manual_explicit_resend({
+        "trigger_kind": "workflow_dispatch",
+    }) is False
+    assert is_manual_explicit_resend({
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_explicit_anchor_slot",
+    }) is True
+
+
+@pytest.mark.parametrize(
+    ("event", "force", "notify"),
+    [
+        ("schedule", "true", "true"),
+        ("workflow_dispatch", "false", "true"),
+        ("workflow_dispatch", "true", "false"),
+        ("workflow_dispatch", "", "true"),
+        ("workflow_dispatch", "true", ""),
+    ],
+)
+def test_manual_explicit_resend_env_fallback_requires_dispatch_force_notify(
+    monkeypatch, event, force, notify,
+):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+    monkeypatch.setenv("FORCE", force)
+    monkeypatch.setenv("NOTIFY", notify)
+    assert is_manual_explicit_resend({}) is False
