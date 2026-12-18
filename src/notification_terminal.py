@@ -406,17 +406,8 @@ def evaluate_official_terminal(values: Mapping[str, str]) -> dict[str, Any]:
             values, "official", status="failed", reason="prepared_release_not_current",
             expected=True, failure=True,
         )
-    if _text(values, "DEPLOYMENT_AVAILABLE") != "true":
-        code = _text(values, "DEPLOYMENT_ERROR_CODE", "unavailable")
-        return _result(
-            values, "official", status="failed", reason=f"pages_deployment_{code}",
-            expected=True, failure=True,
-        )
-    if _text(values, "RELEASE_GATE_ALLOWED") != "true":
-        return _result(
-            values, "official", status="failed", reason="public_release_gate_blocked",
-            expected=True, failure=True,
-        )
+    # Telegram delivery does not depend on Pages: a deployment or public
+    # release-gate failure never overrides the sender outcome below.
 
     isolated_candidates = _count(values, "CANDIDATE_INCIDENT_COUNT") or 0
     failed_events = _count(values, "BATCH_FAILED_EVENT_COUNT") or 0
@@ -428,8 +419,6 @@ def evaluate_official_terminal(values: Mapping[str, str]) -> dict[str, Any]:
         # resend while the exact recipient ledger is reconciled.
         if _flag(values, "SEND_SENT") and (
             _text(values, "LEDGER_OUTCOME") != "success"
-            or _text(values, "RECONCILED_DEPLOYMENT_AVAILABLE") != "true"
-            or _text(values, "RECONCILED_RELEASE_GATE_OUTCOME") != "success"
             or _text(values, "RECEIPT_OUTCOME") != "success"
         ):
             return _result(
@@ -470,8 +459,6 @@ def evaluate_official_terminal(values: Mapping[str, str]) -> dict[str, Any]:
         )
     if _flag(values, "SEND_SENT") and (
         _text(values, "LEDGER_OUTCOME") != "success"
-        or _text(values, "RECONCILED_DEPLOYMENT_AVAILABLE") != "true"
-        or _text(values, "RECONCILED_RELEASE_GATE_OUTCOME") != "success"
     ):
         return _result(
             values, "official", status="delivered_reconciliation_incomplete",
@@ -486,7 +473,7 @@ def evaluate_official_terminal(values: Mapping[str, str]) -> dict[str, Any]:
         )
     return _result(
         values, "official", status="delivered",
-        reason="recipient_receipt_and_public_release_reconciled", expected=True,
+        reason="recipient_receipt_verified", expected=True, no_resend=True,
     )
 
 
@@ -705,17 +692,10 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
             reason="telegram_recipients_and_durable_receipts_verified_pages_pending",
             expected=True, failure=False, no_resend=True,
         )
-    if _text(values, "PAGES_DEPLOYMENT_AVAILABLE") != "true":
-        return _result(
-            values, "scheduled", status="failed",
-            reason=f"pages_deployment_{_text(values, 'PAGES_DEPLOYMENT_ERROR_CODE', 'unavailable')}",
-            expected=True, failure=True,
-        )
-    if _text(values, "GATE_ALLOWED") != "true":
-        return _result(
-            values, "scheduled", status="failed", reason="public_release_gate_blocked",
-            expected=True, failure=True,
-        )
+    # Telegram delivery does not depend on Pages: deployment availability
+    # and the public release gate are publication diagnostics only. The
+    # sender outcome below is authoritative; a report that was not
+    # delivered fails with the sender reason, never pages_deployment_*.
     delivered = _count(values, "DELIVERED_COUNT")
     failed = _count(values, "FAILED_COUNT")
     if (
@@ -752,15 +732,6 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
             expected=True, failure=True, no_resend=True,
         )
     if (
-        _text(values, "RECONCILED_DEPLOYMENT_VERIFIED") != "true"
-        or _text(values, "RECONCILED_GATE_ALLOWED") != "true"
-    ):
-        return _result(
-            values, "scheduled", status="delivered_reconciliation_incomplete",
-            reason="post_send_public_release_not_reconciled_do_not_resend",
-            expected=True, failure=True, no_resend=True,
-        )
-    if (
         _flag(values, "RECEIPT_ENDPOINT_CONFIGURED")
         and _text(values, "RECEIPT_CALLBACK_OUTCOME") != "success"
     ):
@@ -769,22 +740,9 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
             reason="configured_receipt_callback_failed_do_not_resend",
             expected=True, failure=True, no_resend=True,
         )
-    if _flag(values, "RECONCILED_GATE_PUBLIC_SYNC_PENDING"):
-        original_release = _text(values, "RECONCILED_GATE_VERIFIED_ORIGINAL_RELEASE_ID")
-        if _text(values, "RECONCILED_GATE_ALLOWED") != "true" or not original_release:
-            return _result(
-                values, "scheduled", status="delivered_reconciliation_incomplete",
-                reason="public_sync_pending_without_verified_original_release_do_not_resend",
-                expected=True, failure=True, no_resend=True,
-            )
-        return _result(
-            values, "scheduled", status="delivered_public_sync_pending",
-            reason="original_public_notification_and_durable_receipt_verified_receipt_release_sync_pending",
-            expected=True, failure=False, no_resend=True,
-        )
     return _result(
         values, "scheduled", status="delivered",
-        reason="recipient_receipt_and_public_release_reconciled", expected=True,
+        reason="recipient_receipt_verified", expected=True, no_resend=True,
     )
 
 

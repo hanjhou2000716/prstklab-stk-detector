@@ -185,7 +185,9 @@ def test_official_delivery_requires_every_persistent_stage() -> None:
     assert complete["failure"] is False
     assert missing_receipt["failure"] is True
     assert missing_receipt["no_resend"] is True
-    assert incomplete_reconciliation["status"] == "delivered_reconciliation_incomplete"
+    # Pages reconciliation is publication diagnostics, not a TG gate.
+    assert incomplete_reconciliation["status"] == "delivered"
+    assert incomplete_reconciliation["failure"] is False
     assert incomplete_reconciliation["no_resend"] is True
 
 
@@ -364,7 +366,8 @@ def test_second_scheduled_trigger_cannot_resend_after_public_reconciliation_fail
     terminal = evaluate_scheduled_terminal(scheduled(
         DELIVERED_COUNT="4", RECONCILED_DEPLOYMENT_VERIFIED="false", RECONCILED_GATE_ALLOWED="false",
     ))
-    assert terminal["status"] == "delivered_reconciliation_incomplete" and terminal["no_resend"]
+    assert terminal["status"] == "delivered" and terminal["no_resend"]
+    assert terminal["failure"] is False
     persisted = stored.copy()
     calls.clear()
     second = trigger("second")
@@ -444,7 +447,7 @@ def test_scheduled_verified_original_release_keeps_delivery_success_while_sync_i
         RECONCILED_GATE_VERIFIED_ORIGINAL_RELEASE_ID="release-original",
     ))
 
-    assert result["status"] == "delivered_public_sync_pending"
+    assert result["status"] == "delivered"
     assert result["expected"] is True
     assert result["failure"] is False
     assert result["no_resend"] is True
@@ -784,3 +787,41 @@ def test_expired_summary_includes_the_original_anchor_and_deadline(tmp_path) -> 
     assert "schedule_expiry: expired_scheduled_occurrence" in summary
     assert "anchor=2026-10-06T06:00:00+08:00" in summary
     assert "deadline=2026-10-06T06:30:00+08:00" in summary
+
+
+def test_scheduled_pages_outage_never_blocks_or_masks_delivery() -> None:
+    delivered = evaluate_scheduled_terminal(scheduled(
+        PAGES_DEPLOYMENT_AVAILABLE="false",
+        PAGES_DEPLOYMENT_ERROR_CODE="unavailable",
+        GATE_ALLOWED="false",
+        RECONCILED_DEPLOYMENT_VERIFIED="false",
+        RECONCILED_GATE_ALLOWED="false",
+    ))
+    assert delivered["status"] == "delivered"
+    assert delivered["failure"] is False
+
+    not_delivered = evaluate_scheduled_terminal(scheduled(
+        PAGES_DEPLOYMENT_AVAILABLE="false",
+        PAGES_DEPLOYMENT_ERROR_CODE="unavailable",
+        GATE_ALLOWED="false",
+        SEND_OUTCOME="skipped",
+        SEND_STATUS="",
+        SEND_REASON="sender_not_run",
+        DELIVERY_STATUS="",
+        DELIVERED_COUNT="0",
+    ))
+    assert not_delivered["failure"] is True
+    assert "pages_deployment" not in not_delivered["reason"]
+    assert "sender_not_run" in not_delivered["reason"]
+
+
+def test_official_pages_outage_never_blocks_delivery() -> None:
+    result = evaluate_official_terminal(official(
+        DEPLOYMENT_AVAILABLE="false",
+        DEPLOYMENT_ERROR_CODE="unavailable",
+        RELEASE_GATE_ALLOWED="false",
+        RECONCILED_DEPLOYMENT_AVAILABLE="false",
+        RECONCILED_RELEASE_GATE_OUTCOME="skipped",
+    ))
+    assert result["status"] == "delivered"
+    assert result["failure"] is False

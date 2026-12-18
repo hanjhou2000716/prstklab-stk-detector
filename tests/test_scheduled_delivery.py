@@ -1705,8 +1705,7 @@ def test_routine_report_uses_local_snapshot_when_pages_is_unavailable(
     )
 
     text = output.read_text(encoding="utf-8")
-    assert len(gate_calls) == 2
-    assert gate_calls[1]["public_url"] is None
+    assert len(gate_calls) == 1
     assert captured["target_url"] is None
     assert captured["include_dashboard_button"] is False
     assert "sent=true" in text
@@ -1741,9 +1740,12 @@ def test_non_routine_alert_falls_back_without_pages(tmp_path, monkeypatch):
     assert "reason=release_gate_blocked" not in result
 
 
-def test_local_snapshot_fallback_fails_closed_on_identity_mismatch(
+def test_local_snapshot_fallback_sends_despite_gate_identity_mismatch(
     tmp_path, monkeypatch,
 ):
+    # Telegram must not depend on Pages or the release gate: even a gate
+    # identity mismatch falls back to the locally prepared snapshot,
+    # text-only without a Pages button.
     snapshot_path = tmp_path / "market.json"
     manifest_path = tmp_path / "release-manifest.json"
     output = tmp_path / "output"
@@ -1753,29 +1755,60 @@ def test_local_snapshot_fallback_fails_closed_on_identity_mismatch(
         "briefing": _routine_report_briefing(),
     }), encoding="utf-8")
     manifest_path.write_text("{}", encoding="utf-8")
-    gate_calls = []
     monkeypatch.setattr(
         scheduled_delivery, "_scheduled_send_window",
         lambda *_args: (True, "within_delivery_window"),
     )
-    monkeypatch.setattr(scheduled_delivery, "verify_release_for_delivery", lambda **kwargs: (
-        gate_calls.append(kwargs) or ReleaseGateResult(
+    monkeypatch.setattr(
+        scheduled_delivery, "verify_release_for_delivery", lambda **_kwargs: ReleaseGateResult(
             False, release_id="release-other", snapshot_id="market-12345678",
             errors=("release identity mismatch",), error_category="contract_mismatch",
-        )
-    ))
-    monkeypatch.setattr(
-        scheduled_delivery, "send_text_briefs_audited",
-        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("must fail closed")),
+        ),
     )
+    monkeypatch.setattr(
+        scheduled_delivery, "event_source_url",
+        lambda _event: "https://example.test/original",
+    )
+    monkeypatch.setattr(scheduled_delivery, "write_event_lock_key", lambda *_args: None)
+
+    class FakeLedger:
+        def delivery_history(self):
+            return []
+        def claim_scheduled_brief(self, *_args, **_kwargs):
+            return {
+                "status": "claimed",
+                "notification_key": "scheduled-anchor:taiwan:2026-11-19:morning",
+                "pending_recipient_hashes": [],
+            }
+        def complete_notification_claim(self, *_args, **_kwargs):
+            return None
+        def record_delivery(self, payload, **_kwargs):
+            return payload
+        def save(self):
+            return None
+    monkeypatch.setattr(scheduled_delivery, "EventLedger", FakeLedger)
+
+    captured = {}
+    def sender(**kwargs):
+        captured.update(kwargs)
+        return (TextDeliveryReceipt(
+            kwargs["alert_id"], kwargs["release_id"], kwargs["snapshot_id"],
+            "recipient-hash", "delivered", message_id=9,
+            observation_id=kwargs.get("observation_id", ""),
+        ),)
+    monkeypatch.setattr(scheduled_delivery, "send_text_briefs_audited", sender)
 
     scheduled_delivery.send(
         snapshot_path, "pre_open", manifest_path,
         public_url="https://example.test/pages", allow_local_snapshot_fallback=True,
     )
 
-    assert len(gate_calls) == 1
-    assert "sent=false" in output.read_text(encoding="utf-8")
+    text = output.read_text(encoding="utf-8")
+    assert captured["target_url"] is None
+    assert captured["include_dashboard_button"] is False
+    assert "sent=true" in text
+    assert "delivery_mode=local_prepared_snapshot_no_pages" in text
+
 
 def test_delayed_brief_event_anchor_keeps_the_original_scheduled_slot():
     event = scheduled_delivery._briefing_delivery_event(
