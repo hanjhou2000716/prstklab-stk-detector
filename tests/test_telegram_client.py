@@ -930,17 +930,23 @@ def telegram_client_guard_reservation(allowed, status, attempt_id):
     return GuardReservation(allowed, status, attempt_id)
 
 
-def test_audited_text_delivery_rejects_empty_recipients_invalid_risk_and_bad_summary():
+def test_audited_text_delivery_rejects_empty_recipients_and_bad_summary_normalizes_invalid_risk(monkeypatch):
     with pytest.raises(ValueError, match="recipient list"):
         send_text_briefs_audited(
             token="token", chat_ids=(), text="事件。", dashboard_url="https://example.test",
             alert_id="a", release_id="r", snapshot_id="s",
         )
-    with pytest.raises(ValueError, match="R0-R4"):
-        send_text_briefs_audited(
-            token="token", chat_ids=("1",), text="事件。", dashboard_url="https://example.test",
-            alert_id="a", release_id="r", snapshot_id="s", prstk_risk_level="bad",
-        )
+    # Invalid risk level is normalized to R2 at the last mile instead of
+    # killing the report (PR #1285 dismantled that gate).
+    response = Mock(ok=True, status_code=200)
+    response.json.return_value = {"ok": True, "result": {"message_id": 7}}
+    monkeypatch.setattr("src.telegram_client.requests.post", Mock(return_value=response))
+    receipt, = send_text_briefs_audited(
+        token="token", chat_ids=("1",), text="事件。", dashboard_url="https://example.test",
+        alert_id="a", release_id="r", snapshot_id="s", prstk_risk_level="bad",
+    )
+    assert receipt.status == "delivered"
+    assert receipt.prstk_risk_level == "R2"
     with pytest.raises(ValueError, match="不完整"):
         send_text_briefs_audited(
             token="token", chat_ids=("1",), text="📊 晨報｜", dashboard_url="https://example.test",
