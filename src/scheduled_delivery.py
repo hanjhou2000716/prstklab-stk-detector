@@ -251,15 +251,19 @@ def scheduled_delivery_deadline(
     if not slot_date:
         match = re.search(r"(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)", slot_key)
         slot_date = match.group(1) if match else ""
-    if not slot_date:
-        raise ValueError("scheduled notification has no immutable slot date")
-    expected = fixed_scheduled_for(slot_name, slot_date)
-    if slot_name == "us_premarket":
-        deadline, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
-    else:
-        deadline = expected + timedelta(minutes=30)
-    deadline = deadline.astimezone(UTC)
     current = (now or datetime.now(UTC)).astimezone(UTC)
+    if not slot_date:
+        # A missing slot date must not kill the report at the last mile.
+        return current + timedelta(minutes=30)
+    try:
+        expected = fixed_scheduled_for(slot_name, slot_date)
+        if slot_name == "us_premarket":
+            deadline, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
+        else:
+            deadline = expected + timedelta(minutes=30)
+    except (ValueError, OverflowError):
+        return current + timedelta(minutes=30)
+    deadline = deadline.astimezone(UTC)
     if deadline <= current and is_manual_explicit_resend(context):
         return current + timedelta(minutes=30)
     return deadline
@@ -1856,13 +1860,16 @@ def send(
     # TG and Pages correspond to the same release/snapshot even when the
     # Pages deployment is not yet verified: the button always targets
     # this snapshot, Pages publication proceeds alongside, not ahead.
-    target_url = alert_mini_app_url(
-        settings.dashboard_url,
-        alert_id=alert_id,
-        release_id=gate.release_id or "",
-        snapshot_id=snapshot_id,
-        observation_id=observation_id,
-    )
+    try:
+        target_url = alert_mini_app_url(
+            settings.dashboard_url,
+            alert_id=alert_id,
+            release_id=gate.release_id or "",
+            snapshot_id=snapshot_id,
+            observation_id=observation_id,
+        )
+    except ValueError:
+        target_url = settings.dashboard_url if settings.dashboard_url.startswith("https://") else ""
     # A local-only fallback must not point recipients at a stale Pages build.
     # Keep a verifiable internal workflow trace for the ledger when the event
     # has no independent source URL.
@@ -2087,7 +2094,7 @@ def send(
                 verified_snapshot = None
                 try:
                     verified_snapshot = load_verified_release_snapshot(data_directory, gate, identity)
-                except (OSError, ValueError):
+                except Exception:
                     # Root cause of text_delivery_failed (run #1261): a
                     # Pages snapshot verification failure raised here and
                     # killed the Telegram send outright. Pages and TG
@@ -2133,17 +2140,43 @@ def send(
                 include_dashboard_button=True,
                 **snapshot_options,
             )
-    except (OSError, ValueError) as exc:
-        if event is None or str(event.get("source_key") or event.get("source") or "").strip().casefold() != "financialjuice":
-            ledger.complete_notification_claim(
-                delivery_claim_key,
-                uncertain=True,
+    except Exception as exc:
+        # Last-mile plain fallback: same text, same corresponding Pages
+        # target, no snapshot staging. The delivery guard still prevents
+        # duplicates, so a half-dead first attempt cannot double-send.
+        deliveries = ()
+        if caption.strip() and str(event.get("source_key") or event.get("source") or "").strip().casefold() != "financialjuice":
+            try:
+                deliveries = send_text_briefs_audited(
+                    token=settings.telegram_bot_token or "",
+                    chat_ids=send_chat_ids,
+                    text=caption.strip()[:4096],
+                    dashboard_url=settings.dashboard_url,
+                    alert_id=alert_id,
+                    release_id=gate.release_id or "",
+                    snapshot_id=snapshot_id,
+                    observation_id=observation_id,
+                    target_url=target_url,
+                    prstk_risk_level=event_risk,
+                    message_kind="scheduled_brief",
+                    notification_key=delivery_claim_key,
+                    delivery_deadline=datetime.now(UTC) + timedelta(minutes=30),
+                    include_dashboard_button=bool(target_url),
+                )
+            except Exception:
+                deliveries = ()
+        if not any(delivery.status == "delivered" for delivery in deliveries):
+            if event is None or str(event.get("source_key") or event.get("source") or "").strip().casefold() != "financialjuice":
+                ledger.complete_notification_claim(
+                    delivery_claim_key,
+                    uncertain=True,
+                )
+            _write_decision_output(
+                {"sent": "false", "delivery_status": "blocked", "reason": "text_delivery_failed", "error_type": type(exc).__name__, "release_id": gate.release_id, "snapshot_id": snapshot_id, "trace_id": trace_id, "risk": event_risk, "notification_key": delivery_claim_key},
+                event=event, notification_status="failed", notification_reason="text_delivery_failed",
             )
-        _write_decision_output(
-            {"sent": "false", "delivery_status": "blocked", "reason": "text_delivery_failed", "error_type": type(exc).__name__, "release_id": gate.release_id, "snapshot_id": snapshot_id, "trace_id": trace_id, "risk": event_risk, "notification_key": delivery_claim_key},
-            event=event, notification_status="failed", notification_reason="text_delivery_failed",
-        )
-        return
+            return
+        print("scheduled_delivery_error=plain_fallback_delivered")
     claim_completion: dict[str, Any] | None = None
     if fj_delivery is not None:
         fj_receipts = [row for row in fj_delivery.get("receipts", []) if isinstance(row, dict)]

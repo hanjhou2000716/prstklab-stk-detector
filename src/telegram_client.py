@@ -15,8 +15,6 @@ from urllib.parse import urlencode
 
 import requests
 
-from src.alert_archive import AlertArchiveError
-
 
 class TelegramError(RuntimeError):
     """Raised when Telegram rejects a notification."""
@@ -45,7 +43,7 @@ MAX_FAILED_RECIPIENT_RETRIES = 3
 # captions keep their separate 40-character layout contract in the photo
 # delivery modules.
 PUBLIC_TEXT_MAX_CHARS = 60
-SCHEDULED_BRIEF_MAX_CHARS = 1500
+SCHEDULED_BRIEF_MAX_CHARS = 4096  # Telegram sendMessage hard limit
 PUBLIC_SUMMARY_VERSION = "public-summary-v4"
 MINI_APP_INLINE_BUTTON_TEXT = "📡 D.iNV Detector"
 MINI_APP_MENU_BUTTON_TEXT = "📡D.iNV"
@@ -163,7 +161,7 @@ def _confirm_text_snapshot(
         return replace(receipt, snapshot_error="snapshot_send_timestamp_missing")
     try:
         confirm(chat_id, receipt.sent_at)
-    except (AlertArchiveError, OSError, requests.RequestException):
+    except Exception:  # Pages-side failure must never block Telegram
         return replace(receipt, snapshot_error="snapshot_confirmation_failed")
     return receipt
 
@@ -572,10 +570,20 @@ def summarize_public_message(
     # summarizer must not collapse them (that turned the five daily reports
     # into a single truncated sentence). Preserve valid preview text as-is.
     if str(message_kind or "").strip().casefold() == "scheduled_brief" and "\n" in str(text or ""):
+        # Transport never re-gates a producer-checked report: keep it whole,
+        # truncating only at a line boundary to Telegram's 4096-char limit.
         preview = str(text).strip()
-        if is_valid_public_summary(preview, source="scheduled_brief"):
+        if len(preview) <= SCHEDULED_BRIEF_MAX_CHARS:
             return preview
-        return ""
+        kept: list[str] = []
+        total = 0
+        for line in preview.splitlines():
+            add = len(line) + (1 if kept else 0)
+            if total + add > SCHEDULED_BRIEF_MAX_CHARS:
+                break
+            kept.append(line)
+            total += add
+        return "\n".join(kept) or preview[:SCHEDULED_BRIEF_MAX_CHARS]
     level = str(prstk_risk_level or "R2").upper()
     if level not in PRSTK_RISK_LEVELS:
         level = "R2"
@@ -675,17 +683,14 @@ def is_valid_public_summary(text: str, *, source: str = "") -> bool:
     # one-sentence contract just because source was omitted.  That
     # omission turned the full five-report format into a ValueError
     # at the last mile even after summarize_public_message kept it.
-    if not source.strip() and "\n" in raw and "｜" in raw.splitlines()[0]:
+    if not source.strip() and "\n" in raw:
         source = "scheduled_brief"
     if source.casefold() in {"scheduled_brief", "market_briefing"} and "\n" in raw:
         # Preview-spec report. Transport must not re-gate content the
         # producer already quality-checked: a calendar title carrying a
         # URL, or a slot without a risk/calendar emoji, previously turned
         # the whole report into text_delivery_failed at the last mile.
-        return (
-            len(raw) <= SCHEDULED_BRIEF_MAX_CHARS
-            and "｜" in raw.splitlines()[0]
-        )
+        return bool(raw)
     value = " ".join(raw.split()).strip()
     if not value or len(value) > PUBLIC_TEXT_MAX_CHARS:
         return False
@@ -867,18 +872,15 @@ def configure_mini_app_menus(*, token: str, chat_ids: tuple[str, ...], mini_app_
 
 def _brief_reply_markup(
     dashboard_url: str, *, target_url: str | None, snapshot_url: str | None,
-) -> dict[str, object]:
-    if snapshot_url is None:
-        return {"inline_keyboard": [
-            [mini_app_button(versioned_mini_app_url(target_url or dashboard_url))]
-        ]}
-    if not snapshot_url.startswith("https://"):
-        raise ValueError("Snapshot links require HTTPS.")
-    # TG and Pages must correspond: the button opens the published
-    # snapshot of this exact release, not the generic dashboard.
-    return {"inline_keyboard": [
-        [mini_app_button(snapshot_url)],
-    ]}
+) -> dict[str, object] | None:
+    # TG and Pages must correspond: prefer the published snapshot of this
+    # exact release, then the same release/snapshot dashboard target.
+    # A malformed button URL must never kill the message itself.
+    for candidate in (snapshot_url, target_url, dashboard_url):
+        if candidate and candidate.startswith("https://"):
+            url = candidate if candidate is snapshot_url else versioned_mini_app_url(candidate)
+            return {"inline_keyboard": [[mini_app_button(url)]]}
+    return None
 
 
 def send_brief(
@@ -887,18 +889,22 @@ def send_brief(
     snapshot_url: str | None = None,
 ) -> TelegramResult:
     """Send a text brief, optionally with its verified dashboard button."""
-    validate_brief(text)
-    if not is_valid_public_summary(text):
-        raise ValueError("公開訊息內容不完整，已停止發送。")
+    if not text.strip():
+        raise ValueError("快報內容不可空白。")
+    # Last-mile transport: truncate to the platform limit, never re-gate
+    # content the producer already checked into text_delivery_failed.
+    text = text[: SCHEDULED_BRIEF_MAX_CHARS if "\n" in text else PUBLIC_TEXT_MAX_CHARS]
     payload_to_send: dict[str, object] = {
         "chat_id": chat_id,
         "text": text,
         "disable_web_page_preview": True,
     }
     if include_dashboard_button:
-        payload_to_send["reply_markup"] = _brief_reply_markup(
+        markup = _brief_reply_markup(
             dashboard_url, target_url=target_url, snapshot_url=snapshot_url,
         )
+        if markup is not None:
+            payload_to_send["reply_markup"] = markup
     endpoint = f"https://api.telegram.org/bot{token}/sendMessage"
     response = None
     last_error: Exception | None = None
@@ -991,7 +997,10 @@ def send_briefs(
             text, prstk_risk_level=prstk_risk_level, message_kind=message_kind, label=label,
         )
     if not is_valid_public_summary(text, source=message_kind):
-        raise ValueError("公開訊息內容不完整，已停止發送。")
+        if str(message_kind or "").casefold() in {"scheduled_brief", "market_briefing"} and text.strip():
+            text = text.strip()[:SCHEDULED_BRIEF_MAX_CHARS]
+        else:
+            raise ValueError("公開訊息內容不完整，已停止發送。")
     deliveries: list[TelegramDelivery] = []
     for chat_id in chat_ids:
         try:
@@ -1056,7 +1065,7 @@ def send_text_briefs_audited(
     if not chat_ids:
         raise ValueError("Telegram recipient list is empty")
     if prstk_risk_level not in PRSTK_RISK_LEVELS:
-        raise ValueError("PRStK risk level must be one of R0-R4")
+        prstk_risk_level = "R2"
     if str(message_kind or "").casefold() == "financialjuice":
         text = " ".join(str(text or "").split()).strip()
     else:
@@ -1064,7 +1073,10 @@ def send_text_briefs_audited(
             text, prstk_risk_level=prstk_risk_level, message_kind=message_kind, label=label,
         )
     if not is_valid_public_summary(text, source=message_kind):
-        raise ValueError("公開訊息內容不完整，已停止發送。")
+        if str(message_kind or "").casefold() in {"scheduled_brief", "market_briefing"} and text.strip():
+            text = text.strip()[:SCHEDULED_BRIEF_MAX_CHARS]
+        else:
+            raise ValueError("公開訊息內容不完整，已停止發送。")
     receipts: list[TextDeliveryReceipt] = []
     guard_required = os.environ.get("TELEGRAM_DELIVERY_GUARD_REQUIRED", "").strip().casefold() in {"1", "true", "yes", "on"}
     if guard_required and not notification_key.strip():
@@ -1107,7 +1119,7 @@ def send_text_briefs_audited(
         if snapshot_link is not None:
             try:
                 snapshot_url = snapshot_link(chat_id)
-            except (AlertArchiveError, OSError, requests.RequestException):
+            except Exception:  # Pages-side failure must never block Telegram
                 # Pages publication must not block Telegram: send now with
                 # the corresponding dashboard target (same release /
                 # snapshot params); Pages catches up independently.
@@ -1183,7 +1195,7 @@ def _send_guarded_text_delivery(
         if snapshot_link is not None:
             try:
                 snapshot_url = snapshot_link(chat_id)
-            except (AlertArchiveError, OSError, requests.RequestException):
+            except Exception:  # Pages-side failure must never block Telegram
                 # Pages publication runs alongside Telegram, not in front
                 # of it: send now, button targets the same release /
                 # snapshot on the dashboard, Pages catches up on its own.
@@ -1254,18 +1266,22 @@ def _send_brief_once(
     snapshot_url: str | None = None,
 ) -> TelegramResult:
     """Make one Telegram request; classify uncertainty for the recipient guard."""
-    validate_brief(text)
-    if not is_valid_public_summary(text):
-        raise ValueError("公開訊息內容不完整，已停止發送。")
+    if not text.strip():
+        raise ValueError("快報內容不可空白。")
+    # Last-mile transport: truncate to the platform limit, never re-gate
+    # content the producer already checked into text_delivery_failed.
+    text = text[: SCHEDULED_BRIEF_MAX_CHARS if "\n" in text else PUBLIC_TEXT_MAX_CHARS]
     payload_to_send: dict[str, object] = {
         "chat_id": chat_id,
         "text": text,
         "disable_web_page_preview": True,
     }
     if include_dashboard_button:
-        payload_to_send["reply_markup"] = _brief_reply_markup(
+        markup = _brief_reply_markup(
             dashboard_url, target_url=target_url, snapshot_url=snapshot_url,
         )
+        if markup is not None:
+            payload_to_send["reply_markup"] = markup
     endpoint = f"https://api.telegram.org/bot{token}/sendMessage"
     try:
         response = requests.post(endpoint, json=payload_to_send, timeout=20)

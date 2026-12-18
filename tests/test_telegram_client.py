@@ -1448,3 +1448,39 @@ def test_preview_report_without_risk_calendar_emoji_still_sends():
     text = "🌆 美股盤後｜12/18\n期貨三指數：NQ +0.5%\n來源 https://example.test/x"
     assert is_valid_public_summary(text, source="scheduled_brief") is True
     assert summarize_public_message(text, message_kind="scheduled_brief") == text
+
+
+def test_preview_over_1500_chars_still_sends():
+    # Regression: the 1500-char transport cap turned a full preview-spec
+    # report into text_delivery_failed; Telegram allows 4096.
+    text = "🌆 美股盤前 12/18\n" + "\n".join(f"標的{i} 報價與判讀說明文字" for i in range(120))
+    assert len(text) > 1500
+    assert is_valid_public_summary(text, source="scheduled_brief") is True
+    assert is_valid_public_summary(text) is True
+    assert summarize_public_message(text, message_kind="scheduled_brief") == text
+
+
+def test_preview_over_telegram_limit_truncates_at_line_boundary():
+    text = "🌆 美股盤前 12/18\n" + "\n".join("x" * 100 for _ in range(60))
+    result = summarize_public_message(text, message_kind="scheduled_brief")
+    assert result and len(result) <= 4096
+    assert result.splitlines()[-1] == "x" * 100
+
+
+def test_snapshot_link_value_error_still_sends(monkeypatch):
+    response = Mock(ok=True, status_code=200)
+    response.json.return_value = {"ok": True, "result": {"message_id": 7}}
+    monkeypatch.setattr("src.telegram_client.requests.post", Mock(return_value=response))
+
+    def broken(_chat_id):
+        raise ValueError("snapshot context invalid")
+
+    receipt, = send_text_briefs_audited(
+        token="fixture", chat_ids=("1001",), text="🌆 美股盤前｜12/18\n期貨三指數：NQ +0.5%",
+        dashboard_url="https://example.test/app", alert_id="alert",
+        release_id="release", snapshot_id="snapshot", message_kind="scheduled_brief",
+        target_url="https://example.test/app?release=release&snapshot=snapshot",
+        snapshot_link=broken,
+    )
+    assert receipt.status == "delivered"
+    assert receipt.snapshot_error == "snapshot_publication_failed"
