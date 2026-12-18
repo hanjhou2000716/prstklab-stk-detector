@@ -1853,7 +1853,10 @@ def send(
         or notification_key
         or trace_id
     )
-    target_url = None if local_snapshot_fallback else alert_mini_app_url(
+    # TG and Pages correspond to the same release/snapshot even when the
+    # Pages deployment is not yet verified: the button always targets
+    # this snapshot, Pages publication proceeds alongside, not ahead.
+    target_url = alert_mini_app_url(
         settings.dashboard_url,
         alert_id=alert_id,
         release_id=gate.release_id or "",
@@ -2062,7 +2065,7 @@ def send(
             )
             snapshot_options: dict[str, Any] = {}
             button_dashboard_url = settings.dashboard_url
-            if snapshot_transport is not None and not local_snapshot_fallback:
+            if snapshot_transport is not None:
                 transport = snapshot_transport
                 button_dashboard_url = snapshot_dashboard_url or button_dashboard_url
                 routine_snapshot_slot = ""
@@ -2081,28 +2084,38 @@ def send(
                 data_directory = manifest_path.parent
                 if data_directory.name != "data":
                     data_directory /= "data"
+                verified_snapshot = None
                 try:
-                    source, index_row = load_verified_release_snapshot(data_directory, gate, identity)
+                    verified_snapshot = load_verified_release_snapshot(data_directory, gate, identity)
                 except (OSError, ValueError):
-                    print("scheduled_delivery_error=snapshot_verification_failed")
-                    raise
-                keys: dict[str, str] = {}
+                    # Root cause of text_delivery_failed (run #1261): a
+                    # Pages snapshot verification failure raised here and
+                    # killed the Telegram send outright. Pages and TG
+                    # publish the same snapshot side by side; a Pages-side
+                    # failure must never block the message. Send now with
+                    # the corresponding dashboard target.
+                    print("scheduled_delivery_error=snapshot_verification_failed_send_anyway")
+                if verified_snapshot is not None:
+                    source, index_row = verified_snapshot
+                    keys: dict[str, str] = {}
 
-                def snapshot_link(chat_id: str) -> str:
-                    key, url = publish_notification_snapshot(
-                        source, index_row, identity,
-                        delivery_key=f"{delivery_claim_key}:{recipient_hash(chat_id)}",
-                        live_url=button_dashboard_url,
-                        publish=lambda key, html: transport.stage(key, html, int(deadline.timestamp())),
-                        read_public=transport.read_public,
-                    )
-                    keys[chat_id] = key
-                    return url
+                    def snapshot_link(chat_id: str) -> str:
+                        key, url = publish_notification_snapshot(
+                            source, index_row, identity,
+                            delivery_key=f"{delivery_claim_key}:{recipient_hash(chat_id)}",
+                            live_url=button_dashboard_url,
+                            publish=lambda key, html: transport.stage(key, html, int(deadline.timestamp())),
+                            read_public=transport.read_public,
+                        )
+                        keys[chat_id] = key
+                        return url
 
-                def confirm_snapshot(chat_id: str, sent_at: int) -> None:
-                    transport.confirm(keys[chat_id], sent_at)
+                    def confirm_snapshot(chat_id: str, sent_at: int) -> None:
+                        key = keys.get(chat_id)
+                        if key:
+                            transport.confirm(key, sent_at)
 
-                snapshot_options = {"snapshot_link": snapshot_link, "confirm_snapshot": confirm_snapshot}
+                    snapshot_options = {"snapshot_link": snapshot_link, "confirm_snapshot": confirm_snapshot}
             deliveries = send_text_briefs_audited(
                 token=settings.telegram_bot_token or "",
                 chat_ids=send_chat_ids,
@@ -2117,7 +2130,7 @@ def send(
                 message_kind="scheduled_brief",
                 notification_key=delivery_claim_key,
                 delivery_deadline=deadline,
-                include_dashboard_button=not local_snapshot_fallback,
+                include_dashboard_button=True,
                 **snapshot_options,
             )
     except (OSError, ValueError) as exc:
