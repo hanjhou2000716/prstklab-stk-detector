@@ -1010,6 +1010,7 @@ def _attach_schedule_decision(
 ) -> dict[str, Any]:
     """Persist the latest anchor production/notification decision in Pages."""
     ctx = context if isinstance(context, dict) else {}
+    manual_resend = _manual_resend_context(ctx) and notification_requested is not False
     delivery_obligation, obligation_reason, market_calendar_states = _resolve_delivery_obligation(
         snapshot, slot, ctx, notification_requested=notification_requested,
     )
