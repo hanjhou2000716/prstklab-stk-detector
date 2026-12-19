@@ -32,3 +32,16 @@ def test_mini_app_verifies_snapshot_and_observation_identity():
     assert "canonical_content_hash" in APP
     assert "loadArchivedAlert(snapshot, requestedAlert, requestedRelease, requestedSnapshot, requestedObservation)" in APP
     assert "renderResolvedDeepLink(snapshot, latest)" not in APP
+
+
+def test_mini_app_artifact_fetch_avoids_cors_preflight_and_has_same_origin_fallback():
+    # A Cache-Control request header is not CORS-safelisted; sending it to
+    # raw.githubusercontent.com triggers a preflight the raw host rejects,
+    # so the Telegram WebView reports "Failed to fetch" for an existing
+    # artifact.  Revalidation must rely on the fetch cache mode only.
+    assert '"Cache-Control": "no-cache"' not in APP
+    assert 'cache: revalidate ? "no-cache" : "default"' in APP
+    # The commit-pinned artifact fetch falls back to the same-origin Pages
+    # copy, still gated by the sha256 check.
+    assert "const candidates = [{ url: alertUrl, options: fetchOptions }]" in APP
+    assert "data/${alertPath}?sha=${String(row.sha256)}" in APP
