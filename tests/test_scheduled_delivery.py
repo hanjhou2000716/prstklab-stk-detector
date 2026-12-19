@@ -1912,3 +1912,41 @@ def test_delivery_deadline_missing_slot_date_falls_back():
     now = datetime(2026, 12, 18, 13, 0, tzinfo=UTC)
     deadline = scheduled_delivery.scheduled_delivery_deadline("us_premarket", {}, now=now)
     assert deadline > now
+
+
+def test_manual_us_premarket_non_session_date_anchor_not_unverifiable():
+    # Saturday 2026-12-19: no NYSE session, explicit resend before 21:00.
+    context = {
+        "effective_slot": "us_premarket",
+        "scheduled_slot": "us_premarket",
+        "slot_date": "2026-12-19",
+        "scheduled_for_at": "2026-12-19T21:00:00+08:00",
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_explicit_anchor_slot",
+    }
+    before = datetime.fromisoformat("2026-12-19T18:17:00+08:00")
+    assert scheduled_delivery._scheduled_send_window("us_premarket", context, before) == (
+        True, "manual_explicit_resend_window",
+    )
+    assert scheduled_delivery.scheduled_send_window_remaining_seconds(
+        "us_premarket", context, before,
+    ) == 1800
+    assert scheduled_delivery.scheduled_delivery_deadline(
+        "us_premarket", context, now=before,
+    ) == datetime.fromisoformat("2026-12-19T13:30:00+00:00")
+    # After the clock anchor the manual waiver still applies.
+    after = datetime.fromisoformat("2026-12-19T22:00:00+08:00")
+    assert scheduled_delivery._scheduled_send_window("us_premarket", context, after) == (
+        True, "manual_explicit_resend_window",
+    )
+    # Automatic runs on a non-session date stay fail-closed.
+    automatic = {**context, "trigger_kind": "schedule",
+                 "resolution_reason": "scheduled_anchor_on_time"}
+    assert scheduled_delivery._scheduled_send_window(
+        "us_premarket", automatic, before,
+    ) == (False, "scheduled_anchor_unverifiable")
+    # Declared anchor identity is still verified for manual resends.
+    wrong = {**context, "scheduled_for_at": "2026-12-19T20:00:00+08:00"}
+    assert scheduled_delivery._scheduled_send_window(
+        "us_premarket", wrong, before,
+    ) == (False, "scheduled_anchor_mismatch")

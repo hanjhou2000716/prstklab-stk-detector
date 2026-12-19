@@ -21,6 +21,7 @@ from src.schedule_contract import (
     NEW_YORK,
     SCHEDULE_CONTRACT_VERSION,
     SCHEDULE_TIMEZONE,
+    fixed_clock_anchor,
     fixed_scheduled_for,
     is_manual_explicit_resend,
     scheduled_anchor_key,
@@ -141,11 +142,26 @@ def _durable_delivery_identity(slot: str, context: Mapping[str, object] | None) 
     slot_date = str(slot_context.get("slot_date") or "").strip()
     if not slot_name or not slot_date:
         raise ValueError("scheduled Telegram delivery requires its original slot anchor")
-    anchor = fixed_scheduled_for(slot_name, slot_date)
+    manual = is_manual_explicit_resend(slot_context)
+    try:
+        anchor = fixed_scheduled_for(slot_name, slot_date)
+    except ValueError:
+        if not manual:
+            raise
+        anchor = fixed_clock_anchor(slot_name, slot_date)
     if slot_name == "us_premarket":
-        deadline, _market_close = us_session_bounds(anchor.astimezone(NEW_YORK).date())
+        try:
+            deadline, _market_close = us_session_bounds(anchor.astimezone(NEW_YORK).date())
+        except ValueError:
+            if not manual:
+                raise
+            deadline = anchor + timedelta(minutes=30)
     else:
         deadline = anchor + timedelta(minutes=30)
+    if manual and deadline.astimezone(UTC) <= datetime.now(UTC):
+        # Explicit resend after the anchor: bounded window from now,
+        # matching scheduled_delivery_deadline.
+        deadline = datetime.now(UTC) + timedelta(minutes=30)
     return anchor_key(slot_name, slot_date), deadline.astimezone(UTC)
 
 

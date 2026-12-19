@@ -52,7 +52,13 @@ from src.railway_observation_client import load_railway_observations
 from src.railway_secret import delivery_shared_secret
 from src.refresh_market_data import merge_published_metadata, write_snapshot
 from src.release_gate import verify_release_for_delivery
-from src.schedule_contract import NEW_YORK, fixed_scheduled_for, is_manual_explicit_resend, us_session_bounds
+from src.schedule_contract import (
+    NEW_YORK,
+    fixed_clock_anchor,
+    fixed_scheduled_for,
+    is_manual_explicit_resend,
+    us_session_bounds,
+)
 from src.scheduled_brief import (
     _pick_event,
     _write_output,
@@ -183,7 +189,14 @@ def _scheduled_send_window(slot: str, context: dict[str, Any], now: datetime) ->
     try:
         if not slot_name or not slot_date or not raw_anchor:
             return False, "scheduled_anchor_missing"
-        expected = fixed_scheduled_for(slot_name, slot_date)
+        try:
+            expected = fixed_scheduled_for(slot_name, slot_date)
+        except ValueError:
+            if not is_manual_explicit_resend(context):
+                raise
+            # Non-session date (Saturday us_premarket): identity is the
+            # fixed clock anchor; declared anchor is still verified below.
+            expected = fixed_clock_anchor(slot_name, slot_date)
         declared = datetime.fromisoformat(raw_anchor.replace("Z", "+00:00"))
         if declared.tzinfo is None or declared.utcoffset() is None:
             return False, "scheduled_anchor_invalid"
@@ -201,8 +214,13 @@ def _scheduled_send_window(slot: str, context: dict[str, Any], now: datetime) ->
                 return True, "manual_explicit_resend_window"
             return False, "delivery_before_anchor"
         if slot_name == "us_premarket":
-            market_open, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
-            deadline = market_open.astimezone(UTC)
+            try:
+                market_open, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
+                deadline = market_open.astimezone(UTC)
+            except ValueError:
+                if not is_manual_explicit_resend(context):
+                    raise
+                deadline = (expected + timedelta(minutes=30)).astimezone(UTC)
         else:
             deadline = (expected + timedelta(minutes=30)).astimezone(UTC)
         if instant >= deadline:
@@ -235,9 +253,19 @@ def scheduled_send_window_remaining_seconds(
         return 30 * 60
     slot_name = str(context.get("effective_slot") or slot or "").strip()
     slot_date = str(context.get("slot_date") or "").strip()
-    expected = fixed_scheduled_for(slot_name, slot_date)
+    try:
+        expected = fixed_scheduled_for(slot_name, slot_date)
+    except ValueError:
+        if not is_manual_explicit_resend(context):
+            return 0
+        expected = fixed_clock_anchor(slot_name, slot_date)
     if slot_name == "us_premarket":
-        deadline, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
+        try:
+            deadline, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
+        except ValueError:
+            if not is_manual_explicit_resend(context):
+                return 0
+            deadline = expected + timedelta(minutes=30)
     else:
         deadline = expected + timedelta(minutes=30)
     remaining = (deadline.astimezone(UTC) - now.astimezone(UTC)).total_seconds()
@@ -272,7 +300,13 @@ def scheduled_delivery_deadline(
         else:
             deadline = expected + timedelta(minutes=30)
     except (ValueError, OverflowError):
-        return current + timedelta(minutes=30)
+        if is_manual_explicit_resend(context):
+            try:
+                deadline = fixed_clock_anchor(slot_name, slot_date) + timedelta(minutes=30)
+            except (ValueError, OverflowError):
+                return current + timedelta(minutes=30)
+        else:
+            return current + timedelta(minutes=30)
     deadline = deadline.astimezone(UTC)
     if deadline <= current and is_manual_explicit_resend(context):
         return current + timedelta(minutes=30)
