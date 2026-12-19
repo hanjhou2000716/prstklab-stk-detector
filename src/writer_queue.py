@@ -1593,26 +1593,34 @@ def _scheduled_queue_budget(
         raise WriterQueueError("scheduled_queue_anchor_invalid") from None
     if anchor.tzinfo is None or anchor.utcoffset() is None:
         raise WriterQueueError("scheduled_queue_anchor_invalid")
+    current = (now or datetime.now(UTC)).astimezone(UTC)
+    trigger = str(slot_context.get("trigger_kind") or "").strip().casefold()
+    manual_explicit = (
+        trigger in {"workflow_dispatch", "manual"}
+        and str(slot_context.get("resolution_reason") or "") == "manual_explicit_anchor_slot"
+    )
     if slot == "us_premarket":
         try:
             from src.schedule_contract import NEW_YORK, us_session_bounds
             open_at, _close_at = us_session_bounds(anchor.astimezone(NEW_YORK).date())
             deadline = open_at.astimezone(UTC)
         except (ImportError, OSError, ValueError) as exc:
-            raise WriterQueueError("scheduled_queue_market_deadline_unavailable") from exc
+            if not manual_explicit:
+                raise WriterQueueError("scheduled_queue_market_deadline_unavailable") from exc
+            # An explicit manual resend can name a non-session date (e.g.
+            # Saturday us_premarket verification): there is no exchange
+            # open to reserve against, so grant the requested queue budget
+            # plus the usual prepare/delivery reserve from now, matching
+            # the expired-reserve override below.  Automatic occurrences
+            # stay fail-closed above.
+            deadline = current + timedelta(seconds=max(0, requested_seconds) + 13 * 60)
     else:
         deadline = anchor.astimezone(UTC) + timedelta(minutes=30)
-    current = (now or datetime.now(UTC)).astimezone(UTC)
     # Preserve up to eight minutes for bounded preparation plus the final
     # five-minute publish/public-gate/delivery window.
     available = int((deadline - current).total_seconds()) - 13 * 60
     budget = max(0, min(max(0, requested_seconds), available))
-    trigger = str(slot_context.get("trigger_kind") or "").strip().casefold()
-    if (
-        budget < max(0, requested_seconds)
-        and trigger in {"workflow_dispatch", "manual"}
-        and str(slot_context.get("resolution_reason") or "") == "manual_explicit_anchor_slot"
-    ):
+    if budget < max(0, requested_seconds) and manual_explicit:
         # An operator explicitly dispatching an anchor slot with
         # force+notify is resending a missed report (e.g. pre_open after
         # 09:02 Taipei).  The canonical anchor stays as report identity,

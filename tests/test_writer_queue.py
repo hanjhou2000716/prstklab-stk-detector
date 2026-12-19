@@ -1128,6 +1128,47 @@ def test_manual_explicit_preopen_resend_not_blocked_by_expired_reserve():
     assert deadline == "2026-12-18T05:08:00+00:00"
 
 
+def test_manual_explicit_us_premarket_resend_on_non_session_day_not_blocked():
+    # 2026-12-19 is a Saturday: no NYSE session, so us_session_bounds
+    # raises market_closed.  An explicit force+notify resend naming the
+    # 21:00 Taipei anchor must still queue with a usable deadline.
+    context = {
+        "scheduled_slot": "us_premarket",
+        "effective_slot": "us_premarket",
+        "requested_slot": "us_premarket",
+        "scheduled_for_at": "2026-12-19T21:00:00+08:00",
+        "delivery_intent": "notify_candidate",
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_explicit_anchor_slot",
+    }
+    budget, deadline = writer_queue._scheduled_queue_budget(
+        context,
+        requested_seconds=3300,
+        now=datetime.fromisoformat("2026-12-19T17:23:00+08:00"),
+    )
+    assert budget == 3300
+    assert deadline == "2026-12-19T10:31:00+00:00"
+
+
+def test_automatic_us_premarket_on_non_session_day_still_blocked():
+    context = {
+        "scheduled_slot": "us_premarket",
+        "scheduled_for_at": "2026-12-19T21:00:00+08:00",
+        "delivery_intent": "notify_candidate",
+        "trigger_kind": "schedule",
+        "resolution_reason": "scheduled_anchor_on_time",
+    }
+    with pytest.raises(
+        writer_queue.WriterQueueError,
+        match="scheduled_queue_market_deadline_unavailable",
+    ):
+        writer_queue._scheduled_queue_budget(
+            context,
+            requested_seconds=3300,
+            now=datetime.fromisoformat("2026-12-19T17:23:00+08:00"),
+        )
+
+
 def test_automatic_preopen_still_blocked_by_expired_reserve():
     context = {
         "scheduled_slot": "pre_open",
