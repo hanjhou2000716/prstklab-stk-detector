@@ -168,6 +168,12 @@ def test_usgs_major_quake_becomes_a_first_party_candidate(monkeypatch):
     monkeypatch.setattr("src.official_events._is_recent_release", lambda released_at: released_at is not None)
     item = _usgs_items()[0]
     assert item["source_key"] == "usgs"
+    # One message: what happened + Taiwan-market link + what to watch.
+    assert "M7.1" in item["brief_summary"]
+    assert "暫無台股直接影響" in item["brief_summary"]
+    assert "觀察" in item["brief_summary"]
+    assert item["region_key"] == "japan-kuril"
+    assert item["magnitude"] == 7.1
 
 
 def test_corporate_contract_marks_complete_mops_notice_eligible():

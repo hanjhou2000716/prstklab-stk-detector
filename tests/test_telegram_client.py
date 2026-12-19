@@ -1356,49 +1356,53 @@ def test_guarded_photo_success_with_unconfirmed_receipt_is_unknown_and_not_retri
 
 
 @pytest.mark.parametrize("sender_name", ["send_brief", "_send_brief_once"])
-def test_brief_keyboard_prefers_pages_target_over_plain_snapshot(monkeypatch, sender_name):
+@pytest.mark.parametrize("slot", ["morning", "pre_open", "post_close", "us_premarket"])
+def test_brief_keyboard_opens_app_deep_link_not_plain_snapshot(monkeypatch, sender_name, slot):
+    """All four scheduled reports: button opens the app layout for the
+    exact alert/release/snapshot, never the plain-text snapshot page."""
     from unittest.mock import Mock
 
     from src import telegram_client
 
     live_url = "https://example.test/app/"
-    fixed_url = "https://example.test/app/notification/verified"
+    plain_snapshot_url = "https://example.test/app/notification/verified"
+    target_url = (
+        f"{live_url}?alert={slot}-alert&release=release-1"
+        f"&snapshot=snapshot-1&view=event"
+    )
     response = Mock(ok=True, status_code=200)
     response.json.return_value = {"ok": True, "result": {"message_id": 42, "date": 1796817750}}
     post = Mock(return_value=response)
     monkeypatch.setattr(telegram_client.requests, "post", post)
     getattr(telegram_client, sender_name)(
-        token="fake", chat_id="offline", text="ok", dashboard_url=live_url,
-        target_url=f"{live_url}?release=old", snapshot_url=fixed_url,
+        token="token", chat_id="chat", text="快報", dashboard_url=live_url,
+        target_url=target_url, snapshot_url=plain_snapshot_url,
     )
     post.assert_called_once()
     result = post.call_args.kwargs["json"]["reply_markup"]
     button_url = result["inline_keyboard"][0][0]["web_app"]["url"]
-    # Same-release Pages dashboard (new layout), versioned; never the
-    # plain-text /notification/<key> snapshot when a target exists.
-    assert button_url.startswith(f"{live_url}?release=old&v=")
-    assert button_url != fixed_url
+    assert button_url.startswith(target_url + "&v=")
+    assert "/notification/" not in button_url
 
 
-def test_brief_keyboard_falls_back_to_snapshot_without_pages_target(monkeypatch):
+def test_brief_keyboard_never_falls_back_to_plain_snapshot(monkeypatch):
     from unittest.mock import Mock
 
     from src import telegram_client
 
-    fixed_url = "https://example.test/app/notification/verified"
     response = Mock(ok=True, status_code=200)
     response.json.return_value = {"ok": True, "result": {"message_id": 42, "date": 1796817750}}
     post = Mock(return_value=response)
     monkeypatch.setattr(telegram_client.requests, "post", post)
     telegram_client.send_brief(
-        token="test-token", chat_id="chat", text="brief",
+        token="token", chat_id="chat", text="brief",
         dashboard_url="https://example.test/app/",
-        target_url=None, snapshot_url=fixed_url,
+        target_url=None, snapshot_url="https://example.test/app/notification/verified",
     )
     result = post.call_args.kwargs["json"]["reply_markup"]
-    assert result == {"inline_keyboard": [
-        [{"text": "\U0001f4e1 D.iNV Detector", "web_app": {"url": fixed_url}}],
-    ]}
+    button_url = result["inline_keyboard"][0][0]["web_app"]["url"]
+    assert button_url.startswith("https://example.test/app/?v=")
+    assert "/notification/" not in button_url
 
 
 @pytest.mark.parametrize("day", [12, 13])

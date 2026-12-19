@@ -873,14 +873,16 @@ def configure_mini_app_menus(*, token: str, chat_ids: tuple[str, ...], mini_app_
 def _brief_reply_markup(
     dashboard_url: str, *, target_url: str | None, snapshot_url: str | None,
 ) -> dict[str, object] | None:
-    # TG and Pages must correspond: prefer the same release/snapshot
-    # Pages dashboard target (new layout); the plain-text snapshot page
-    # is only a fallback when no Pages target was published.
-    # A malformed button URL must never kill the message itself.
-    for candidate in (target_url, snapshot_url, dashboard_url):
+    # TG and Pages must correspond AND open the app layout: the button
+    # always targets the dashboard deep link carrying this exact
+    # alert/release/snapshot, which the app resolves to the same report
+    # in the new Pages layout. The plain-text notification snapshot page
+    # (snapshot_url) is an archive copy only and must never be the button
+    # target, not even as a fallback. A malformed button URL must never
+    # kill the message itself.
+    for candidate in (target_url, dashboard_url):
         if candidate and candidate.startswith("https://"):
-            url = candidate if candidate is snapshot_url else versioned_mini_app_url(candidate)
-            return {"inline_keyboard": [[mini_app_button(url)]]}
+            return {"inline_keyboard": [[mini_app_button(versioned_mini_app_url(candidate))]]}
     return None
 
 

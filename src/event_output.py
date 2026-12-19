@@ -62,6 +62,24 @@ def short_event_message(event: dict[str, Any], *, prefix: str = "快訊") -> str
     generic = {"市場觀察", "市場風險", "重大風險", "市場待核對", "資料待核對", "價格訊號"}
     if summary in generic:
         summary = ""
+    # A caption/credit fragment ("圖／示意圖商傳媒") or a bare label with
+    # no predicate and no number does not say what happened, how it links
+    # to the market, or what to watch. Do not send it.
+    caption_markers = ("示意圖", "商傳媒", "資料照", "翻攝", "圖／", "圖/", "照片來源", "圖片來源")
+    if summary and any(marker in summary for marker in caption_markers):
+        return ""
+    predicate_markers = (
+        "宣布", "公布", "發布", "表示", "指出", "上漲", "下跌", "升息", "降息",
+        "地震", "海嘯", "攻擊", "停火", "關稅", "影響", "觀察", "暫無", "風險",
+        "財報", "營收", "獲利", "虧損", "訂單", "供應", "中斷", "警報", "決議",
+        "announc", "report", "rise", "fall", "rate", "earnings", "guidance",
+    )
+    if (
+        summary and not is_price
+        and not any(marker in summary.casefold() for marker in predicate_markers)
+        and not any(char.isdigit() for char in summary)
+    ):
+        return ""
     move = str(event.get("market_move") or "").strip()
     if not move and instrument.get("change_percent") is not None:
         try:

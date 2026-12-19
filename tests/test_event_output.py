@@ -25,3 +25,12 @@ def test_event_output_uses_the_same_structured_fact_summary():
     assert "延後降息" in message
     assert len(message) <= 60
 
+
+
+def test_vague_caption_fragment_is_not_sent():
+    # "半導體／科技，圖／示意圖商傳媒" says nothing about what happened,
+    # the market link, or what to watch: suppress instead of sending.
+    event = {"short_label": "半導體／科技", "brief_summary": "圖／示意圖商傳媒", "risk_level": "警戒"}
+    assert short_event_message(event) == ""
+    bare = {"short_label": "半導體／科技", "brief_summary": "科技產業動態", "risk_level": "警戒"}
+    assert short_event_message(bare) == ""

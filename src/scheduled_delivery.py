@@ -2071,10 +2071,14 @@ def send(
                 slot, slot_context, slot_key=delivery_claim_key or effective_slot_key,
             )
             snapshot_options: dict[str, Any] = {}
+            # The TG button opens the app (Pages dashboard deep link for
+            # this exact alert/release/snapshot). The snapshot service
+            # domain only hosts the plain-text archive copy; it must not
+            # become the button/dashboard URL.
             button_dashboard_url = settings.dashboard_url
+            snapshot_live_url = snapshot_dashboard_url or button_dashboard_url
             if snapshot_transport is not None:
                 transport = snapshot_transport
-                button_dashboard_url = snapshot_dashboard_url or button_dashboard_url
                 routine_snapshot_slot = ""
                 if (
                     briefing_event is not None
@@ -2110,7 +2114,7 @@ def send(
                         key, url = publish_notification_snapshot(
                             source, index_row, identity,
                             delivery_key=f"{delivery_claim_key}:{recipient_hash(chat_id)}",
-                            live_url=button_dashboard_url,
+                            live_url=snapshot_live_url,
                             publish=lambda key, html: transport.stage(key, html, int(deadline.timestamp())),
                             read_public=transport.read_public,
                         )
