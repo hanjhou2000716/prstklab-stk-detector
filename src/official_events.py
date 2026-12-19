@@ -461,9 +461,9 @@ def _quake_region(place: str) -> tuple[str, str]:
     return "global", place[:24] or "海外"
 
 
-def _usgs_items() -> list[dict[str, str]]:
+def _usgs_items() -> list[dict[str, Any]]:
     data = _request(USGS_SIGNIFICANT_URL).json()
-    items: list[dict[str, str]] = []
+    items: list[dict[str, Any]] = []
     for feature in data.get("features", []):
         properties = feature.get("properties") or {}
         magnitude = properties.get("mag")
