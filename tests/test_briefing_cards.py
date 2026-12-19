@@ -752,3 +752,11 @@ def test_preview_message_all_slots_and_missing_field_gate():
     _text, gate = build_preview_message(snapshot, "us_premarket")
     assert gate["passed"] is False
     assert gate["missing_fields"] == ["NVDA"]
+
+
+def test_preview_calendar_does_not_repeat_focus_news():
+    from src.briefing_cards import build_preview_message
+    for slot in ("morning", "pre_open", "post_close", "us_premarket"):
+        text, _gate = build_preview_message(_preview_snapshot(), slot)
+        assert text.count("美光財報") == 1, (slot, text)
+        assert "無已核實重大排程" in text

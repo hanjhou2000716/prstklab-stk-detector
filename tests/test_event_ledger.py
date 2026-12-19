@@ -598,3 +598,32 @@ def test_unnotified_observation_does_not_suppress_its_first_theme_delivery(tmp_p
     decision = ledger.theme_decision(event, now=now)
     assert decision["allowed"] is True
     assert decision["reason"] == "new_theme"
+
+
+def test_same_region_quake_revised_place_is_one_theme(tmp_path):
+    """M7.1 Shikotan then M7.1 Nemuro 31 minutes later is one event for
+    the investor: suppress the repeat, allow a real upgrade."""
+    ledger = EventLedger(tmp_path / "ledger.json")
+    first_event = {
+        "source_key": "usgs", "topic_key": "usgs", "hazard_type": "earthquake",
+        "region_key": "japan-kuril", "magnitude": 7.1, "alert_level": "green",
+        "tsunami": False, "title": "USGS M7.1 地震：75 km ENE of Shikotan, Russia",
+        "brief_summary": "USGS M7.1地震·日本／千島近海；暫無台股直接影響，觀察海嘯警報與當地股市",
+        "event_cluster_key": "quake-1", "risk_level": "R2",
+        "source_url": "https://usgs.example/1",
+    }
+    first = datetime(2026, 12, 18, 13, 28, tzinfo=UTC)
+    assert ledger.theme_decision(first_event, now=first)["allowed"] is True
+    ledger.mark_theme_notified(first_event, now=first)
+    revised = {
+        **first_event,
+        "title": "USGS M7.1 地震：180 km NE of Nemuro, Japan",
+        "event_cluster_key": "quake-2", "source_url": "https://usgs.example/2",
+    }
+    decision = ledger.theme_decision(revised, now=first + timedelta(minutes=31))
+    assert decision["allowed"] is False
+    assert decision["notification_theme_key"] == "earthquake-japan-kuril"
+    upgraded = {**revised, "magnitude": 7.7}
+    assert ledger.theme_decision(upgraded, now=first + timedelta(minutes=40))["allowed"] is True
+    tsunami = {**revised, "tsunami": True}
+    assert ledger.theme_decision(tsunami, now=first + timedelta(minutes=41))["allowed"] is True

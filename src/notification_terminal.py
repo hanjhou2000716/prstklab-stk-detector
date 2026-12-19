@@ -666,30 +666,30 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
             and unknown == 0
             and _flag(values, "DURABLE_RECEIPT_VERIFIED")
             and not _flag(values, "PUBLIC_RELEASE_VERIFIED")
-            and (
-                not _flag(values, "RECEIPT_ENDPOINT_CONFIGURED")
-                or _text(values, "RECEIPT_CALLBACK_OUTCOME") == "success"
-            )
         )
         if not local_receipt_ok:
-            callback_missing = (
-                _flag(values, "RECEIPT_ENDPOINT_CONFIGURED")
-                and _text(values, "RECEIPT_CALLBACK_OUTCOME") != "success"
-            )
             return _result(
                 values, "scheduled",
                 status="delivered_reconciliation_incomplete" if no_resend else "failed",
                 reason=(
-                    "local_snapshot_receipt_callback_failed_do_not_resend"
-                    if callback_missing else
                     "local_snapshot_delivery_or_durable_receipt_unverified_do_not_resend"
                     if no_resend else "local_snapshot_delivery_failed"
                 ),
                 expected=True, failure=True, no_resend=no_resend,
             )
+        # A receipt-callback outage does not undo a delivered report
+        # whose durable receipts are verified; note it as pending only.
+        callback_pending = (
+            _flag(values, "RECEIPT_ENDPOINT_CONFIGURED")
+            and _text(values, "RECEIPT_CALLBACK_OUTCOME") != "success"
+        )
         return _result(
             values, "scheduled", status="delivered_local_snapshot_pages_pending",
-            reason="telegram_recipients_and_durable_receipts_verified_pages_pending",
+            reason=(
+                "telegram_recipients_and_durable_receipts_verified_pages_and_callback_pending"
+                if callback_pending else
+                "telegram_recipients_and_durable_receipts_verified_pages_pending"
+            ),
             expected=True, failure=False, no_resend=True,
         )
     # Telegram delivery does not depend on Pages: deployment availability
@@ -731,18 +731,20 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
             reason="durable_recipient_receipt_unverified_do_not_resend",
             expected=True, failure=True, no_resend=True,
         )
-    if (
+    # Delivered + durable receipt verified is success even when the
+    # optional receipt callback failed; it is pending bookkeeping, not
+    # a delivery failure, and must not turn the run red or invite resend.
+    callback_pending = (
         _flag(values, "RECEIPT_ENDPOINT_CONFIGURED")
         and _text(values, "RECEIPT_CALLBACK_OUTCOME") != "success"
-    ):
-        return _result(
-            values, "scheduled", status="delivered_reconciliation_incomplete",
-            reason="configured_receipt_callback_failed_do_not_resend",
-            expected=True, failure=True, no_resend=True,
-        )
+    )
     return _result(
         values, "scheduled", status="delivered",
-        reason="recipient_receipt_verified", expected=True, no_resend=True,
+        reason=(
+            "recipient_receipt_verified_callback_pending"
+            if callback_pending else "recipient_receipt_verified"
+        ),
+        expected=True, no_resend=True,
     )
 
 

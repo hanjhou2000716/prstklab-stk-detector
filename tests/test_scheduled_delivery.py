@@ -946,7 +946,9 @@ def test_scheduled_delivery_uses_text_delivery_after_release_gate(tmp_path, monk
         observation_id=observation_id,
     )
     if snapshot_enabled:
-        assert captured["dashboard_url"] == "https://detector.test/prstklab-stk-detector/"
+        # Button/dashboard stays on the app domain; the snapshot service
+        # domain only hosts the plain-text archive copy.
+        assert captured["dashboard_url"] == "https://example.test/app"
         assert len(confirmed) == 1
         assert "snapshot_issue_count=0" in text
 

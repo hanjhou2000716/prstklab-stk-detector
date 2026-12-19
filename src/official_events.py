@@ -438,7 +438,8 @@ def _gdacs_items() -> list[dict[str, str]]:
             continue
         items.append({
             "title": f"GDACS Red {hazard} alert", "url": link_node.get_text(strip=True) if link_node else GDACS_RSS_URL,
-            "brief_summary": f"GDACS 紅色{hazard}災害警示",
+            "brief_summary": f"GDACS紅色{hazard}災害警示；觀察災區供應鏈與台股連動，無直接影響不追價",
+            "hazard_type": hazard,
             "source": "GDACS\uff5c\u516c\u958b\u707d\u5bb3\u8b66\u793a", "short_label": "\u9ed1\u5929\u9d5d\uff0f\u91cd\u5927\u707d\u5bb3",
             "relevance": "official", "source_tier": "official", "released_at": released_at or "",
             "source_key": "gdacs", "topic_key": "gdacs", "importance": "high-risk",
@@ -447,9 +448,22 @@ def _gdacs_items() -> list[dict[str, str]]:
     return items
 
 
-def _usgs_items() -> list[dict[str, str]]:
+def _quake_region(place: str) -> tuple[str, str]:
+    lowered = place.lower()
+    if "taiwan" in lowered:
+        return "taiwan", "台灣"
+    if any(word in lowered for word in ("japan", "nemuro", "hokkaido", "kuril", "shikotan", "russia")):
+        return "japan-kuril", "日本／千島近海"
+    if "philippines" in lowered:
+        return "philippines", "菲律賓"
+    if "korea" in lowered:
+        return "korea", "韓國"
+    return "global", place[:24] or "海外"
+
+
+def _usgs_items() -> list[dict[str, Any]]:
     data = _request(USGS_SIGNIFICANT_URL).json()
-    items: list[dict[str, str]] = []
+    items: list[dict[str, Any]] = []
     for feature in data.get("features", []):
         properties = feature.get("properties") or {}
         magnitude = properties.get("mag")
@@ -465,12 +479,30 @@ def _usgs_items() -> list[dict[str, str]]:
             or (magnitude < minimum and not tsunami and not (relevant_region and magnitude >= 6))
         ):
             continue
+        region_key, region_label = _quake_region(place)
+        alert_level = str(properties.get("alert") or "").strip().casefold()
+        coordinates = (feature.get("geometry") or {}).get("coordinates") or []
+        longitude = coordinates[0] if len(coordinates) > 0 else None
+        latitude = coordinates[1] if len(coordinates) > 1 else None
+        # One message must say what happened, the Taiwan-market link and
+        # what to watch; a bare place name is not a sendable alert.
+        if tsunami:
+            impact = "有海嘯風險，觀察台日沿岸警報與供應鏈"
+        elif region_key == "taiwan":
+            impact = "觀察台指期與半導體廠房影響"
+        elif region_key in {"japan-kuril", "korea", "philippines"}:
+            impact = "暫無台股直接影響，觀察海嘯警報與當地股市"
+        else:
+            impact = "暫無台股直接影響，觀察災情是否擴大"
         items.append({
             "title": f"USGS M{magnitude:.1f} \u5730\u9707\uff1a{place}", "url": str(properties.get("url") or ""),
             "source": "USGS\uff5c\u5b98\u65b9\u5373\u6642\u5730\u9707\u8cc7\u6599", "short_label": "\u9ed1\u5929\u9d5d\uff0f\u5730\u7de3",
             "relevance": "official", "source_tier": "official", "released_at": released_at or "",
-            "brief_summary": f"USGS M{magnitude:.1f} 地震：{place}",
+            "brief_summary": f"USGS M{magnitude:.1f}地震·{region_label}；{impact}",
             "source_key": "usgs", "topic_key": "usgs", "importance": "high-risk",
+            "hazard_type": "earthquake", "region_key": region_key,
+            "magnitude": magnitude, "latitude": latitude, "longitude": longitude,
+            "alert_level": alert_level, "tsunami": tsunami,
         })
     return items
 

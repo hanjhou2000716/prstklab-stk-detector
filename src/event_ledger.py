@@ -433,6 +433,25 @@ def notification_theme_key(event: dict[str, Any] | None) -> str:
         return f"{ticker or 'market'}-price-move"
     topic = str(event.get("topic_key") or event.get("source_key") or event.get("event_type") or "event").strip().casefold()
     text = " ".join(str(event.get(key) or "") for key in ("title", "summary", "brief_summary")).casefold()
+    # Same-region earthquakes are one investor theme even when USGS
+    # revises the place name (Shikotan vs Nemuro): coalesce instead of
+    # re-alerting, unless material state upgrades (magnitude/tsunami/
+    # alert level) in material_state_changed.
+    hazard = str(event.get("hazard_type") or "").strip().casefold()
+    if hazard == "earthquake" or source_key == "usgs" or "earthquake" in text or "地震" in text:
+        region = str(event.get("region_key") or "").strip().casefold()
+        if not region:
+            if "taiwan" in text or "台灣" in text:
+                region = "taiwan"
+            elif any(word in text for word in ("japan", "nemuro", "hokkaido", "kuril", "shikotan", "russia", "日本", "千島")):
+                region = "japan-kuril"
+            elif "philippines" in text or "菲律賓" in text:
+                region = "philippines"
+            elif "korea" in text or "韓國" in text:
+                region = "korea"
+            else:
+                region = "global"
+        return f"earthquake-{region}"
     if any(term in topic or term in text for term in ("fomc", "fed", "central-bank", "interest", "rate", "利率", "聯準")):
         if any(term in topic or term in text for term in ("official", "decision", "statement", "fomc", "公布", "決議")):
             return "fed-official-decision"
@@ -450,6 +469,13 @@ def notification_theme_key(event: dict[str, Any] | None) -> str:
     ]
     suffix = "-".join(anchors) or hashlib.sha256(text.encode("utf-8")).hexdigest()[:10]
     return f"{topic or 'event'}-{suffix}"
+
+
+def _float_or_none(value: Any) -> float | None:
+    try:
+        return float(value) if value is not None and not isinstance(value, bool) else None
+    except (TypeError, ValueError):
+        return None
 
 
 def _material_state(event: dict[str, Any] | None) -> dict[str, Any]:
@@ -478,6 +504,11 @@ def _material_state(event: dict[str, Any] | None) -> dict[str, Any]:
         "direction": direction,
         "price_bucket": (4 if numeric_percent is not None and abs(numeric_percent) >= 4 else 3 if numeric_percent is not None and abs(numeric_percent) >= 3 else 2 if numeric_percent is not None and abs(numeric_percent) > 1.5 else 0),
         "systemic_emergency": bool(event.get("systemic_emergency") or (risk == "R4" and official and market)),
+        "magnitude": _float_or_none(event.get("magnitude")),
+        "tsunami": bool(event.get("tsunami")),
+        "hazard_alert_rank": {"green": 1, "yellow": 2, "orange": 3, "red": 4}.get(
+            str(event.get("alert_level") or "").strip().casefold(), 0
+        ),
     }
 
 
@@ -499,6 +530,21 @@ def material_state_changed(previous: dict[str, Any] | None, event: dict[str, Any
     if current.get("direction") and previous.get("direction") and current.get("direction") != previous.get("direction"):
         return True
     if int(current.get("price_bucket", 0)) > int(previous.get("price_bucket", 0)):
+        return True
+    # Hazard re-alert only on a real upgrade: magnitude +0.5, a new
+    # tsunami flag, or a higher USGS alert level. A revised place name
+    # at the same magnitude is the same event, not an update.
+    current_mag = current.get("magnitude")
+    previous_mag = previous.get("magnitude")
+    if isinstance(current_mag, (int, float)) and isinstance(previous_mag, (int, float)):
+        if float(current_mag) >= float(previous_mag) + 0.5:
+            return True
+    elif isinstance(current_mag, (int, float)) and previous_mag is None and previous.get("hazard_alert_rank") is not None:
+        pass
+    if current.get("tsunami") and not previous.get("tsunami"):
+        return True
+    previous_rank = int(previous.get("hazard_alert_rank", 0) or 0)
+    if previous_rank > 0 and int(current.get("hazard_alert_rank", 0)) > previous_rank:
         return True
     return False
 

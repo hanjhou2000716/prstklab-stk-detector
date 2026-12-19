@@ -128,15 +128,19 @@ def test_delivery_callback_falls_back_to_railway_when_worker_is_unavailable(monk
 
     def post(url, **kwargs):
         calls.append((url, kwargs))
-        return Response(503 if len(calls) == 1 else 200)
+        return Response(503 if "worker.example" in url else 200)
 
     monkeypatch.setattr("src.delivery_callback.requests.post", post)
+    monkeypatch.setattr("src.delivery_callback.time.sleep", lambda _seconds: None)
     assert send_callback() is True
+    # Worker 5xx is retried (3 attempts) before Railway fallback.
     assert [url for url, _ in calls] == [
+        "https://worker.example/api/delivery-receipt",
+        "https://worker.example/api/delivery-receipt",
         "https://worker.example/api/delivery-receipt",
         "https://railway.example/delivery-status",
     ]
-    assert calls[0][1]["headers"]["X-PRSTK-Signature"] != calls[1][1]["headers"]["X-PRSTK-Signature"]
+    assert calls[0][1]["headers"]["X-PRSTK-Signature"] != calls[-1][1]["headers"]["X-PRSTK-Signature"]
 
 
 def test_delivery_callback_reports_both_backends_when_fallback_also_fails(monkeypatch):
@@ -184,3 +188,58 @@ def test_delivery_callback_batch_continues_and_binds_each_claim(monkeypatch, tmp
 
     assert seen == [("trace-1", "claim-1"), ("trace-2", "claim-2")]
     assert "callback_attempted_count=2" in (tmp_path / "output.txt").read_text(encoding="utf-8")
+
+
+def test_delivery_callback_retries_5xx_and_connection_errors(monkeypatch):
+    import requests
+
+    monkeypatch.setenv("TRACE_ID", "retry-trace")
+    monkeypatch.setenv("RECEIPT_CALLBACK_URL", "https://worker.example/api/delivery-receipt")
+    monkeypatch.setenv("DELIVERY_RECEIPT_SHARED_SECRET", "worker-secret")
+    monkeypatch.delenv("RAILWAY_STATUS_URL", raising=False)
+    monkeypatch.setattr("src.delivery_callback.time.sleep", lambda _seconds: None)
+    attempts = []
+
+    class Response:
+        def __init__(self, status_code):
+            self.status_code = status_code
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise requests.HTTPError(f"HTTP {self.status_code}")
+
+    def post(url, **kwargs):
+        attempts.append(url)
+        if len(attempts) == 1:
+            raise requests.ConnectionError("connection reset")
+        return Response(503 if len(attempts) == 2 else 200)
+
+    monkeypatch.setattr("src.delivery_callback.requests.post", post)
+    assert send_callback() is True
+    assert len(attempts) == 3
+
+
+def test_delivery_callback_does_not_retry_4xx(monkeypatch):
+    import requests
+
+    monkeypatch.setenv("TRACE_ID", "no-retry-trace")
+    monkeypatch.setenv("RECEIPT_CALLBACK_URL", "https://worker.example/api/delivery-receipt")
+    monkeypatch.setenv("DELIVERY_RECEIPT_SHARED_SECRET", "worker-secret")
+    monkeypatch.delenv("RAILWAY_STATUS_URL", raising=False)
+    monkeypatch.setattr("src.delivery_callback.time.sleep", lambda _seconds: None)
+    attempts = []
+
+    class Response:
+        status_code = 401
+
+        def raise_for_status(self):
+            raise requests.HTTPError("HTTP 401")
+
+    def post(url, **kwargs):
+        attempts.append(url)
+        return Response()
+
+    monkeypatch.setattr("src.delivery_callback.requests.post", post)
+    with pytest.raises(requests.HTTPError, match="401"):
+        send_callback()
+    assert len(attempts) == 1

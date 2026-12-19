@@ -1979,7 +1979,11 @@ def build_preview_message(
     sentiment: dict[str, Any] = sentiment_raw if isinstance(sentiment_raw, dict) else {}
     fear_greed = _finite_number(sentiment.get("score"))
     events = _preview_event_titles(snapshot)
-    calendar = "；".join(events) if events else "無已核實重大排程"
+    focus = "；".join(events) if events else "無重大焦點"
+    # No verified economic-calendar source feeds this snapshot, so the
+    # calendar line must not recycle the news/focus titles (that printed
+    # the same headlines twice). Say so plainly instead.
+    calendar = "無已核實重大排程"
     statistics_raw = snapshot.get("taiwan_market_statistics")
     statistics: dict[str, Any] = statistics_raw if isinstance(statistics_raw, dict) else {}
     turnover_raw = statistics.get("turnover")
@@ -1999,13 +2003,14 @@ def build_preview_message(
         body.append(f"🇺🇸 美股昨收：{joined(('DJIA', 'S&P 500', 'NASDAQ', 'SOX'))}")
         body.append(f"TSM/NVDA：{joined(('TSM', 'NVDA'))}")
         body.append(f"🌙 台指期夜盤：{joined(('TXF',))}｜{joined(('USD/TWD', 'US10Y'))}")
-        body.append(f"🇹🇼 今日焦點：{calendar}")
+        body.append(f"🇹🇼 今日焦點：{focus}")
         body.append(f"📅 行事曆：{calendar}")
     elif slot_key == "pre_open":
         body.append(f"加權昨收：{joined(('TAIEX', 'TPEx'))}")
         body.append(f"台指期夜盤：{joined(('TXF',))}（預估開盤方向看夜盤漲跌）")
         body.append(f"🔥 權值與ETF：{joined(('2330', '006208', '00685L'))}")
         body.append(f"💱 {joined(('USD/TWD',))}｜外資動向看開盤匯市與期貨部位")
+        body.append(f"🇹🇼 今日焦點：{focus}")
         body.append(f"📅 今日行事曆：{calendar}")
         body.append("⚠️ 盤中盯：開盤量能、台積電站穩、漲停家數擴散")
     elif slot_key == "post_close":
@@ -2021,12 +2026,13 @@ def build_preview_message(
             body.append(f"🏦 三大法人合計 {_finite_number(flows.get('total_net')):+,.1f} 億")
         body.append(f"⭐ 權值與ETF：{joined(('2330', '006208', '00685L'))}")
         body.append(f"💱 {joined(('USD/TWD',))}")
+        body.append(f"🇹🇼 今日焦點：{focus}")
         body.append(f"📅 明日行事曆：{calendar}")
     else:  # us_premarket
         body.append(f"期貨三指數：{joined(('NQ', 'ES', 'YM'))}")
         body.append(f"NVDA/TSM ADR 盤前：{joined(('NVDA', 'TSM', 'AVGO'))}")
         body.append(f"🇹🇼 台股連動：台指期夜盤 {joined(('TXF',))}，明日半導體/AI鏈看費半與 TSM ADR 收盤")
-        body.append(f"📅 今晚重點：{calendar}")
+        body.append(f"📅 今晚重點：{focus}")
         body.append(f"📅 明日：{calendar}")
     risk_parts = []
     if vix_value is not None:
