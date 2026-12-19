@@ -193,6 +193,12 @@ def _scheduled_send_window(slot: str, context: dict[str, Any], now: datetime) ->
         instant = now.astimezone(UTC)
         anchor_utc = expected.astimezone(UTC)
         if instant < anchor_utc - timedelta(minutes=5):
+            if is_manual_explicit_resend(context):
+                # Operator explicitly verifying/resending an anchor report
+                # before its clock time (e.g. Saturday-morning post_close
+                # check); identity above is verified, only the automatic
+                # occurrence's window is waived.
+                return True, "manual_explicit_resend_window"
             return False, "delivery_before_anchor"
         if slot_name == "us_premarket":
             market_open, _market_close = us_session_bounds(expected.astimezone(NEW_YORK).date())
@@ -220,9 +226,13 @@ def scheduled_send_window_remaining_seconds(
     original slot's delivery deadline.  The final send still independently
     calls ``_scheduled_send_window`` immediately before contacting Telegram.
     """
-    allowed, _reason = _scheduled_send_window(slot, context, now)
+    allowed, reason = _scheduled_send_window(slot, context, now)
     if not allowed:
         return 0
+    if reason == "manual_explicit_resend_window":
+        # Bounded resend window from now, before or after the anchor;
+        # callers clamp polling timeouts.
+        return 30 * 60
     slot_name = str(context.get("effective_slot") or slot or "").strip()
     slot_date = str(context.get("slot_date") or "").strip()
     expected = fixed_scheduled_for(slot_name, slot_date)
@@ -784,6 +794,15 @@ def _resolve_delivery_obligation(
         return "expected_skip", "manual_notification_opt_in_required", []
     if str(ctx.get("contract_status") or "") == "invalid":
         return "blocked", reason or "invalid_schedule_context", []
+    if _manual_resend_context(ctx):
+        # Operator explicitly dispatched this anchor slot with notify on:
+        # weekend/holiday closed-market publish-only, late windows and
+        # calendar verification must not suppress the resend (prepare
+        # already waives them; without this the obligation still reported
+        # expected_skip/notification_expected=false, so the workflow
+        # skipped Deploy Pages and never sent). Automatic runs and
+        # notify=false (handled above) keep every gate.
+        return "report_required", "manual_explicit_resend", []
     if reason == "holiday_notice_calendar_unverifiable":
         return "blocked", reason, []
     if reason.startswith(("late_schedule", "late_dispatch")) or str(ctx.get("delivery_intent") or "") == "publish_only" and "late" in reason:
