@@ -1582,9 +1582,16 @@ def _scheduled_queue_budget(
         if trigger not in {"workflow_dispatch", "manual"} or not slot_date:
             raise WriterQueueError("scheduled_queue_anchor_missing")
         try:
-            from src.schedule_contract import fixed_scheduled_for
+            from src.schedule_contract import fixed_clock_anchor, fixed_scheduled_for
 
-            raw_anchor = fixed_scheduled_for(slot, slot_date).isoformat()
+            try:
+                raw_anchor = fixed_scheduled_for(slot, slot_date).isoformat()
+            except ValueError:
+                if str(slot_context.get("resolution_reason") or "") != "manual_explicit_anchor_slot":
+                    raise
+                # Non-session date named by an explicit manual resend:
+                # fixed clock anchor is the report identity.
+                raw_anchor = fixed_clock_anchor(slot, slot_date).isoformat()
         except (ImportError, OSError, ValueError):
             raise WriterQueueError("scheduled_queue_anchor_missing") from None
     try:

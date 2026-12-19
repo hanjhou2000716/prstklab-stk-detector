@@ -188,6 +188,22 @@ def parse_dispatch_unix(value: Any) -> datetime | None:
     return parsed.astimezone(TAIPEI)
 
 
+def fixed_clock_anchor(slot: str, slot_date: date | str) -> datetime:
+    """Fixed Taipei clock anchor without any exchange-session check.
+
+    Report identity only: a manual explicit resend may name a non-session
+    date (e.g. Saturday us_premarket verification), where the session-gated
+    ``fixed_scheduled_for`` raises ``market_closed``.  Automatic runs must
+    keep using the gated anchor so holidays/weekends stay fail-closed.
+    """
+    name = str(slot).strip()
+    if name not in FIXED_ANCHORS:
+        raise ValueError(f"unknown scheduled anchor: {name}")
+    day = date.fromisoformat(str(slot_date)) if not isinstance(slot_date, date) else slot_date
+    hour, minute, _ = FIXED_ANCHORS[name]
+    return datetime.combine(day, time(hour, minute), tzinfo=TAIPEI)
+
+
 def fixed_scheduled_for(slot: str, slot_date: date | str) -> datetime:
     """Return the canonical exchange-local timestamp for an anchor/date."""
     name = str(slot).strip()
@@ -196,8 +212,7 @@ def fixed_scheduled_for(slot: str, slot_date: date | str) -> datetime:
     day = date.fromisoformat(str(slot_date)) if not isinstance(slot_date, date) else slot_date
     if name == "us_premarket":
         return us_premarket_anchor(day)
-    hour, minute, _ = FIXED_ANCHORS[name]
-    return datetime.combine(day, time(hour, minute), tzinfo=TAIPEI)
+    return fixed_clock_anchor(name, day)
 
 
 def _anchor_date_for_us_premarket(at: datetime) -> date:
