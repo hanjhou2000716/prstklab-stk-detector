@@ -627,3 +627,18 @@ def test_same_region_quake_revised_place_is_one_theme(tmp_path):
     assert ledger.theme_decision(upgraded, now=first + timedelta(minutes=40))["allowed"] is True
     tsunami = {**revised, "tsunami": True}
     assert ledger.theme_decision(tsunami, now=first + timedelta(minutes=41))["allowed"] is True
+
+
+def test_complete_claim_without_prior_claim_records_recipients(tmp_path):
+    # Manual explicit resend completes a claim that was never claimed
+    # first; the completed claim must still carry its recipient set so
+    # callers do not misclassify a full delivery as sent_partial.
+    ledger = EventLedger(tmp_path / "ledger.json")
+    completed = ledger.complete_notification_claim(
+        "scheduled-anchor:taiwan:2026-12-19:post_close:manual:50426407818",
+        delivered_recipient_hashes=("a", "b", "c", "d"),
+        failed_recipient_hashes=(),
+    )
+    assert completed["status"] == "delivered"
+    assert completed["recipient_hashes"] == ["a", "b", "c", "d"]
+    assert completed["delivered_recipient_hashes"] == ["a", "b", "c", "d"]

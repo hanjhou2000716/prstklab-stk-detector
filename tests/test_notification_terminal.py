@@ -830,3 +830,28 @@ def test_official_pages_outage_never_blocks_delivery() -> None:
     ))
     assert result["status"] == "delivered"
     assert result["failure"] is False
+
+
+def test_scheduled_sent_partial_label_with_full_counts_is_delivered() -> None:
+    # post_close manual resend run 50426407818: TG delivered 4 / failed 0
+    # but the sender label was delivered/sent_partial, not ready/sent.
+    result = evaluate_scheduled_terminal(scheduled(
+        SEND_STATUS="delivered",
+        SEND_REASON="sent_partial",
+        DELIVERED_COUNT="4",
+        FAILED_COUNT="0",
+    ))
+    assert result["status"] == "delivered"
+    assert result["failure"] is False
+
+
+def test_scheduled_sent_partial_label_with_failures_still_fails() -> None:
+    result = evaluate_scheduled_terminal(scheduled(
+        SEND_STATUS="delivered",
+        SEND_REASON="sent_partial",
+        DELIVERY_STATUS="partial",
+        DELIVERED_COUNT="3",
+        FAILED_COUNT="1",
+    ))
+    assert result["status"] == "failed"
+    assert result["failure"] is True

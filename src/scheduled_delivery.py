@@ -2323,6 +2323,17 @@ def send(
             and claim_completion.get("status") == "delivered"
             and configured_hashes.issubset(delivered_hashes)
         )
+        if not configured_hashes:
+            # Claim completion without a configured recipient set (manual
+            # resend claims were never claimed first): fall back to the
+            # actual attempt counts instead of reporting sent_partial for
+            # a delivery that reached every configured chat.
+            all_recipients_delivered = (
+                bool(deliveries)
+                and len(deliveries) == len(settings.telegram_chat_ids)
+                and delivered == len(settings.telegram_chat_ids)
+                and failed == 0
+            )
         if all_recipients_delivered:
             delivered = len(configured_hashes)
             failed = 0
