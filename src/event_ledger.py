@@ -1646,8 +1646,19 @@ class EventLedger:
             claim = dict(claims.get(key) or {})
             delivered = set(str(item) for item in claim.get("delivered_recipient_hashes") or [] if str(item))
             delivered.update(str(item) for item in delivered_recipient_hashes if str(item))
+            # A manual explicit resend completes a claim that was never
+            # claimed first (key ``<key>:manual:<run>``), so the stored
+            # claim has no recipient_hashes. Record the attempted set
+            # (delivered + failed) as the configured recipients; otherwise
+            # callers see an empty configured set and misclassify a fully
+            # delivered resend as sent_partial.
             configured = set(str(item) for item in claim.get("recipient_hashes") or [] if str(item))
+            configured.update(delivered)
+            configured.update(
+                str(item) for item in failed_recipient_hashes if str(item)
+            )
             pending = configured - delivered
+            claim["recipient_hashes"] = sorted(configured)
             claim["delivered_recipient_hashes"] = sorted(delivered)
             claim["failed_recipient_hashes"] = sorted(set(str(item) for item in failed_recipient_hashes if str(item)))
             claim["status"] = "uncertain" if uncertain else "delivered" if not pending else "retryable"

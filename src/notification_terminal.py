@@ -659,7 +659,7 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
         no_resend = _flag(values, "SEND_SENT") or local_delivered > 0 or unknown > 0
         local_receipt_ok = (
             _text(values, "SEND_OUTCOME") == "success"
-            and send_status == "ready"
+            and send_status in {"ready", "delivered"}
             and _text(values, "DELIVERY_STATUS") == "delivered"
             and local_delivered >= 1
             and local_failed == 0
@@ -698,9 +698,14 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
     # delivered fails with the sender reason, never pages_deployment_*.
     delivered = _count(values, "DELIVERED_COUNT")
     failed = _count(values, "FAILED_COUNT")
+    # Counts are authoritative over the sender label: a manual resend that
+    # reached every recipient (delivered>=1, failed=0, delivery_status
+    # delivered) was mislabelled sent_partial/delivered instead of
+    # sent/ready and turned the run red. Accept both labels; the count
+    # checks below still fail any genuinely partial delivery.
     if (
         _text(values, "SEND_OUTCOME") != "success"
-        or send_status != "ready"
+        or send_status not in {"ready", "delivered"}
         or _text(values, "DELIVERY_STATUS") != "delivered"
         or delivered is None
         or delivered < 1
