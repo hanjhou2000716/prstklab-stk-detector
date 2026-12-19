@@ -268,6 +268,56 @@ def test_weekend_non_morning_anchor_fails_closed_without_market_status() -> None
     assert result["suppression_reason"] == "closed_market_weekend_publish_only"
 
 
+def test_manual_explicit_resend_overrides_weekend_publish_only() -> None:
+    # Saturday 2026-12-19 post_close force+notify verification resend:
+    # weekend publish-only must not suppress it.
+    context = {
+        "delivery_intent": "notify_candidate",
+        "slot_date": "2026-12-19",
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_explicit_anchor_slot",
+    }
+    assert _resolve_delivery_obligation(
+        {}, "post_close", context, notification_requested=True,
+    )[:2] == ("report_required", "manual_explicit_resend")
+    # notify=false still opts out; automatic weekend runs still skip.
+    assert _resolve_delivery_obligation(
+        {}, "post_close", context, notification_requested=False,
+    )[:2] == ("expected_skip", "manual_notification_opt_in_required")
+    automatic = {**context, "trigger_kind": "schedule",
+                 "resolution_reason": "scheduled_anchor_on_time"}
+    assert _resolve_delivery_obligation(
+        {}, "post_close", automatic, notification_requested=True,
+    )[:2] == ("expected_skip", "closed_market_weekend_publish_only")
+
+
+def test_manual_explicit_resend_send_window_before_anchor() -> None:
+    # Saturday-morning verification of the 14:20 post_close anchor.
+    context = {
+        "effective_slot": "post_close",
+        "scheduled_slot": "post_close",
+        "slot_date": "2026-12-19",
+        "scheduled_for_at": "2026-12-19T14:20:00+08:00",
+        "trigger_kind": "workflow_dispatch",
+        "resolution_reason": "manual_explicit_anchor_slot",
+    }
+    morning = datetime.fromisoformat("2026-12-19T09:24:00+08:00")
+    assert scheduled_delivery._scheduled_send_window("post_close", context, morning) == (
+        True, "manual_explicit_resend_window",
+    )
+    assert scheduled_delivery.scheduled_send_window_remaining_seconds(
+        "post_close", context, morning,
+    ) == 1800
+    automatic = {**context, "trigger_kind": "schedule",
+                 "resolution_reason": "scheduled_anchor_on_time"}
+    assert scheduled_delivery._scheduled_send_window("post_close", automatic, morning) == (
+        False, "delivery_before_anchor",
+    )
+    assert scheduled_delivery.scheduled_send_window_remaining_seconds(
+        "post_close", automatic, morning,
+    ) == 0
+
+
 def test_open_anchor_keeps_notification_intent() -> None:
     context = {"delivery_intent": "notify_candidate", "slot_date": "2026-09-07"}
     result = _closed_market_slot_context(
