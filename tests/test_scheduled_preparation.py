@@ -24,6 +24,23 @@ def test_post_close_window_keeps_revalidation_budget_after_1440_source_check():
     assert window.overall_deadline > window.first_attempt_deadline
 
 
+def test_manual_post_close_resend_first_attempt_gets_full_budget():
+    # 2026-12-19 runs 50457803318 / 50459555352: manual post_close
+    # resend hard-killed the first prepare at eight minutes, leaving
+    # ~5 minutes for a rebuild that re-runs the same ~8-minute
+    # prepare -- guaranteed prepare_timeout_budget_exhausted.  Manual
+    # resend gets the full budget on the first attempt; automatic
+    # post_close keeps the 8-minute split with rebuild headroom.
+    anchor = "2026-12-19T14:20:00+08:00"
+    started = datetime.fromisoformat("2026-12-19T15:00:00+08:00").timestamp()
+    manual = preparation_window("post_close", anchor, started, manual_resend=True)
+    assert manual.first_attempt_deadline == started + 12 * 60
+    assert manual.overall_deadline == started + 13 * 60
+    automatic = preparation_window("post_close", anchor, started)
+    assert automatic.first_attempt_deadline == started + 8 * 60
+    assert automatic.overall_deadline == started + 13 * 60
+
+
 def test_manual_explicit_resend_window_rebases_after_reserve_exhausted():
     # 2026-12-18: pre_open anchor 08:45 Taipei; explicit resend at noon
     # must not fail with prepare_budget_exhausted_reserve_required.
