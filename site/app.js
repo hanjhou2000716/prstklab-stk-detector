@@ -2608,9 +2608,32 @@ const loadArchivedAlert = async (snapshot, notificationId, releaseId, snapshotId
   } else if (path.startsWith("/") || path.includes("..") || !path.startsWith("alerts/")) {
     throw new Error("immutable alert artifact path is invalid");
   }
-  const response = await fetchResponseWithRetry(alertUrl, fetchOptions);
-  const text = await response.text();
-  if (await sha256Hex(text) !== String(row.sha256)) throw new Error("immutable alert artifact hash mismatch");
+  // Try the immutable commit-pinned source first, then the same-origin
+  // Pages copy of the same content-addressed artifact.  Either source must
+  // still pass the sha256 check below, so a fallback can never substitute
+  // different content; it only survives one host being unreachable from
+  // the Telegram WebView.
+  const candidates = [{ url: alertUrl, options: fetchOptions }];
+  if (sourceCommit) {
+    const alertPath = path.startsWith("data/") ? path.slice(5) : path;
+    candidates.push({ url: `data/${alertPath}?sha=${String(row.sha256)}`, options: { timeoutMs: 12000 } });
+  }
+  let text = null;
+  let lastError = null;
+  for (const candidate of candidates) {
+    try {
+      const response = await fetchResponseWithRetry(candidate.url, candidate.options);
+      const candidateText = await response.text();
+      if (await sha256Hex(candidateText) !== String(row.sha256)) {
+        throw new Error("immutable alert artifact hash mismatch");
+      }
+      text = candidateText;
+      break;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (text === null) throw lastError || new Error("immutable alert artifact unavailable");
   const alert = JSON.parse(text);
   if (!alert || String(alert.notification_id || "") !== notificationId || String(alert.release_id || "") !== releaseId) {
     throw new Error("immutable alert identity mismatch");
@@ -2790,7 +2813,13 @@ const fetchResponseWithRetry = async (url, options = {}, attempt = 0) => {
   const timeoutMs = Math.max(1, Math.min(requestedTimeoutMs, remainingMs));
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const timer = controller ? window.setTimeout(() => controller.abort(), timeoutMs) : null;
-  const headers = revalidate ? { "Cache-Control": "no-cache", Accept: "application/json" } : { Accept: "application/json" };
+  // Never send a Cache-Control request header: it is not CORS-safelisted, so
+  // a cross-origin fetch (the immutable alert artifact on
+  // raw.githubusercontent.com) triggers a preflight that the raw host
+  // rejects with 403 and no Access-Control-Allow-Headers, surfacing in the
+  // Telegram WebView as "Failed to fetch" even though the file exists.
+  // cache: "no-cache" below already forces revalidation where it matters.
+  const headers = { Accept: "application/json" };
   try {
     const response = await fetch(url, {
       cache: revalidate ? "no-cache" : "default",
