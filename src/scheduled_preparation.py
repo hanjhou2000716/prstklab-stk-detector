@@ -53,13 +53,21 @@ def preparation_window(
     overall_deadline = started_at + max_prepare_seconds
     delivery_deadline = max(anchor_epoch + 30 * 60, overall_deadline + 5 * 60)
     source_check_deadline = anchor_epoch + 20 * 60
-    if slot == "post_close":
+    if slot == "post_close" and not manual_resend:
         # First attempt eight minutes, leaving at least four minutes
         # for the one rebuild after a first-attempt timeout.
         first_attempt_deadline = min(started_at + 8 * 60, overall_deadline - 4 * 60)
     else:
         # No rebuild path outside post_close: give the single attempt
         # the whole budget except one minute for base revalidation.
+        # Manual post_close resend takes the same path: prepare needs
+        # ~8 minutes, so hard-killing the first attempt at eight
+        # minutes left only ~5 minutes for a rebuild that re-runs the
+        # same ~8-minute prepare -- a guaranteed second timeout
+        # (2026-12-19 runs 50457803318, 50459555352, both
+        # prepare_timeout_budget_exhausted).  Give the first attempt
+        # the full budget instead; total length stays bounded by the
+        # 13-minute budget and the workflow's 14-minute step limit.
         first_attempt_deadline = overall_deadline - 60
     return PreparationWindow(
         first_attempt_deadline=first_attempt_deadline,
