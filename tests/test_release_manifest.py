@@ -1781,3 +1781,32 @@ def test_manifest_normalizer_uses_declared_provider_when_url_is_absent():
     assert notes
     assert market["indices"][0]["source_label"] == "TWSE"
     assert market["quotes"][0]["source_label"] == "Yahoo"
+
+
+def test_string_importance_conflict_quarantines_without_blocking_report(tmp_path):
+    # 2026-12-20 run 50564009686: live events carry string importance
+    # ("high-risk"/"normal"); float() raised and made every such alert
+    # non-quarantinable, so one collision blocked the morning report.
+    _artifacts(tmp_path)
+    market_path = tmp_path / "site" / "data" / "market.json"
+    market = json.loads(market_path.read_text(encoding="utf-8"))
+    shared = {
+        "source_key": "gdacs",
+        "topic_key": "gdacs",
+        "kind": "major_event",
+        "importance": "high-risk",
+        "published_at": "2026-12-19T21:30:00Z",
+        "event_cluster_key": "cluster-gdacs",
+    }
+    market["events"] = {"items": [
+        {**shared, "title": "GDACS紅色洪災警示", "event": "GDACS red flood alert",
+         "observation_id": "observation-one", "source_trace": "trace-one"},
+        {**shared, "title": "GDACS紅色洪災警示更新", "event": "GDACS red flood alert updated",
+         "observation_id": "observation-two", "source_trace": "trace-two"},
+    ]}
+    market_path.write_text(json.dumps(market, ensure_ascii=False), encoding="utf-8")
+
+    manifest = build_release_manifest(root=tmp_path)
+
+    assert manifest["status"] == "ready_with_quarantine"
+    assert manifest["quarantined_alert_count"] == 1
