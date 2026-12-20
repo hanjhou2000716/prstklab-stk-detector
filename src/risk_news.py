@@ -675,7 +675,16 @@ def build_risk_snapshot() -> dict[str, Any]:
             "data_quality": "unavailable",
             "calculation_state": "unavailable",
         }
-    taiwan = _market_risk("台股", "^VIXTWN", taiwan_sentiment, fallback=fetch_taifex_vix_quote)
+    def _taiwan_vix_fallback() -> dict[str, Any]:
+        # MIS quote first; when it times out / has no value, the official
+        # daily download still carries the last close. Yahoo ^VIXTWN alone
+        # left the Taiwan VIX card at "—" on 2026-12-20.
+        try:
+            return fetch_taifex_vix_quote()
+        except Exception:
+            return fetch_taifex_vix()
+
+    taiwan = _market_risk("台股", "^VIXTWN", taiwan_sentiment, fallback=_taiwan_vix_fallback)
     if us_sentiment["score"] is None:
         us["errors"].append("美股情緒資料暫時無法取得")
     if taiwan_sentiment["score"] is None:

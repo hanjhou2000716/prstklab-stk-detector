@@ -714,3 +714,32 @@ def test_news_snapshot_binds_current_official_event_context(monkeypatch, tmp_pat
     assert "iran" in snapshot["interest_context"]["active_event_topics"]
     graph = snapshot["intelligence"]["us"]["interest_graph"]
     assert graph["source_interest"]["active_event"] == {"iran": 1}
+
+
+def test_taiwan_vix_falls_back_to_daily_download_when_mis_fails(monkeypatch):
+    monkeypatch.setattr("src.risk_news.fetch_cnn_fear_greed", lambda: {
+        "score": 40.4, "label": "中立／偏恐慌", "source_label": "CNN Fear & Greed",
+    })
+    monkeypatch.setattr("src.risk_news.calculate_taiwan_macro_fgi", lambda **kwargs: {
+        "score": 35.3, "label": "恐慌", "source_label": "TAIEX Macro FGI",
+    })
+
+    def latest_close(symbol):
+        if symbol == "^VIXTWN":
+            raise ValueError("yahoo unavailable")
+        return {"value": 17.39, "change_percent": -14.67, "source_label": "Yahoo Finance"}
+
+    monkeypatch.setattr("src.risk_news._latest_close", latest_close)
+    monkeypatch.setattr(
+        "src.risk_news.fetch_taifex_vix_quote",
+        lambda: (_ for _ in ()).throw(TimeoutError("mis timeout")),
+    )
+    monkeypatch.setattr("src.risk_news.fetch_taifex_vix", lambda: {
+        "value": 37.53, "date": "2026-12-18", "change_percent": -0.19,
+        "source_label": "臺灣期貨交易所",
+    })
+
+    result = build_risk_snapshot()
+
+    assert result["taiwan"]["vix"]["value"] == 37.53
+    assert result["taiwan"]["errors"] == []

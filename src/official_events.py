@@ -422,11 +422,11 @@ def _sec_items() -> list[dict[str, str]]:
     return items
 
 
-def _gdacs_items() -> list[dict[str, str]]:
+def _gdacs_items() -> list[dict[str, Any]]:
     """Keep only GDACS Red alerts, never ordinary global disaster headlines."""
     response = _request(GDACS_RSS_URL)
     soup = BeautifulSoup(response.text, "xml")
-    items: list[dict[str, str]] = []
+    items: list[dict[str, Any]] = []
     for entry in soup.find_all("item"):
         link_node = entry.find("link")
         raw = entry.get_text(" ", strip=True).lower()
@@ -436,9 +436,15 @@ def _gdacs_items() -> list[dict[str, str]]:
         hazard = next((value for value in material_hazards if value in raw), None)
         if "red" not in raw or hazard is None or not _is_recent_release(released_at):
             continue
+        hazard_zh = {"earthquake": "地震", "tsunami": "海嘯", "cyclone": "氣旋", "flood": "洪災", "volcano": "火山"}.get(hazard, hazard)
+        # Only Taiwan / semiconductor supply-chain regions have a clear
+        # Taiwan-market link; other red alerts stay out of briefings.
+        supply_regions = ("taiwan", "japan", "korea", "china", "philippines", "vietnam", "malaysia", "singapore", "indonesia", "thailand")
+        taiwan_relevant = any(region in raw for region in supply_regions)
         items.append({
-            "title": f"GDACS Red {hazard} alert", "url": link_node.get_text(strip=True) if link_node else GDACS_RSS_URL,
-            "brief_summary": f"GDACS紅色{hazard}災害警示；觀察災區供應鏈與台股連動，無直接影響不追價",
+            "title": f"GDACS紅色{hazard_zh}警示", "url": link_node.get_text(strip=True) if link_node else GDACS_RSS_URL,
+            "brief_summary": f"GDACS紅色{hazard_zh}災害警示；觀察災區供應鏈與台股連動，無直接影響不追價",
+            "taiwan_relevant": taiwan_relevant,
             "hazard_type": hazard,
             "source": "GDACS\uff5c\u516c\u958b\u707d\u5bb3\u8b66\u793a", "short_label": "\u9ed1\u5929\u9d5d\uff0f\u91cd\u5927\u707d\u5bb3",
             "relevance": "official", "source_tier": "official", "released_at": released_at or "",

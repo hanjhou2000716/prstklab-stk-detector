@@ -1888,7 +1888,7 @@ _PREVIEW_NAMES = {
     "006208": "006208", "00685L": "00685L", "DJIA": "道瓊",
     "S&P 500": "S&P 500", "NASDAQ": "Nasdaq", "SOX": "費半",
     "ES": "S&P期貨", "NQ": "那指期貨", "YM": "道瓊期貨",
-    "NVDA": "NVDA", "TSM": "TSM ADR", "AVGO": "AVGO",
+    "NVDA": "NVDA", "TSM": "TSM ADR", "AVGO": "AVGO", "TSLA": "TSLA",
     "USD/TWD": "台幣", "US10Y": "美債10年",
 }
 
@@ -1919,7 +1919,13 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
     return f"{name} {price:,.2f}（{percent:+.2f}%）{delayed}"
 
 
-def _preview_event_titles(snapshot: dict[str, Any], limit: int = 3) -> list[str]:
+def _preview_event_titles(snapshot: dict[str, Any], limit: int = 2) -> list[str]:
+    """At most two one-sentence focus summaries; no disaster headline pile-up.
+
+    Non-Taiwan/supply-chain disaster alerts (e.g. an English GDACS red flood
+    alert with no stated market link) never enter the focus line. Each kept
+    item is one short summary sentence, not a raw title string.
+    """
     titles: list[str] = []
     events = snapshot.get("events")
     items = events.get("items") if isinstance(events, dict) else events
@@ -1927,16 +1933,38 @@ def _preview_event_titles(snapshot: dict[str, Any], limit: int = 3) -> list[str]
         for item in items:
             if not isinstance(item, dict):
                 continue
-            title = str(
-                item.get("title") or item.get("headline")
+            text_blob = " ".join(
+                str(item.get(key) or "")
+                for key in ("title", "headline", "source", "source_key", "short_label")
+            ).lower()
+            is_disaster = any(
+                term in text_blob
+                for term in ("gdacs", "重大災害", "disaster", "earthquake", "tsunami", "flood alert", "黑天鵝")
+            )
+            taiwan_relevant = item.get("taiwan_relevant") is True or any(
+                term in text_blob
+                for term in ("台灣", "taiwan", "台股", "供應鏈", "半導體", "台積電")
+            )
+            if is_disaster and not taiwan_relevant and item.get("market_sync_confirmed") is not True:
+                continue
+            raw = str(
+                item.get("brief_summary") or item.get("summary")
+                or item.get("title") or item.get("headline")
                 or item.get("what_happened") or ""
             ).strip()
-            if title and title not in titles:
-                titles.append(title[:60])
+            # One sentence only; drop publisher tails after the first break.
+            sentence = re.split(r"[。；;\n]", raw)[0].strip(" ｜|")
+            if not sentence:
+                continue
+            # English-only headlines are not a readable focus summary.
+            if not re.search(r"[\u4e00-\u9fff]", sentence):
+                continue
+            sentence = sentence[:48]
+            if sentence not in titles:
+                titles.append(sentence)
             if len(titles) >= limit:
                 break
     return titles
-
 
 def build_preview_message(
     snapshot: dict[str, Any], slot: str | None,
@@ -2000,9 +2028,27 @@ def build_preview_message(
 
     body: list[str] = [title]
     if slot_key == "morning":
-        body.append(f"🇺🇸 美股昨收：{joined(('DJIA', 'S&P 500', 'NASDAQ', 'SOX'))}")
-        body.append(f"TSM/NVDA：{joined(('TSM', 'NVDA'))}")
-        body.append(f"🌙 台指期夜盤：{joined(('TXF',))}｜{joined(('USD/TWD', 'US10Y'))}")
+        body.append("🇺🇸 美股昨收")
+        body.append(joined(("DJIA", "S&P 500")))
+        body.append(joined(("NASDAQ", "SOX")))
+        body.append(joined(("TSM", "NVDA", "TSLA")))
+        body.append(f"🌙 台指期夜盤：{joined(('TXF',))}")
+        # One-line direction from yesterday's verified moves only.
+        def _pct(ticker: str) -> float | None:
+            row = rows.get(ticker)
+            return _finite_number(row.get("change_percent")) if isinstance(row, dict) else None
+
+        us_moves = [value for value in (_pct(t) for t in ("DJIA", "S&P 500", "NASDAQ", "SOX")) if value is not None]
+        txf_move = _pct("TXF")
+        if us_moves and txf_move is not None:
+            score = sum(us_moves) / len(us_moves) + txf_move
+            if score >= 0.5:
+                direction, watch = "偏多", "觀察台積電與費半延續、開盤量能是否放大"
+            elif score <= -0.5:
+                direction, watch = "偏空", "觀察台指期是否止穩、權值股賣壓是否收斂"
+            else:
+                direction, watch = "觀望", "美股與夜盤方向未一致，等開盤量價確認"
+            body.append(f"🧭 今日方向：{direction}（{watch}；非投資建議）")
         body.append(f"🇹🇼 今日焦點：{focus}")
         body.append(f"📅 行事曆：{calendar}")
     elif slot_key == "pre_open":
@@ -2039,7 +2085,7 @@ def build_preview_message(
         risk_parts.append(f"VIX {vix_value:.2f}")
     if fear_greed is not None:
         risk_parts.append(f"CNN恐慌貪婪 {fear_greed:.0f}")
-    if lines_by_ticker.get("US10Y"):
+    if slot_key != "morning" and lines_by_ticker.get("US10Y"):
         risk_parts.append(lines_by_ticker["US10Y"] or "")
     if slot_key != "pre_open":
         body.append("⚠️ 風險：" + ("｜".join(risk_parts) if risk_parts else "波動與情緒指標待核實"))
