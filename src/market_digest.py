@@ -481,14 +481,47 @@ def _theme_for_quotes(items: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not clauses:
         return None
     quote_evidence = _quote_evidence(items[:3])
+    moves = [
+        (_TICKER_NAMES.get(str(item.get("ticker") or "").strip(), str(item.get("ticker") or "市場").strip()),
+         float(item["change_percent"]))
+        for item in items if _usable_quote(item)
+    ]
+    up = sum(1 for _n, m in moves if m > 0)
+    down = sum(1 for _n, m in moves if m < 0)
+    average = sum(m for _n, m in moves) / len(moves) if moves else 0.0
+    strongest = max(moves, key=lambda pair: pair[1]) if moves else ("市場", 0.0)
+    weakest = min(moves, key=lambda pair: pair[1]) if moves else ("市場", 0.0)
+    if average >= 0.5:
+        mood = "風險偏好回升"
+    elif average <= -0.5:
+        mood = "風險偏好收縮"
+    else:
+        mood = "多空拉鋸"
+    why_important = (
+        f"{len(moves)}個主要指數{up}漲{down}跌、平均{average:+.2f}%，"
+        f"最強{strongest[0]}{strongest[1]:+.2f}%、最弱{weakest[0]}{weakest[1]:+.2f}%，{mood}。"
+    )
+    if down == 0 and up:
+        implication = "美股主要指數同向收紅，台股開盤承接買盤的機率較高，台積電與AI供應鏈是領漲觀察重點。"
+    elif up == 0 and down:
+        implication = "美股主要指數同向收黑，台股開盤賣壓較重，先看台積電與權值股能否止穩。"
+    else:
+        implication = (
+            f"指數分歧，{strongest[0]}領漲但{weakest[0]}拖累，"
+            "台股較可能族群輪動而非全面同向，追高需看量能確認。"
+        )
+    stock_observation = (
+        f"今日方向觀察：{strongest[0]}能否守住漲幅、{weakest[0]}是否翻紅，"
+        "以及台指期夜盤與外資期貨部位是否同向；三者同向才偏多操作，分歧則觀望。"
+    )
     return {
         "title": "市場價格",
         "market_topic": "global_market",
         "normalization_complete": True,
         "what_happened": "、".join(clauses[:3]) + "。",
-        "why_important": "價格資料提供目前市場狀態，仍需搭配事件與資料時間判讀。",
-        "market_implication": "各市場若同向可作為價格確認；若分歧，暫不推論跨市場因果。",
-        "stock_observation": "持續核對費半、那斯達克、道瓊與台股主要指數是否延續。",
+        "why_important": why_important,
+        "market_implication": implication,
+        "stock_observation": stock_observation,
         "evidence": [{
             "source": item.get("source_label") or item.get("quote_source") or "市場報價",
             "ticker": item.get("ticker"),
@@ -1199,6 +1232,14 @@ def build_market_digest(
             )
             if sentiment_only and all(fact in sentiment_only for fact in sentiment_facts):
                 public_message = sentiment_only
+
+    # Final display guarantee: a trailing slot label (；晨報 etc.) must
+    # never survive, whichever wrap produced the headline.
+    public_message = re.sub(
+        r"(?:[；;]\s*(?:晨報|台股盤前|台股盤後|美股盤前|市場簡報))+[。．.]?$",
+        "",
+        public_message.strip(),
+    ).strip()
 
     canonical_material = {
         # Slot labels are presentation metadata.  Cross-anchor delivery
