@@ -175,8 +175,13 @@ const activeExternalAlert = (alert) => {
   return Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date() ? null : alert;
 };
 
+const cleanBriefHeadline = (value) => String(value || "")
+  .replace(/\s+/g, " ").trim()
+  .replace(/(?:[；;]\s*(?:晨報|台股盤前|台股盤中|台股午盤|台股收盤前|台股盤後|美股盤前|市場簡報))+[。．.]?$/u, "")
+  .trim();
+
 const renderFocus = (events, externalAlert, briefing) => {
-  const publicHeadline = String(briefing?.public_short_message || briefing?.brief_title || "").trim();
+  const publicHeadline = cleanBriefHeadline(briefing?.public_short_message || briefing?.brief_title || "");
   if (briefing?.digest_status === "ready" && publicHeadline) {
     setText("market-focus", publicHeadline);
     return;
@@ -537,7 +542,8 @@ const displayAlertProjection = (alert) => {
     const parts = withoutIcons.split(/[｜|]/u).map((part) => part.trim()).filter(Boolean);
     const labels = new Set(["晨報", "台股盤前", "台股盤中", "台股午盤", "台股收盤前", "台股盤後", "美股盤前", "市場簡報", "盤中", "午報", "午盤", "盤後", "美股開盤"]);
     const label = parts.length && labels.has(parts[0]) ? parts.shift() : "市場簡報";
-    const body = parts.join("，") || withoutIcons;
+    const body = cleanBriefHeadline(parts.join("，") || withoutIcons)
+      .replace(new RegExp(`(?:[；;，,]\\s*${label})+$`, "u"), "").trim();
     if (body) projected.public_short_message = `📊 ${label}｜${body}`;
   } else if (withoutIcons) {
     const level = String(alert.prstk_risk_level || alert.prstk_risk?.prstk_risk_level || "R2").toUpperCase();
@@ -714,7 +720,8 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
     pendingNode.textContent = detail.length ? `未推播原因：${detail.join("；")}` : "";
   }
   const displayTime = generatedAt ? new Date(generatedAt).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "公開資料更新中";
-  setText("alert-time", `${displayTime} CST`);
+  // Update time is shown once in the hero (最後更新); do not repeat it on the card.
+  setText("alert-time", "");
   if (!event) {
     const alertDetail = document.querySelector("#alert-card .alert-detail");
     if (alertDetail) alertDetail.hidden = true;

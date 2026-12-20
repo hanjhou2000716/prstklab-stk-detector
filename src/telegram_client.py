@@ -666,7 +666,14 @@ def summarize_public_message(
         return ""
     if kind == "financialjuice" and not _is_usable_financialjuice_fact(body):
         return ""
-    return head + body
+    result = head + body
+    if kind == "scheduled_brief":
+        result = re.sub(
+            r"(?:[；;]\s*(?:晨報|台股盤前|台股盤中|台股午盤|台股收盤前|台股盤後|美股盤前|市場簡報))+[。．.]?$",
+            "",
+            result.strip(),
+        ).strip()
+    return result
 
 
 def is_valid_public_summary(text: str, *, source: str = "") -> bool:
