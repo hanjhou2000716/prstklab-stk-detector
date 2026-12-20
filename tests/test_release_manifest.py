@@ -621,6 +621,36 @@ def test_required_background_identity_conflict_fails_closed(tmp_path):
     assert any("alert_projection_identity_conflict" in error for error in manifest["validation_errors"])
 
 
+def test_canonical_key_collision_quarantines_alert_without_blocking_report(tmp_path):
+    # 2026-12-20 morning: two observations shared one coarse canonical
+    # event key (same cluster/source, different title/observation) and the
+    # identity conflict blocked the whole scheduled report.
+    _artifacts(tmp_path)
+    market_path = tmp_path / "site" / "data" / "market.json"
+    market = json.loads(market_path.read_text(encoding="utf-8"))
+    shared = {
+        "source_key": "official-fixture",
+        "topic_key": "taiwan-earthquake",
+        "published_at": "2026-12-19T21:30:00Z",
+        "event_cluster_key": "cluster-1",
+    }
+    market["events"] = {"items": [
+        {**shared, "title": "Taiwan earthquake first report", "event": "Earthquake reported in Taiwan",
+         "observation_id": "observation-one", "source_trace": "trace-one"},
+        {**shared, "title": "Taiwan earthquake updated report", "event": "Earthquake updated in Taiwan",
+         "observation_id": "observation-two", "source_trace": "trace-two"},
+    ]}
+    market_path.write_text(json.dumps(market), encoding="utf-8")
+
+    manifest = build_release_manifest(root=tmp_path)
+
+    assert manifest["status"] == "ready_with_quarantine"
+    assert manifest["quarantined_alert_count"] == 1
+    assert manifest["alert_projection_diagnostics"]["quarantined_alerts"][0]["reason"] == (
+        "candidate_identity_conflict_quarantined"
+    )
+
+
 def test_two_required_projections_record_identity_routes_without_exposing_source_inputs(tmp_path):
     _artifacts(tmp_path)
     market_path = tmp_path / "site" / "data" / "market.json"

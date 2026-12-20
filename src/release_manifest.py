@@ -213,6 +213,35 @@ def _optional_background_news(event: dict[str, Any], market: dict[str, Any]) -> 
     return True
 
 
+def _alert_conflict_quarantinable(event: dict[str, Any]) -> bool:
+    """Whether an identity collision may quarantine one alert, not the report.
+
+    The canonical event key is deliberately coarse (topic + facts + time
+    bucket), so two distinct observations of one developing story can share
+    a notification identity while differing in title/observation.  Dropping
+    that single alert artifact (ready_with_quarantine) keeps the scheduled
+    report deliverable; explicitly required / official / high-importance
+    rows still fail closed.
+    """
+    source = str(event.get("source_key") or event.get("source") or "").strip().casefold()
+    kind = str(event.get("kind") or "").strip().casefold()
+    if (
+        is_financialjuice_row(event)
+        or source == "financialjuice"
+        or kind in {"market_signal", "official_event", "scheduled_briefing", "financialjuice"}
+        or event.get("required_for_release") is True
+        or event.get("required_for_notification") is True
+        or event.get("notification_eligible") is True
+    ):
+        return False
+    try:
+        if float(event.get("vendor_importance") or event.get("importance") or 0) >= 9:
+            return False
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 def _identity_conflict(existing: dict[str, Any], proposed: dict[str, Any]) -> dict[str, Any]:
     left = {key: value for key, value in existing.items() if key != "created_at"}
     right = {key: value for key, value in proposed.items() if key != "created_at"}
@@ -697,21 +726,21 @@ def _publish_alert_artifacts(
             }
     event_block = market.get("events") if isinstance(market, dict) else None
     events = event_block.get("items", []) if isinstance(event_block, dict) else []
-    proposals: dict[tuple[str, str], list[tuple[dict[str, Any], bool, dict[str, Any]]]] = {}
+    proposals: dict[tuple[str, str], list[tuple[dict[str, Any], bool, dict[str, Any], bool]]] = {}
     duplicate_projection_count = 0
 
-    def add_projection(artifact: dict[str, Any], *, optional: bool, evidence: dict[str, Any]) -> None:
+    def add_projection(artifact: dict[str, Any], *, optional: bool, evidence: dict[str, Any], quarantinable: bool = False) -> None:
         key = (str(artifact["notification_id"]), release_id)
         proposal_rows = proposals.setdefault(key, [])
         proposed_content = {name: value for name, value in artifact.items() if name != "created_at"}
         if any(
             {name: value for name, value in prior.items() if name != "created_at"} == proposed_content
-            for prior, _, _ in proposal_rows
+            for prior, _, _, _ in proposal_rows
         ):
             nonlocal duplicate_projection_count
             duplicate_projection_count += 1
             return
-        proposal_rows.append((artifact, optional, evidence))
+        proposal_rows.append((artifact, optional, evidence, quarantinable))
 
     for event in events:
         if not isinstance(event, dict):
@@ -725,7 +754,7 @@ def _publish_alert_artifacts(
             identity_evidence=evidence, morning_yahoo_article_ids=morning_yahoo_article_ids,
         )
         artifact["notification_view_context"] = copy.deepcopy(notification_view_context)
-        add_projection(artifact, optional=_optional_background_news(event, market), evidence=evidence)
+        add_projection(artifact, optional=_optional_background_news(event, market), evidence=evidence, quarantinable=_alert_conflict_quarantinable(event))
     session_briefing = market.get("briefing") if isinstance(market, dict) else None
     if isinstance(session_briefing, dict) and session_briefing.get("notification_eligible") is True:
         artifact = _briefing_projection(
@@ -741,17 +770,17 @@ def _publish_alert_artifacts(
     fatal_conflicts: list[dict[str, Any]] = []
     staged: list[tuple[tuple[str, str], Path, str, dict[str, Any]]] = []
     for identity, candidates in sorted(proposals.items()):
-        unique_candidates: list[tuple[dict[str, Any], bool, dict[str, Any]]] = []
-        for candidate, optional, provenance in candidates:
+        unique_candidates: list[tuple[dict[str, Any], bool, dict[str, Any], bool]] = []
+        for candidate, optional, provenance, quarantinable in candidates:
             content = {name: value for name, value in candidate.items() if name != "created_at"}
             if not any(
                 {name: value for name, value in prior.items() if name != "created_at"} == content
-                for prior, _, _ in unique_candidates
+                for prior, _, _, _ in unique_candidates
             ):
-                unique_candidates.append((candidate, optional, provenance))
+                unique_candidates.append((candidate, optional, provenance, quarantinable))
         if len(unique_candidates) > 1:
-            left, _, left_provenance = unique_candidates[0]
-            right, _, right_provenance = unique_candidates[1]
+            left, _, left_provenance, _ = unique_candidates[0]
+            right, _, right_provenance, _ = unique_candidates[1]
             diagnostic = {
                 "notification_id": identity[0],
                 "release_id": identity[1],
@@ -760,14 +789,19 @@ def _publish_alert_artifacts(
                 "right_projection": right_provenance,
                 **_identity_conflict(left, right),
             }
-            if all(optional for _, optional, _ in unique_candidates):
+            if all(optional or quarantinable for _, optional, _, quarantinable in unique_candidates):
                 rows.pop(identity, None)
-                quarantined_conflicts.append({**diagnostic, "reason": "optional_background_identity_conflict"})
+                reason = (
+                    "optional_background_identity_conflict"
+                    if all(optional for _, optional, _, _ in unique_candidates)
+                    else "candidate_identity_conflict_quarantined"
+                )
+                quarantined_conflicts.append({**diagnostic, "reason": reason})
             else:
                 fatal_conflicts.append(diagnostic)
             continue
 
-        artifact, optional, provenance = unique_candidates[0]
+        artifact, optional, provenance, quarantinable = unique_candidates[0]
         filename = _alert_artifact_filename(identity[0], identity[1])
         path = alert_dir / filename
         if path.exists():
@@ -796,9 +830,10 @@ def _publish_alert_artifacts(
                     "right_projection": provenance,
                     **_identity_conflict(existing, artifact),
                 }
-                if optional:
+                if optional or quarantinable:
                     rows.pop(identity, None)
-                    quarantined_conflicts.append({**diagnostic, "reason": "optional_background_identity_conflict"})
+                    reason = "optional_background_identity_conflict" if optional else "candidate_identity_conflict_quarantined"
+                    quarantined_conflicts.append({**diagnostic, "reason": reason})
                 else:
                     fatal_conflicts.append(diagnostic)
                 continue
