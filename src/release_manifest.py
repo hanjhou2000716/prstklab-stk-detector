@@ -160,6 +160,27 @@ def _alert_artifact_filename(notification_id: str, release_id: str) -> str:
     return f"{identity_digest}.json"
 
 
+def _numeric_importance(event: dict[str, Any]) -> float:
+    """Numeric importance only; string labels must not block quarantine.
+
+    Live events carry string importance ("high-risk", "normal").  The old
+    float(...) >= 9 check raised ValueError on those rows and the except
+    branch returned False, so *every* such alert was non-quarantinable and
+    one identity collision blocked the whole scheduled report again
+    (2026-12-20 run 50564009686, after the #1293 quarantine fix).
+    Only an explicit numeric importance >= 9 is high-importance.
+    """
+    for key in ("vendor_importance", "importance"):
+        value = event.get(key)
+        if isinstance(value, bool) or value is None:
+            continue
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            continue
+    return 0.0
+
+
 def _optional_background_news(event: dict[str, Any], market: dict[str, Any]) -> bool:
     source = str(event.get("source_key") or event.get("source") or "").strip().casefold()
     kind = str(event.get("kind") or "").strip().casefold()
@@ -234,10 +255,7 @@ def _alert_conflict_quarantinable(event: dict[str, Any]) -> bool:
         or event.get("notification_eligible") is True
     ):
         return False
-    try:
-        if float(event.get("vendor_importance") or event.get("importance") or 0) >= 9:
-            return False
-    except (TypeError, ValueError):
+    if _numeric_importance(event) >= 9:
         return False
     return True
 
