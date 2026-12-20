@@ -214,13 +214,18 @@ def build_narrative(
     theme_why = next((_specific(theme.get("why_important")) for theme in relevant if _specific(theme.get("why_important"))), "")
     theme_impact = next((_specific(theme.get("market_implication")) for theme in relevant if _specific(theme.get("market_implication"))), "")
     theme_watch = next((_specific(theme.get("stock_observation")) for theme in relevant if _specific(theme.get("stock_observation"))), "")
-    why = theme_why or _fallback_why(section)
+    # Fallbacks must still carry the day's facts, never generic filler:
+    # quote the actual reaction/event text gathered for this section.
+    fact_basis = reaction or event_text
+    why = theme_why or (
+        f"本輪事實：{fact_basis}；這決定{SLOT_FOCUS.get(slot, '本輪判讀')}的方向判讀。"
+        if fact_basis and "沒有" not in fact_basis else _fallback_why(section)
+    )
     impact = theme_impact or (
-        "本輪價格與事件若同向，只能描述同步；若方向不同，保留分歧，不推論因果。"
-        if section == "risk" else
-        "美股現貨、指數期貨與費半各自依自身資料時間判讀，不混用點位或推論因果。"
-        if section == "us_market" else
-        "行情與事件未同步時維持待確認，單一指標不取代交叉核對。"
+        f"連動判讀以「{fact_basis}」為準：同向才視為確認，分歧則保留、暫不推論因果，"
+        f"下一項確認看{SLOT_FOCUS.get(slot, '下一個有效資料時點')}。"
+        if fact_basis and "沒有" not in fact_basis else
+        "本輪無可核對價格或事件，暫不形成方向或跨市場因果判讀。"
     )
     confirmation = theme_watch or _catalyst(relevant, slot, section)
     # The report focus is retained as structured metadata.  It is not copied
