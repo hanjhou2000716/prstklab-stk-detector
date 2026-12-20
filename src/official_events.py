@@ -422,11 +422,11 @@ def _sec_items() -> list[dict[str, str]]:
     return items
 
 
-def _gdacs_items() -> list[dict[str, str]]:
+def _gdacs_items() -> list[dict[str, Any]]:
     """Keep only GDACS Red alerts, never ordinary global disaster headlines."""
     response = _request(GDACS_RSS_URL)
     soup = BeautifulSoup(response.text, "xml")
-    items: list[dict[str, str]] = []
+    items: list[dict[str, Any]] = []
     for entry in soup.find_all("item"):
         link_node = entry.find("link")
         raw = entry.get_text(" ", strip=True).lower()
