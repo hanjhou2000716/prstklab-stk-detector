@@ -760,3 +760,42 @@ def test_preview_calendar_does_not_repeat_focus_news():
         text, _gate = build_preview_message(_preview_snapshot(), slot)
         assert text.count("美光財報") == 1, (slot, text)
         assert "無已核實重大排程" in text
+
+
+def test_preview_morning_simplified_and_disaster_focus_filtered():
+    from src.briefing_cards import build_preview_message
+    snapshot = _preview_snapshot()
+    snapshot["indices"].append({
+        "ticker": "TSLA", "price": 250.0, "change": 1.0, "change_percent": 0.4,
+        "quote_date": "2026-12-17", "freshness": "recent_close",
+    })
+    snapshot["events"] = {"items": [
+        {"title": "GDACS Red flood alert", "source_key": "gdacs",
+         "brief_summary": "GDACS紅色flood災害警示；觀察災區供應鏈與台股連動"},
+        {"title": "油價跌也難阻升息？聯準會最愛通膨指標23日揭曉 市場押注明年上半年至少再升2碼",
+         "brief_summary": "聯準會通膨指標23日揭曉，市場押注明年上半年至少再升2碼"},
+        {"title": "輝達晶片改採只租不賣，台灣AI供應鏈會被拖下水",
+         "brief_summary": "輝達晶片改採只租不賣，台灣AI供應鏈影響待觀察"},
+        {"title": "第三則不應出現", "brief_summary": "第三則不應出現"},
+    ]}
+    text, gate = build_preview_message(snapshot, "morning")
+    assert gate["passed"] is True
+    assert "GDACS" not in text and "Red flood" not in text
+    assert "第三則不應出現" not in text
+    assert "TSLA" in text and "TSM ADR" in text
+    # Night-futures line carries TXF only: no TWD / US10Y clutter.
+    night = next(line for line in text.splitlines() if "台指期夜盤" in line)
+    assert "台幣" not in night and "美債" not in night
+    assert "美債10年" not in text
+    # US indices are grouped two per line.
+    lines = text.splitlines()
+    assert any("道瓊" in line and "S&P 500" in line for line in lines)
+    assert any("Nasdaq" in line and "費半" in line for line in lines)
+
+
+def test_preview_morning_direction_line_from_yesterday_moves():
+    from src.briefing_cards import build_preview_message
+    text, _gate = build_preview_message(_preview_snapshot(), "morning")
+    # Fixture: every quote +1.0%, so direction is bullish with disclaimer.
+    assert "🧭 今日方向：偏多" in text
+    assert "非投資建議" in text

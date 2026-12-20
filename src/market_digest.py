@@ -686,6 +686,23 @@ def build_market_digest(
             or _is_canonical_news_event(event)
         ):
             continue
+        # A non-Taiwan/supply-chain disaster alert with no confirmed market
+        # reaction must not become the briefing theme: its generic disaster
+        # template would replace the day's actual market summary.
+        _blob = " ".join(
+            str(event.get(key) or "")
+            for key in ("title", "headline", "source", "source_key", "short_label", "category", "classification")
+        ).lower()
+        _is_disaster = any(
+            term in _blob
+            for term in ("gdacs", "重大災害", "disaster", "earthquake", "tsunami", "flood", "black_swan", "黑天鵝")
+        )
+        _taiwan_relevant = event.get("taiwan_relevant") is True or any(
+            term in _blob
+            for term in ("台灣", "taiwan", "台股", "供應鏈", "半導體", "台積電")
+        )
+        if _is_disaster and not _taiwan_relevant and event.get("market_sync_confirmed") is not True:
+            continue
         if not _within_lookback(event, as_of):
             continue
         fact = _event_fact(event)
@@ -1160,6 +1177,11 @@ def build_market_digest(
         sentiment_facts = [str(item["text"]) for item in market_sentiments]
         sentiment_body = "；".join(sentiment_facts)
         existing_body = public_message.split("｜", 1)[1].strip() if "｜" in public_message else public_message
+        # The session-disclosure wrap already prefixed 晨報｜; do not let a
+        # trailing ；晨報 segment survive into the recombined title.
+        existing_body = re.sub(r"(?:；晨報)+$", "", existing_body).strip()
+        if existing_body == "晨報":
+            existing_body = ""
         with_existing = canonical_short_message(
             f"晨報｜{sentiment_body}；{existing_body}" if existing_body else f"晨報｜{sentiment_body}",
             message_kind="scheduled_brief",
