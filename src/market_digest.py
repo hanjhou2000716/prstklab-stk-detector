@@ -475,7 +475,7 @@ def _theme_for_event(event: dict[str, Any], fact: str, snapshot_quotes: list[dic
     }
 
 
-def _theme_for_quotes(items: list[dict[str, Any]]) -> dict[str, Any] | None:
+def _theme_for_quotes(items: list[dict[str, Any]], slot: str = "") -> dict[str, Any] | None:
     clauses = [_quote_clause(item) for item in items if _usable_quote(item)]
     clauses = [value for value in clauses if value]
     if not clauses:
@@ -501,19 +501,61 @@ def _theme_for_quotes(items: list[dict[str, Any]]) -> dict[str, Any] | None:
         f"{len(moves)}個主要指數{up}漲{down}跌、平均{average:+.2f}%，"
         f"最強{strongest[0]}{strongest[1]:+.2f}%、最弱{weakest[0]}{weakest[1]:+.2f}%，{mood}。"
     )
-    if down == 0 and up:
+    # Implication/observation must match the slot's market and clock: the
+    # Taiwan slots only carry TAIEX/TXF quotes, and the US premarket slot
+    # carries futures/premarket moves, so the morning wording (US close ->
+    # Taiwan open) would describe the wrong market for those reports.
+    if slot in {"pre_open", "post_close"}:
+        phase = "開盤前" if slot == "pre_open" else "收盤後"
+        nxt = "今日開盤" if slot == "pre_open" else "明日開盤與今晚台指期夜盤"
+        if down == 0 and up:
+            implication = f"加權與台指期{phase}同向偏多，{nxt}承接買盤的機率較高，台積電與權值股是領漲觀察重點。"
+        elif up == 0 and down:
+            implication = f"加權與台指期{phase}同向偏空，{nxt}賣壓較重，先看台積電與權值股能否止穩。"
+        else:
+            implication = (
+                f"加權與台指期分歧，{strongest[0]}較強但{weakest[0]}拖累，"
+                f"{nxt}較可能族群輪動而非全面同向，追高需看量能確認。"
+            )
+        stock_observation = (
+            f"方向觀察：{strongest[0]}能否守住漲幅、{weakest[0]}是否翻紅，"
+            "以及外資期貨部位與台指期夜盤是否同向；同向才偏多操作，分歧則觀望。"
+        )
+    elif slot == "us_premarket":
+        if down == 0 and up:
+            implication = "美股盤前主要指數同向偏多，今晚開盤承接買盤的機率較高，費半與AI供應鏈是領漲觀察重點，台股明日連動偏多。"
+        elif up == 0 and down:
+            implication = "美股盤前主要指數同向偏空，今晚開盤賣壓較重，先看費半與大型科技股能否止穩，台股明日需防補跌。"
+        else:
+            implication = (
+                f"美股盤前指數分歧，{strongest[0]}領漲但{weakest[0]}拖累，"
+                "今晚較可能族群輪動而非全面同向，追高需看開盤量能確認。"
+            )
+        stock_observation = (
+            f"今晚方向觀察：{strongest[0]}開盤能否守住漲幅、{weakest[0]}是否翻紅，"
+            "以及費半與台積電ADR是否同向；同向才偏多操作，分歧則觀望。"
+        )
+    elif down == 0 and up:
         implication = "美股主要指數同向收紅，台股開盤承接買盤的機率較高，台積電與AI供應鏈是領漲觀察重點。"
+        stock_observation = (
+            f"今日方向觀察：{strongest[0]}能否守住漲幅、{weakest[0]}是否翻紅，"
+            "以及台指期夜盤與外資期貨部位是否同向；三者同向才偏多操作，分歧則觀望。"
+        )
     elif up == 0 and down:
         implication = "美股主要指數同向收黑，台股開盤賣壓較重，先看台積電與權值股能否止穩。"
+        stock_observation = (
+            f"今日方向觀察：{strongest[0]}能否守住漲幅、{weakest[0]}是否翻紅，"
+            "以及台指期夜盤與外資期貨部位是否同向；三者同向才偏多操作，分歧則觀望。"
+        )
     else:
         implication = (
             f"指數分歧，{strongest[0]}領漲但{weakest[0]}拖累，"
             "台股較可能族群輪動而非全面同向，追高需看量能確認。"
         )
-    stock_observation = (
-        f"今日方向觀察：{strongest[0]}能否守住漲幅、{weakest[0]}是否翻紅，"
-        "以及台指期夜盤與外資期貨部位是否同向；三者同向才偏多操作，分歧則觀望。"
-    )
+        stock_observation = (
+            f"今日方向觀察：{strongest[0]}能否守住漲幅、{weakest[0]}是否翻紅，"
+            "以及台指期夜盤與外資期貨部位是否同向；三者同向才偏多操作，分歧則觀望。"
+        )
     return {
         "title": "市場價格",
         "market_topic": "global_market",
@@ -814,7 +856,7 @@ def build_market_digest(
         quote_items,
         market_scope_key=market_scope_key,
     )
-    quote_theme = _theme_for_quotes(quote_items)
+    quote_theme = _theme_for_quotes(quote_items, slot)
     # Quote evidence belongs to an event only when the event carries a
     # structured ticker reference (or its own market_evidence).  In
     # particular, a geopolitical/FJ event must not inherit unrelated NASDAQ
