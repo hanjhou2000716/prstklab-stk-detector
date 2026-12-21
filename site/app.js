@@ -1687,12 +1687,16 @@ const renderBriefing = (briefing, generatedAt) => {
       .map((part) => part.trim())
       .filter((part) => part && !isMissingQuoteLine(part))
       .join("；");
+    // One market per line: values join markets with ；, render each part
+    // on its own line instead of one crowded run-on line.
+    const marketLines = (value) => String(value || "").split(/[；;]/).map((part) => part.trim()).filter(Boolean)
+      .map((part) => `<span class="briefing-fact-line">${escapeHtml(part)}</span>`).join("");
     const renderSummaryFacts = () => summaryFacts.slice(0, 2).map((item, index) => {
       const value = item.key === "confidence" ? confidenceLabel(item.raw_value || item.value) : String(item.value || "");
-      return `<p class="briefing-fact-row"><b class="briefing-analysis-label"><span class="briefing-analysis-index">${index + 1}.</span>${escapeHtml(String(item.label || "市場資料"))}：</b><span>${escapeHtml(value)}</span></p>`;
+      return `<p class="briefing-fact-row"><b class="briefing-analysis-label"><span class="briefing-analysis-index">${index + 1}.</span>${escapeHtml(String(item.label || "市場資料"))}：</b>${marketLines(value)}</p>`;
     }).join("");
     const renderLabeledValue = (label, value, number) => String(value || "").trim()
-      ? `<p><b class="briefing-analysis-label"><span class="briefing-analysis-index">${number}.</span>${escapeHtml(label)}：</b>${escapeHtml(String(value))}</p>` : "";
+      ? `<p><b class="briefing-analysis-label"><span class="briefing-analysis-index">${number}.</span>${escapeHtml(label)}：</b>${marketLines(value)}</p>` : "";
     const renderMorningSection = (item, index) => {
       const facts = Array.isArray(item.facts) ? item.facts : [];
       const structuredFacts = Array.isArray(item.facts_structured) ? item.facts_structured : [];
