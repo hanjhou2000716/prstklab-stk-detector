@@ -1933,18 +1933,18 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
     return f"{name} {price:,.2f}（{percent:+.2f}%）{delayed}"
 
 
-def _preview_event_titles(snapshot: dict[str, Any], limit: int = 2) -> list[str]:
-    """At most two one-sentence focus summaries; no disaster headline pile-up.
+def _preview_event_titles(snapshot: dict[str, Any], limit: int = 1) -> list[str]:
+    """One one-sentence focus summary: the single most important item.
 
     Non-Taiwan/supply-chain disaster alerts (e.g. an English GDACS red flood
     alert with no stated market link) never enter the focus line. Each kept
     item is one short summary sentence, not a raw title string.
     """
-    titles: list[str] = []
+    candidates: list[tuple[float, int, str]] = []
     events = snapshot.get("events")
     items = events.get("items") if isinstance(events, dict) else events
     if isinstance(items, list):
-        for item in items:
+        for order, item in enumerate(items):
             if not isinstance(item, dict):
                 continue
             text_blob = " ".join(
@@ -1967,18 +1967,32 @@ def _preview_event_titles(snapshot: dict[str, Any], limit: int = 2) -> list[str]
                 or item.get("what_happened") or ""
             ).strip()
             # One sentence only; drop publisher tails after the first break.
-            sentence = re.split(r"[。；;\n]", raw)[0].strip(" ｜|")
+            sentence = re.split(r"[。；;！？!?\n]", raw)[0].strip(" ｜|")
             if not sentence:
                 continue
             # English-only headlines are not a readable focus summary.
             if not re.search(r"[\u4e00-\u9fff]", sentence):
                 continue
-            sentence = sentence[:48]
-            if sentence not in titles:
-                titles.append(sentence)
-            if len(titles) >= limit:
-                break
-    return titles
+            sentence = sentence[:64]
+            if any(sentence == existing for _s, _o, existing in candidates):
+                continue
+            # Rank so the single kept item is the most important one:
+            # numeric/vendor importance first, then risk level, market
+            # sync confirmation and Taiwan relevance; stable by order.
+            score = 0.0
+            for key in ("importance", "vendor_importance", "prstk_risk"):
+                value = _finite_number(item.get(key))
+                if value is not None:
+                    score = max(score, value)
+            level = str(item.get("risk_level") or item.get("importance") or "").casefold()
+            score += {"critical": 9, "high": 7, "high-risk": 7, "medium": 4, "normal": 1, "low": 0}.get(level, 0)
+            if item.get("market_sync_confirmed") is True:
+                score += 2
+            if taiwan_relevant:
+                score += 1
+            candidates.append((score, order, sentence))
+    candidates.sort(key=lambda entry: (-entry[0], entry[1]))
+    return [sentence for _s, _o, sentence in candidates[:limit]]
 
 def build_preview_message(
     snapshot: dict[str, Any], slot: str | None,
