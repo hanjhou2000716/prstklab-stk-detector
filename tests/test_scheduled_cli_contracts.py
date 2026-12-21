@@ -31,7 +31,8 @@ def _dispatch_args(slot, dispatch):
 
 @pytest.mark.parametrize(("at", "should_run", "reason"), [
     ("2026-11-26T13:00:40+00:00", "false", "market_closed"),
-    ("2026-11-27T12:59:39+00:00", "true", "invalid_schedule_context:future_scheduled_for_at"),
+    ("2026-11-27T12:44:39+00:00", "true", "invalid_schedule_context:future_scheduled_for_at"),
+    ("2026-11-27T12:59:39+00:00", "true", "dispatch_anchor_on_time"),
     ("2026-11-27T13:00:15+00:00", "true", "dispatch_anchor_on_time"),
 ])
 def test_sender_window_cli_distinguishes_closed_early_and_open_market(monkeypatch, capsys, at, should_run, reason):
