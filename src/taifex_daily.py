@@ -203,6 +203,11 @@ def qualify_txf_quote_for_display(
         return {**unavailable, "reason": "official_source_unverified"}
     trusted_source = (
         parsed_url.scheme == "https"
+        and parsed_url.hostname == "mis.taifex.com.tw"
+        and parsed_url.path == "/futures/api/getQuoteList"
+        and not parsed_url.username and not parsed_url.password and not parsed_url.fragment
+    ) or (
+        parsed_url.scheme == "https"
         and parsed_url.hostname == "openapi.taifex.com.tw"
         and parsed_url.netloc == "openapi.taifex.com.tw"
         and parsed_url.path == "/v1/DailyMarketReportFut"
@@ -462,6 +467,43 @@ def _record_source_attempt(
         diagnostics.append({"source": source, "outcome": outcome, **details})
 
 
+
+def _mis_txf_quote(row: dict[str, Any] | None, *, target_date: str) -> dict[str, Any] | None:
+    """Convert a TAIFEX MIS regular-session observation to the daily quote.
+
+    The daily table/OpenAPI publish after the 14:20 post-close slot
+    (2026-12-21 both still showed 12/18 in the evening), while MIS carries
+    the final regular-session last price at 13:45.
+    """
+    if not isinstance(row, dict) or str(row.get("quote_date") or "") != target_date:
+        return None
+    month = _contract_month(row.get("contract_month"))
+    price = _number(row.get("price"))
+    change = _number(row.get("change"))
+    percent = _number(row.get("change_percent"))
+    if not month or price is None or price <= 0 or change is None or percent is None:
+        return None
+    observed = _date(target_date)
+    if observed is None:
+        return None
+    return {
+        "ticker": "TXF", "name": "臺股期貨近月", "market": "taiwan", "currency": "點",
+        "price": round(price, 2), "previous_close": round(price - change, 2),
+        "change": round(change, 2), "change_percent": round(percent, 2),
+        "quote_date": target_date,
+        "quote_time": datetime.combine(observed, time(13, 45), TAIPEI).isoformat(),
+        "source": "TAIFEX MIS official regular-session close", "source_label": "TAIFEX日盤",
+        "quote_source": "TAIFEX MIS official regular-session close",
+        "source_url": "https://mis.taifex.com.tw/futures/api/getQuoteList",
+        "source_tier": "official",
+        "quote_basis": f"TAIFEX_TXF_DAY|contract={month}|session=regular",
+        "instrument_id": f"market:txf:taifex:{month}:regular",
+        "session": "regular", "freshness": "recent_close", "data_status": "recent_close",
+        "contract_month": month, "contract_basis": "named_month_contract",
+        "quote_delayed": False, "backup_used": False, "official_fallback_used": True,
+        "fallback_reason": "daily_report_not_yet_published",
+    }
+
 def fetch_latest_verified_txf(
     *, session: requests.Session | None = None, now: datetime | None = None,
     diagnostics: list[dict[str, str]] | None = None,
@@ -502,9 +544,14 @@ def fetch_latest_verified_txf(
         outcome = "connection_failed" if isinstance(exc, requests.RequestException) else "response_parse_failed"
         record("taifex_openapi", outcome)
     try:
+        table_params = {"commodity_id": "TX"}
+        if target_date:
+            # Ask for the target session explicitly; the default table can
+            # still serve the previous session after today's close.
+            table_params["queryDate"] = str(target_date).replace("-", "/")
         response = client.get(
             TAIFEX_DAILY_TABLE,
-            params={"commodity_id": "TX"},
+            params=table_params,
             headers={"User-Agent": "PRStK-Lab-public-research/1.0"},
             timeout=15,
         )
@@ -528,6 +575,20 @@ def fetch_latest_verified_txf(
         outcome = "connection_failed" if isinstance(exc, requests.RequestException) else "response_parse_failed"
         record("taifex_daily_table", outcome)
 
+    target = str(target_date or local_now.date().isoformat())
+    newest_candidate = max((str(q.get("quote_date") or "")[:10] for _, q in candidates), default="")
+    if newest_candidate < target and local_now.time() >= time(13, 45):
+        try:
+            from src.taiwan_market_crosscheck import fetch_taifex_txf
+
+            mis_quote = _mis_txf_quote(fetch_taifex_txf(session=client), target_date=target)
+        except Exception:
+            mis_quote = None
+        if mis_quote is not None:
+            candidates.append(("taifex_mis", mis_quote))
+            record("taifex_mis", "verified", observed_date=target)
+        else:
+            record("taifex_mis", "not_published_or_date_mismatch")
     if not candidates:
         return None
     newest_date = max(str(quote.get("quote_date") or "")[:10] for _, quote in candidates)
