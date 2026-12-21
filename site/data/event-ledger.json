@@ -63678,7 +63678,7 @@
       "location_fingerprint": "",
       "action_fingerprint": "",
       "first_discovered_at": "2026-12-21T19:16:05.002532+00:00",
-      "last_reminded_at": null,
+      "last_reminded_at": "2026-12-21T19:17:37.203631+00:00",
       "escalated": false,
       "risk_level": "持續觀察",
       "risk_rank": 0,
@@ -63689,7 +63689,7 @@
       "compound_item_id": null,
       "compound_event_cluster_key": null,
       "last_decision": {
-        "recorded_at": "2026-12-21T19:16:05.355454+00:00",
+        "recorded_at": "2026-12-21T19:17:18.192009+00:00",
         "allowed": true,
         "status": "eligible",
         "reason": "new_theme",
@@ -63716,9 +63716,59 @@
           "material_state_changed": true,
           "last_notified_at": null,
           "taiwan_priority": 4
+        },
+        {
+          "recorded_at": "2026-12-21T19:17:18.192009+00:00",
+          "allowed": true,
+          "status": "eligible",
+          "reason": "new_theme",
+          "reasons": [],
+          "notification_theme_key": "semiconductor-e921151822",
+          "event_key": "f7e76e25552a376317b87b8b3576e373",
+          "risk": "R2",
+          "theme_window": 7200,
+          "material_state_changed": true,
+          "last_notified_at": null,
+          "taiwan_priority": 4
         }
       ],
-      "updated_at": "2026-12-21T19:16:05.355454+00:00"
+      "updated_at": "2026-12-21T19:17:37.203631+00:00",
+      "delivery_history": [
+        {
+          "event_key": "f7e76e25552a376317b87b8b3576e373",
+          "notification_id": "f7e76e25552a376317b87b8b3576e373",
+          "sent_at": "2026-12-21T19:17:37.203631+00:00",
+          "importance": "normal",
+          "alert_type": "semiconductor",
+          "lifecycle_state": "confirmed",
+          "reason": "official_event_monitor",
+          "notification_theme_key": "semiconductor-e921151822",
+          "risk": "R2",
+          "taiwan_priority": 4,
+          "material_state_changed": true,
+          "release_id": "release-0817d4196ac1485c",
+          "snapshot_id": "333d6c994fed6988",
+          "delivery_status": "delivered",
+          "event_cluster_key": "evt-1a4905937a62b05672bedd8f",
+          "prstk_risk": {
+            "prstk_risk_level": "R2",
+            "source": "event_alerts"
+          },
+          "notification_key": "f7e76e25552a376317b87b8b3576e373",
+          "release_ready_at": "2026-12-21T19:17:19.177342+00:00",
+          "telegram_attempted_at": "2026-12-21T19:17:19.405042+00:00",
+          "delivery_result": "delivered",
+          "delay_reason": "none",
+          "source_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1DRHlJaGRDNE9mYmlmUFljQjdWZHppSS1MZ0VPa2thUnRVVEM2OUZmbjM3eW9RaXE5eVBKNHEyR2VEVVZLdnhUWW1rYVM4OU9xOWVoWEVGeVF3Y3UxWEhF",
+          "source_domain": "news.google.com",
+          "alert_lane": "event",
+          "market_scope": "taiwan",
+          "event_policy_reason": "event_materiality_available",
+          "trace_id": "official-8152dc52462fa7f2"
+        }
+      ],
+      "last_theme_notification_at": "2026-12-21T19:17:37.203631+00:00",
+      "last_notified_at": "2026-12-21T19:17:37.203631+00:00"
     }
   },
   "delivery_claims": {
@@ -74191,6 +74241,35 @@
       "updated_at": "2026-12-21T16:33:49.181665+00:00",
       "failed_recipient_hashes": [],
       "delivered_at": "2026-12-21T16:33:49.181665+00:00"
+    },
+    "f7e76e25552a376317b87b8b3576e373": {
+      "notification_key": "f7e76e25552a376317b87b8b3576e373",
+      "slot_key": "",
+      "status": "delivered",
+      "recipient_hashes": [
+        "59cf5c3e48bf",
+        "5b1d66aae79d",
+        "7a30574fc065",
+        "d36bbcc2cd2d"
+      ],
+      "delivered_recipient_hashes": [
+        "59cf5c3e48bf",
+        "5b1d66aae79d",
+        "7a30574fc065",
+        "d36bbcc2cd2d"
+      ],
+      "attempted_recipient_hashes": [
+        "7a30574fc065",
+        "d36bbcc2cd2d",
+        "5b1d66aae79d",
+        "59cf5c3e48bf"
+      ],
+      "claimed_at": "2026-12-21T19:17:19.184737+00:00",
+      "lease_until": null,
+      "run_id_hash": "bc90e19ce805",
+      "updated_at": "2026-12-21T19:17:36.958456+00:00",
+      "failed_recipient_hashes": [],
+      "delivered_at": "2026-12-21T19:17:36.958456+00:00"
     }
   }
 }
