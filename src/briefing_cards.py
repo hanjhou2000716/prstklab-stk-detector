@@ -95,6 +95,7 @@ def _quote_display_qualification(
         and row.get("source_url") in {
             "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK",
             "https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST",
+            "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw",
         }
         and freshness == "recent_close"
     )
@@ -1567,6 +1568,10 @@ def _scoped_morning_analysis(
                 _format_compact_market_quote(name, price, point_change, percent)
                 if verified else f"{name}：未取得可核對資料"
             )
+            if verified and observed and _same_market_date(observed, as_of, "Asia/Taipei") is False:
+                # A previous-session close must never read as today's:
+                # 2026-12-21 post-close showed the 12/18 TXF close bare.
+                text += f"（{observed}，非今日）"
             if ticker == "TAIEX":
                 if qualification.get("state") == "historical_reference":
                     freshness_note = "最近已核實歷史參考｜非今日／非即時"
@@ -1692,6 +1697,9 @@ def _scoped_morning_analysis(
                 net = float(display_value if display_value is not None else float(compact_evidence["raw_value"]) / 100_000_000)
                 text = f"{name} {'買超' if net > 0 else '賣超' if net < 0 else '相抵'} {abs(net):,.2f} 億元"
                 quote = compact_evidence
+            stat_date = str(compact_evidence.get("observed_date") or "") if isinstance(compact_evidence, dict) else ""
+            if stat_date and _same_market_date(stat_date, as_of, "Asia/Taipei") is False:
+                text += f"（{stat_date}，非今日）"
             compact_stats.append({
                 "ticker": f"TW_STATS_{key.upper()}",
                 "name": name,

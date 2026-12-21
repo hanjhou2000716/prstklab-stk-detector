@@ -1004,6 +1004,7 @@ def _verified_taiex_backup(
             or source_url not in {
                 "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK",
                 "https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST",
+                "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw",
             }
             or str(row.get("quality_status") or "") not in {"verified", "recent_close"}
             or observed > expected_date
@@ -1175,7 +1176,7 @@ def verified_same_day_close(
         from src.taifex_daily import qualify_txf_quote_for_display
 
         selections = {
-            f"selected:{source}" for source in verified_sources & {"taifex_openapi", "taifex_daily_table"}
+            f"selected:{source}" for source in verified_sources & {"taifex_openapi", "taifex_daily_table", "taifex_mis"}
         }
         if quote.get("quote_time") != f"{observed}T13:45:00+08:00" or not any(
             isinstance(row, dict) and row.get("source") == "taifex_selection"
@@ -1191,13 +1192,13 @@ def verified_same_day_close(
     except ValueError:
         return None
     if (
-        source.scheme != "https" or host not in {"www.twse.com.tw", "openapi.twse.com.tw"}
+        source.scheme != "https" or host not in {"www.twse.com.tw", "openapi.twse.com.tw", "mis.twse.com.tw"}
         or quote.get("quote_basis") != "TWSE_TAIEX_DAILY_CLOSE"
         or quote.get("instrument_id") != "twse:taiex"
         or quote.get("quote_time") != f"{observed}T13:30:00+08:00"
         or local_now.time() < time(13, 30)
         or not verified_sources.intersection({
-            "twse_mi_index_json", "twse_mi_index_html", "twse_taiex_history",
+            "twse_mi_index_json", "twse_mi_index_html", "twse_taiex_history", "twse_mis_t00",
         })
     ):
         return None

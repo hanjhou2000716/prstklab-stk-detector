@@ -1761,7 +1761,7 @@ const renderBriefing = (briefing, generatedAt) => {
         const takeaway = String(item.takeaway || "").trim();
         const title = escapeHtml(item.title || "台股市場資訊");
         const evidence = renderEvidence(item.evidence);
-        const statusMarkup = "";
+        const statusMarkup = item.date_footer ? '<p class="taiwan-market-date-footer">' + escapeHtml(String(item.date_footer)) + "</p>" : "";
         const takeawayMarkup = takeaway
           ? '<p class="taiwan-market-takeaway"><b>簡要觀察：</b>' + escapeHtml(takeaway) + "</p>"
           : "";

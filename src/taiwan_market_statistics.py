@@ -22,6 +22,7 @@ TWSE_INSTITUTION_URL = "https://www.twse.com.tw/rwd/zh/fund/BFI82U"
 TWSE_MI_INDEX_URL = "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
 TWSE_MI_INDEX_REPORT_URL = "https://www.twse.com.tw/exchangeReport/MI_INDEX"
 TWSE_TAIEX_HISTORY_URL = "https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST"
+TWSE_MIS_TAIEX_URL = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw"
 HEADERS = {"User-Agent": "PRStK-Lab-public-research/1.0"}
 
 
@@ -348,7 +349,7 @@ def _index_report_values(
         percent = _finite_float(raw_percent)
         if price is None or price <= 0 or change is None or percent is None:
             return None
-        sign_value = str(values[positions["sign"]] or "").strip() if positions["sign"] is not None else ""
+        sign_value = re.sub(r"<[^>]+>", "", str(values[positions["sign"]] or "")).strip() if positions["sign"] is not None else ""
         sign = -1 if sign_value in {"-", "−", "－"} else 1 if sign_value in {"+", "＋"} else None
         if sign is None:
             if change < 0 or percent < 0:
@@ -549,6 +550,46 @@ def parse_twse_taiex_history(
     )
 
 
+
+def parse_twse_mis_taiex(payload: Any, *, target_date: str) -> dict[str, Any] | None:
+    """Parse the TWSE MIS t00 row as today's official close.
+
+    MI_INDEX/FMTQIK/history publish well after the 14:20 post-close slot
+    (2026-12-21 they still showed 12/18 at 20:00), while MIS carries the
+    final 13:30 close immediately. Only a same-date row stamped at or
+    after the 13:30 close counts; an intraday row is never a close.
+    """
+    target = _date(target_date)
+    if not target or not isinstance(payload, dict):
+        return None
+    rows = payload.get("msgArray")
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or str(row.get("c") or "") != "t00":
+            continue
+        if _date(row.get("d")) != target:
+            return None
+        stamp = str(row.get("t") or row.get("%") or "").strip()
+        if stamp < "13:30:00":
+            return None
+        price = _finite_float(row.get("z"))
+        previous = _finite_float(row.get("y"))
+        if price is None or price <= 0 or previous is None or previous <= 0:
+            return None
+        change = round(price - previous, 2)
+        percent = round(change / previous * 100, 2)
+        return _official_taiex_quote(
+            observed_date=target,
+            price=price,
+            previous_close=previous,
+            change=change,
+            change_percent=percent,
+            source_url=TWSE_MIS_TAIEX_URL,
+            source_label="TWSE",
+            source_name="TWSE MIS official TAIEX close",
+        )
+    return None
+
+
 def fetch_twse_taiex_recent_close(
     *, target_date: str, session: requests.Session | None = None,
     diagnostics: list[dict[str, str]] | None = None,
@@ -602,6 +643,34 @@ def fetch_twse_taiex_recent_close(
         record("twse_mi_index_json", "connection_failed")
     except (ValueError, TypeError):
         record("twse_mi_index_json", "response_parse_failed", json_body)
+
+    # Same-day close: MIS is available at 13:30, hours before the
+    # after-trading reports publish. Past targets keep the report chain.
+    taipei_today = datetime.now(ZoneInfo("Asia/Taipei"))
+    if target == taipei_today.date().isoformat() and taipei_today.time() >= datetime.strptime("13:30", "%H:%M").time():
+        mis_body = ""
+        try:
+            response = client.get(
+                "https://mis.twse.com.tw/stock/api/getStockInfo.jsp",
+                params={"ex_ch": "tse_t00.tw", "json": "1", "delay": "0"},
+                headers=HEADERS,
+                timeout=5,
+            )
+            response.raise_for_status()
+            mis_body = str(getattr(response, "text", "") or "")
+            payload = response.json()
+            quote = parse_twse_mis_taiex(payload, target_date=target)
+            if quote:
+                record("twse_mis_t00", "verified", mis_body or json.dumps(payload, ensure_ascii=False, sort_keys=True), observed_date=target)
+                quote["source_attempts"] = list(source_attempts)
+                return quote
+            record("twse_mis_t00", "not_published_or_date_mismatch", mis_body or json.dumps(payload, ensure_ascii=False, sort_keys=True))
+        except requests.Timeout:
+            record("twse_mis_t00", "timeout")
+        except requests.RequestException:
+            record("twse_mis_t00", "connection_failed")
+        except (ValueError, TypeError):
+            record("twse_mis_t00", "response_parse_failed", mis_body)
 
     html_body = ""
     try:
