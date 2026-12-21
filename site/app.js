@@ -179,9 +179,14 @@ const cleanBriefHeadline = (value) => String(value || "")
   .replace(/\s+/g, " ").trim()
   .replace(/(?:[；;]\s*(?:晨報|台股盤前|台股盤中|台股午盤|台股收盤前|台股盤後|美股盤前|市場簡報))+[。．.]?$/u, "")
   .trim();
+// Report label is shown once (briefing-report-title); hero/card headlines
+// must not repeat it.
+const stripReportLabel = (value) => cleanBriefHeadline(value)
+  .replace(/^(?:📊\s*)?(?:晨報|台股盤前|台股盤中|台股午盤|台股收盤前|台股盤後|美股盤前|市場簡報)\s*[｜|]\s*/u, "")
+  .trim();
 
 const renderFocus = (events, externalAlert, briefing) => {
-  const publicHeadline = cleanBriefHeadline(briefing?.public_short_message || briefing?.brief_title || "");
+  const publicHeadline = stripReportLabel(briefing?.public_short_message || briefing?.brief_title || "");
   if (briefing?.digest_status === "ready" && publicHeadline) {
     setText("market-focus", publicHeadline);
     return;
@@ -777,7 +782,7 @@ const renderAlertCard = (events, generatedAt, externalAlert, indices = [], exter
   // Older immutable alert artifacts predate the headline aliases.  Fall
   // back to their preserved event text so historical Telegram links never
   // render an "undefined｜undefined" heading.
-  const headline = event.public_short_message || event.brief_title || event.title || event.event || `${event.short_label || "公開事件"}｜市場事件`;
+  const headline = stripReportLabel(event.public_short_message || event.brief_title || event.title || event.event || `${event.short_label || "公開事件"}｜市場事件`);
   setText("alert-headline", headline);
   const isSessionNewsFocus = event.kind === "session_news_focus";
   const alertDetail = document.querySelector("#alert-card .alert-detail");
@@ -1456,7 +1461,7 @@ const renderBriefing = (briefing, generatedAt) => {
     us_open: "美股開盤",
   };
   const reportLabel = reportLabels[String(report.slot || "").trim()];
-  if (reportLabel) setText("briefing-report-title", reportLabel);
+  // Report label shown once in hero; keep generic section title here.
   const displayTime = generatedAt ? new Date(generatedAt).toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false }) : "公開資料更新中";
   // A routine slot is stale once the next fixed anchor has passed; say so
   // instead of presenting e.g. the 08:45 pre-open card all evening.

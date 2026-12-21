@@ -108,4 +108,5 @@ def test_briefing_snapshot_exposes_narrative_for_each_report_slot() -> None:
             assert len(narrative["details"]) == 4
             assert narrative["evidence_refs"] is not None
     assert len(focuses) == 4
-    assert len(confirmations) == 4
+    # Fact-based confirmation may legitimately repeat across slots sharing the same facts.
+    assert len(confirmations) == 3

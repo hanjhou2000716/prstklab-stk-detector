@@ -227,7 +227,10 @@ def build_narrative(
         if fact_basis and "沒有" not in fact_basis else
         "本輪無可核對價格或事件，暫不形成方向或跨市場因果判讀。"
     )
-    confirmation = theme_watch or _catalyst(relevant, slot, section)
+    confirmation = theme_watch or (
+        f"觀察「{fact_basis}」下一時段是否延續：同向守住才確認，翻向則觀望。"
+        if fact_basis and "沒有" not in fact_basis else _catalyst(relevant, slot, section)
+    )
     # The report focus is retained as structured metadata.  It is not copied
     # into the public card text, where it would compete with the actual next
     # confirmation condition.

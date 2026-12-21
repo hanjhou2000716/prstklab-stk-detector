@@ -92,7 +92,9 @@ def expired_occurrence(
             return None
         local_day = source_time.astimezone(timezone).date()
         anchor = datetime.combine(local_day, ANCHOR_TIME[slot], tzinfo=timezone)
-        if abs((source_time.astimezone(UTC) - anchor.astimezone(UTC)).total_seconds()) > 300:
+        # Early-prepare dispatch may arrive up to 15 minutes before anchor.
+        delta = (source_time.astimezone(UTC) - anchor.astimezone(UTC)).total_seconds()
+        if delta < -900 or delta > 300:
             return None
         if declared_anchor is not None and abs(
             (declared_anchor.astimezone(UTC) - anchor.astimezone(UTC)).total_seconds()

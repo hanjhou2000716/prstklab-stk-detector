@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import re
+import time as _time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -1640,6 +1641,25 @@ def prepare(
     return snapshot
 
 
+def _wait_until_anchor(slot: str, slot_key: str | None) -> None:
+    """Early-prepare runs finish before the anchor; hold Telegram until it.
+
+    Only waits when the anchor is in the near future (<=15 min), so manual
+    resends and late runs never sleep.
+    """
+    try:
+        parts = str(slot_key or "").split(":")
+        slot_date = parts[1] if len(parts) >= 3 else ""
+        if not slot_date:
+            return
+        anchor = fixed_clock_anchor(slot, slot_date)
+    except (ValueError, IndexError):
+        return
+    remaining = (anchor - datetime.now(UTC)).total_seconds()
+    if 0 < remaining <= 15 * 60:
+        _time.sleep(remaining)
+
+
 def send(
     snapshot_path: Path,
     slot: str,
@@ -1655,6 +1675,7 @@ def send(
     snapshot_dashboard_url: str = "",
 ) -> None:
     """Send after release verification, or use a verified local report on Pages outage."""
+    _wait_until_anchor(slot, slot_key)
     try:
         snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:

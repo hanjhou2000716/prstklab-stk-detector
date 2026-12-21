@@ -546,7 +546,7 @@ def test_us_cash_header_and_observation_ignore_an_invalid_quote_date():
     assert invalid["display_state"] == "unavailable"
     assert invalid["display_change_percent"] is None
     assert "2026-02-30" not in cash["header_note"]
-    assert cash["takeaway"] == "三大指數表現分別呈現，避免用單一指數代表整體美股。"
+    assert cash["takeaway"] == "三大指數同向收紅（2漲0跌，平均 +0.72%），風險偏好偏多。"
 
 
 

@@ -24,6 +24,11 @@ TAIPEI = ZoneInfo(SCHEDULE_TIMEZONE)
 NEW_YORK = ZoneInfo("America/New_York")
 MAX_SCHEDULE_DELAY_SECONDS = 30 * 60
 MAX_CLOCK_SKEW_SECONDS = 5 * 60
+# Early-prepare window: external trigger may start up to 15 minutes
+# before the anchor so prepare/Pages finish by the anchor; Telegram
+# send waits until the anchor (scheduled_delivery). Without this,
+# triggering at the anchor guarantees 7-21 minute lateness.
+EARLY_PREPARE_SECONDS = 15 * 60
 CRON_JOB_ORG_DISPATCH_FIELD = "dispatch_unix"
 
 # Creator's 10:30 batch is a separate, non-Telegram content lane.  Preserve
@@ -342,7 +347,7 @@ def validate_scheduled_context(
     else:  # guarded above; keeps type checkers aware that scheduled is assigned
         raise AssertionError("unreachable schedule contract version")
     local_now = now.astimezone(TAIPEI)
-    if scheduled > local_now:
+    if scheduled > local_now + timedelta(seconds=EARLY_PREPARE_SECONDS):
         result["reason"] = "invalid_schedule_context:future_scheduled_for_at"
         return result
     anchor_day = scheduled.astimezone(TAIPEI).date()
@@ -357,11 +362,11 @@ def validate_scheduled_context(
             result["reason"] = "invalid_schedule_context:future_dispatch_unix"
             return result
         if name == "us_premarket":
-            if abs((dispatch_at - expected).total_seconds()) > MAX_CLOCK_SKEW_SECONDS:
+            if dispatch_at < expected - timedelta(seconds=EARLY_PREPARE_SECONDS) or dispatch_at > expected + timedelta(seconds=MAX_CLOCK_SKEW_SECONDS):
                 result["reason"] = "invalid_schedule_context:slot_mismatch"
                 return result
         else:
-            if dispatch_at < expected - timedelta(seconds=MAX_CLOCK_SKEW_SECONDS):
+            if dispatch_at < expected - timedelta(seconds=EARLY_PREPARE_SECONDS):
                 result["reason"] = "invalid_schedule_context:dispatch_before_anchor"
                 return result
             if dispatch_at > _next_anchor_after(name, expected) - timedelta(seconds=MAX_CLOCK_SKEW_SECONDS):
@@ -476,6 +481,7 @@ __all__ = [
     "LEGACY_SCHEDULE_CONTRACT_VERSION",
     "EXPLICIT_TIMESTAMP_SCHEDULE_CONTRACT_VERSION",
     "MAX_CLOCK_SKEW_SECONDS",
+    "EARLY_PREPARE_SECONDS",
     "MAX_SCHEDULE_DELAY_SECONDS",
     "RETIRED_ROUTINE_SLOTS",
     "SCHEDULE_CONTRACT_VERSION",

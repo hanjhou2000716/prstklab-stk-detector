@@ -1284,10 +1284,10 @@ def _scoped_morning_analysis(
             {
                 "title": "台股加權指數（現貨）",
                 "facts": [facts[0]["text"]], "facts_structured": [facts[0]],
-                "why_it_matters": "加權指數描述台灣上市股票現貨市場，不等同於期貨契約。",
-                "transmission": "現貨指數與期貨分列；不以期貨點位替代現貨，也不計算不同觀測時間的即時基差。",
+                "why_it_matters": facts[0]["text"] + "，加權方向決定隔日開盤氣氛與權值股承接。",
+                "transmission": "現貨與台指期同向才算趨勢確認，分歧時以夜盤與外資期貨部位為準。",
                 "market_observation": facts[0]["text"] if not any(g.get("ticker") == "TAIEX" for g in data_gaps) else "本輪加權指數資料缺漏。",
-                "next_catalyst": "等待下一個可核對的台股現貨交易日收盤。",
+                "next_catalyst": "今晚美股與台指期夜盤能否延續，法人籌碼與融資變化是否背離。",
                 "evidence": [facts[0]["quote"]] if facts[0]["quote"].get("price") is not None else [],
                 "freshness": facts[0]["quote"].get("freshness", "unavailable"),
                 "confidence": "low" if any(g.get("ticker") == "TAIEX" for g in data_gaps) else "medium",
@@ -1353,10 +1353,14 @@ def _scoped_morning_analysis(
             for fact in cash_facts
         ]
         available_cash_changes = [value for value in cash_changes if value is not None]
-        cash_takeaway = (
-            "三大指數表現分別呈現，避免用單一指數代表整體美股。"
-            if available_cash_changes else "目前未取得可核實的美股現貨指數。"
-        )
+        if available_cash_changes:
+            _up = sum(1 for v in available_cash_changes if v > 0)
+            _down = sum(1 for v in available_cash_changes if v < 0)
+            _avg = sum(available_cash_changes) / len(available_cash_changes)
+            _dir = "同向收紅" if _down == 0 and _up else "同向收黑" if _up == 0 and _down else "漲跌分歧"
+            cash_takeaway = f"三大指數{_dir}（{_up}漲{_down}跌，平均 {_avg:+.2f}%），風險偏好{'偏多' if _avg > 0 else '偏空' if _avg < 0 else '中性'}。"
+        else:
+            cash_takeaway = "目前未取得可核實的美股現貨指數。"
         cash_section = {
             "title": "美股三大指數",
             "layout": "us_cash_v2",
@@ -1364,10 +1368,10 @@ def _scoped_morning_analysis(
             "facts": [fact["text"] for fact in cash_facts],
             "facts_structured": cash_facts,
             "takeaway": cash_takeaway,
-            "why_it_matters": "標普500、那斯達克綜合與道瓊各自代表不同的美股現貨指數。",
-            "transmission": "現貨收盤只作已完成交易日參考，不以期貨替代。",
+            "why_it_matters": cash_takeaway,
+            "transmission": "美股收盤方向直接影響台股隔日開盤與半導體權值股，夜盤與外資期貨同向才算確認。",
             "market_observation": cash_takeaway,
-            "next_catalyst": "下一個美股交易時段的現貨行情。",
+            "next_catalyst": "今晚美股開盤能否守住漲幅，費半與台積電 ADR 是台股連動關鍵。",
             "evidence": [fact["quote"] for fact in cash_facts if fact["quote"]],
             "freshness": "最近收盤；各指數日期與來源保留於資料依據",
             "confidence": "low" if any(g.get("ticker") in {"S&P 500", "NASDAQ", "DJIA"} for g in data_gaps) else "medium",
