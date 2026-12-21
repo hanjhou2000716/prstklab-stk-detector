@@ -1,10 +1,10 @@
 {
   "schema_version": "1.1",
-  "release_id": "release-a776ce83037baf19",
-  "created_at": "2026-12-21T19:17:38.732483+00:00",
-  "snapshot_id": "333d6c994fed6988",
-  "market_snapshot_id": "333d6c994fed6988",
-  "generated_at": "2026-12-22T03:16:01.222424+08:00",
+  "release_id": "release-e13660e1868471ca",
+  "created_at": "2026-12-21T23:52:38.169807+00:00",
+  "snapshot_id": "77c7e3f9de3848d7",
+  "market_snapshot_id": "77c7e3f9de3848d7",
+  "generated_at": "2026-12-22T07:52:35.374809+08:00",
   "data_status": "混合資料",
   "snapshot_schema_version": "3.0",
   "markets": {
@@ -25,7 +25,7 @@
       "calendar": "NYSE",
       "date": "2026-12-21",
       "is_trading_day": true,
-      "session": "交易中",
+      "session": "收盤後",
       "calendar_status": "confirmed_open",
       "market_open": "2026-12-21T09:30:00-05:00",
       "market_close": "2026-12-21T16:00:00-05:00"
@@ -88,8 +88,8 @@
       "quote_date": "2026-12-21",
       "quote_time": "2026-12-21T13:30:00+08:00",
       "quote_basis": "TWSE_TAIEX_DAILY_CLOSE",
-      "quote_source": "TWSE MI_INDEX official TAIEX close",
-      "source_url": "https://www.twse.com.tw/exchangeReport/MI_INDEX?date=20261221&type=IND&response=json",
+      "quote_source": "TWSE FMTQIK official TAIEX close",
+      "source_url": "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK",
       "source_label": "TWSE",
       "source_tier": "official",
       "freshness": "recent_close",
@@ -105,22 +105,14 @@
         {
           "source": "twse_fmtqik",
           "target_date": "2026-12-21",
-          "observed_date": "2026-12-18",
-          "checked_at": "2026-12-22T03:15:29.924975+08:00",
-          "outcome": "reported_older_session"
-        },
-        {
-          "source": "twse_mi_index_json",
-          "target_date": "2026-12-21",
-          "outcome": "verified",
-          "checked_at": "2026-12-22T03:15:29.925084+08:00",
           "observed_date": "2026-12-21",
-          "response_sha256": "3b73575a636296b0062aafba50853b71e6a3fa492169b88652471822f1174521"
+          "checked_at": "2026-12-22T07:52:02.774465+08:00",
+          "outcome": "verified"
         }
       ],
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "0e11e42d629ff770"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "e6b3494fe451169a"
     },
     {
       "symbol": "^GSPC",
@@ -128,27 +120,24 @@
       "name": "標普 500",
       "market": "us",
       "currency": "點",
-      "price": 7334.73,
+      "price": 7349.16,
       "previous_close": 7301.33,
-      "change": 33.4,
-      "change_percent": 0.46,
-      "change_15m_percent": -0.04,
+      "change": 47.83,
+      "change_percent": 0.66,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/^GSPC",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "1a4bef9897251c59"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "0a3c429b15612f89"
     },
     {
       "symbol": "^IXIC",
@@ -156,28 +145,25 @@
       "name": "那斯達克綜合指數",
       "market": "us",
       "currency": "點",
-      "price": 24948.45,
+      "price": 25017.28,
       "previous_close": 24888.18,
-      "change": 60.27,
-      "change_percent": 0.24,
-      "change_15m_percent": -0.04,
+      "change": 129.1,
+      "change_percent": 0.52,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/^IXIC",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
       "instrument_id": "us:nasdaq",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "24eb077b9a7bd3ea"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "7777cc291277ec35"
     },
     {
       "symbol": "^DJI",
@@ -185,28 +171,25 @@
       "name": "道瓊工業指數",
       "market": "us",
       "currency": "點",
-      "price": 49742.33,
+      "price": 49799.83,
       "previous_close": 49574.63,
-      "change": 167.7,
-      "change_percent": 0.34,
-      "change_15m_percent": -0.0,
+      "change": 225.2,
+      "change_percent": 0.45,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/^DJI",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
       "instrument_id": "us:djia",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "fbee1443113f1bfd"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "918c1f087923244f"
     },
     {
       "symbol": "^SOX",
@@ -214,28 +197,25 @@
       "name": "費城半導體指數",
       "market": "us",
       "currency": "點",
-      "price": 9990.48,
+      "price": 10125.62,
       "previous_close": 10194.41,
-      "change": -203.93,
-      "change_percent": -2.0,
-      "change_15m_percent": -0.23,
+      "change": -68.79,
+      "change_percent": -0.67,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/^SOX",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
       "instrument_id": "us:sox",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "cf09e3c78153b21e"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "ab7eaa406cff4749"
     },
     {
       "symbol": "ES=F",
@@ -243,28 +223,25 @@
       "name": "S&P 500 E-mini 指數期貨",
       "market": "us",
       "currency": "點",
-      "price": 7401.5,
+      "price": 7423.75,
       "previous_close": 7215.06,
-      "change": 186.44,
-      "change_percent": 2.58,
-      "change_15m_percent": -0.08,
+      "change": 208.69,
+      "change_percent": 2.89,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:00:00-05:00",
-      "quote_basis": "盤中延遲報價",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/ES=F",
       "source_label": "Yahoo",
       "source_tier": "public-market",
       "freshness": "recent_close",
       "data_status": "最近收盤",
-      "quote_delayed": true,
       "stale_used": false,
       "alert_eligible": false,
       "contract_basis": "continuous_contract",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "915868b8b25ea8e5"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "5a4eafb886dee528"
     },
     {
       "symbol": "NQ=F",
@@ -272,28 +249,25 @@
       "name": "Nasdaq-100 指數期貨",
       "market": "us",
       "currency": "點",
-      "price": 28090.75,
+      "price": 28227.25,
       "previous_close": 27370.68,
-      "change": 720.07,
-      "change_percent": 2.63,
-      "change_15m_percent": -0.1,
+      "change": 856.57,
+      "change_percent": 3.13,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:00:00-05:00",
-      "quote_basis": "盤中延遲報價",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/NQ=F",
       "source_label": "Yahoo",
       "source_tier": "public-market",
       "freshness": "recent_close",
       "data_status": "最近收盤",
-      "quote_delayed": true,
       "stale_used": false,
       "alert_eligible": false,
       "contract_basis": "continuous_contract",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "8f1433a5b4bf6462"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "9a5e7281b87b667e"
     },
     {
       "symbol": "YM=F",
@@ -301,28 +275,25 @@
       "name": "道瓊 E-mini 指數期貨",
       "market": "us",
       "currency": "點",
-      "price": 50132.0,
+      "price": 50251.0,
       "previous_close": 49524.0,
-      "change": 608.0,
-      "change_percent": 1.23,
-      "change_15m_percent": -0.05,
+      "change": 727.0,
+      "change_percent": 1.47,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:00:00-05:00",
-      "quote_basis": "盤中延遲報價",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/YM=F",
       "source_label": "Yahoo",
       "source_tier": "public-market",
       "freshness": "recent_close",
       "data_status": "最近收盤",
-      "quote_delayed": true,
       "stale_used": false,
       "alert_eligible": false,
       "contract_basis": "continuous_contract",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "5a3482581fa95ba0"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "37ddc712bbc89d77"
     },
     {
       "symbol": "^N225",
@@ -349,8 +320,8 @@
       "backup_used": true,
       "fallback_reason": "primary_source_unavailable_or_stale",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "89679df924c2f366"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "770cdd5af4d9cd87"
     },
     {
       "symbol": "^KS11",
@@ -377,8 +348,8 @@
       "backup_used": true,
       "fallback_reason": "primary_source_unavailable_or_stale",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "99780536a3782370"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "dcc6d11e7b9d4c15"
     },
     {
       "symbol": "BZ=F",
@@ -386,10 +357,10 @@
       "name": "Brent 原油",
       "market": "global",
       "currency": "USD",
-      "price": 88.47,
+      "price": 88.71,
       "previous_close": 90.02,
-      "change": -1.55,
-      "change_percent": -1.72,
+      "change": -1.31,
+      "change_percent": -1.46,
       "quote_date": "2026-12-21",
       "quote_time": null,
       "quote_basis": "日線收盤",
@@ -402,8 +373,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "56aa06da30966f1c"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "5076d733fbf0331a"
     },
     {
       "symbol": "CL=F",
@@ -411,10 +382,10 @@
       "name": "WTI 原油",
       "market": "global",
       "currency": "USD",
-      "price": 81.53,
+      "price": 81.76,
       "previous_close": 81.25,
-      "change": 0.28,
-      "change_percent": 0.34,
+      "change": 0.51,
+      "change_percent": 0.63,
       "quote_date": "2026-12-21",
       "quote_time": null,
       "quote_basis": "日線收盤",
@@ -427,8 +398,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "960ef7b204a3fc21"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "6e5de79802132e74"
     },
     {
       "symbol": "GC=F",
@@ -436,10 +407,10 @@
       "name": "黃金期貨",
       "market": "global",
       "currency": "USD",
-      "price": 3634.6,
+      "price": 3640.6,
       "previous_close": 3677.9,
-      "change": -43.3,
-      "change_percent": -1.18,
+      "change": -37.3,
+      "change_percent": -1.01,
       "quote_date": "2026-12-21",
       "quote_time": null,
       "quote_basis": "日線收盤",
@@ -452,8 +423,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "fe386f9002e598d1"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "492a45fdb66341b8"
     },
     {
       "symbol": "BTC-USD",
@@ -461,12 +432,12 @@
       "name": "比特幣",
       "market": "global",
       "currency": "USD",
-      "price": 44813.27,
+      "price": 45034.47,
       "previous_close": 46406.33,
-      "change": -1593.06,
-      "change_percent": -3.43,
+      "change": -1371.86,
+      "change_percent": -2.96,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T19:14:50.787000+00:00",
+      "quote_time": "2026-12-21T23:46:58.004000+00:00",
       "quote_basis": "盤中",
       "quote_source": "Binance.US public spot quote",
       "source_url": "https://api.binance.us/api/v3/ticker/24hr?symbol=BTCUSDT",
@@ -478,8 +449,8 @@
       "alert_eligible": false,
       "instrument_id": "global:btc",
       "cross_checked": true,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "3cc5cd8bc9453f0d"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "17782f126b539755"
     },
     {
       "symbol": "ETH-USD",
@@ -487,12 +458,12 @@
       "name": "以太坊",
       "market": "global",
       "currency": "USD",
-      "price": 1478.85,
+      "price": 1485.3,
       "previous_close": 1540.16,
-      "change": -61.31,
-      "change_percent": -3.98,
+      "change": -54.86,
+      "change_percent": -3.56,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T19:14:54.725000+00:00",
+      "quote_time": "2026-12-21T23:47:00.627000+00:00",
       "quote_basis": "盤中",
       "quote_source": "Binance.US public spot quote",
       "source_url": "https://api.binance.us/api/v3/ticker/24hr?symbol=ETHUSDT",
@@ -504,8 +475,8 @@
       "alert_eligible": false,
       "instrument_id": "global:eth",
       "cross_checked": true,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "82879de0d329bb72"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "7f75375e1765f608"
     },
     {
       "symbol": "^TWOII",
@@ -531,8 +502,8 @@
       "alert_eligible": false,
       "instrument_id": "tpex:index",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "f86515884f77da37"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "c1c2f90264c38ce3"
     },
     {
       "ticker": "TXF",
@@ -546,8 +517,8 @@
       "quote_date": "2026-12-21",
       "quote_time": "2026-12-21T13:45:00+08:00",
       "quote_basis": "TAIFEX_TXF_DAY|contract=202701|session=regular",
-      "quote_source": "TAIFEX官方每日行情表",
-      "source_url": "https://www.taifex.com.tw/cht/3/futDailyMarketExcel?commodity_id=TX",
+      "quote_source": "TAIFEX每日交易行情 OpenAPI",
+      "source_url": "https://openapi.taifex.com.tw/v1/DailyMarketReportFut",
       "source_label": "TAIFEX",
       "source_tier": "official",
       "freshness": "recent_close",
@@ -556,7 +527,7 @@
       "stale_used": false,
       "alert_eligible": false,
       "backup_used": false,
-      "official_fallback_used": true,
+      "official_fallback_used": false,
       "fallback_reason": "current_session_closed_or_not_yet_published",
       "instrument_id": "market:txf:taifex:202701:regular",
       "contract_month": "202701",
@@ -566,31 +537,31 @@
         {
           "source": "taifex_openapi",
           "outcome": "verified",
-          "checked_at": "2026-12-22T03:13:03.657494+08:00",
+          "checked_at": "2026-12-22T07:44:54.909675+08:00",
           "target_date": "2026-12-22",
-          "observed_date": "2026-12-18",
-          "response_sha256": "6cd72a317ab67e6f56f0953ce7a661ecb595f558f3a7a66068c95f9bb59b5a9b"
+          "observed_date": "2026-12-21",
+          "response_sha256": "7d41a7020bf39d6578abf1a0bb993a3c642d4e5518a08cbc04887176fc27fea7"
         },
         {
           "source": "taifex_daily_table",
           "outcome": "verified",
-          "checked_at": "2026-12-22T03:13:03.657494+08:00",
+          "checked_at": "2026-12-22T07:44:54.909675+08:00",
           "target_date": "2026-12-22",
           "observed_date": "2026-12-21",
           "response_sha256": "fc1ff05b1a334238cffdf2b427b1a0bd9eec75faacf5d19c5187d28692007888"
         },
         {
           "source": "taifex_selection",
-          "outcome": "selected:taifex_daily_table",
-          "checked_at": "2026-12-22T03:13:03.657494+08:00",
+          "outcome": "selected:taifex_openapi",
+          "checked_at": "2026-12-22T07:44:54.909675+08:00",
           "target_date": "2026-12-22",
           "observed_date": "2026-12-21",
           "response_sha256": ""
         }
       ],
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "fdea7c38df09df43"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "bcbd7bd10bda48a4"
     }
   ],
   "quotes": [
@@ -606,22 +577,20 @@
       "change_percent": 3.58,
       "quote_date": "2026-12-21",
       "quote_time": null,
-      "quote_basis": "Supabase 最後有效資料",
-      "quote_source": "TWSE public quote",
+      "quote_basis": "TWSE 官方日線收盤",
+      "quote_source": "TWSE OpenAPI official daily quote",
       "source_url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
       "source_label": "TWSE",
       "source_tier": "official",
       "freshness": "recent_close",
-      "data_status": "備援資料",
-      "quote_delayed": true,
-      "stale_used": true,
+      "data_status": "最近收盤",
+      "quote_delayed": false,
+      "stale_used": false,
       "alert_eligible": false,
-      "backup_used": true,
-      "fallback_reason": "primary_source_unavailable_or_stale",
       "instrument_id": "twse:006208",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "45433748914a61bf"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "16e1099aff448ce5"
     },
     {
       "symbol": "00685L.TW",
@@ -635,22 +604,20 @@
       "change_percent": 7.31,
       "quote_date": "2026-12-21",
       "quote_time": null,
-      "quote_basis": "Supabase 最後有效資料",
-      "quote_source": "TWSE public quote",
+      "quote_basis": "TWSE 官方日線收盤",
+      "quote_source": "TWSE OpenAPI official daily quote",
       "source_url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
       "source_label": "TWSE",
       "source_tier": "official",
       "freshness": "recent_close",
-      "data_status": "備援資料",
-      "quote_delayed": true,
-      "stale_used": true,
+      "data_status": "最近收盤",
+      "quote_delayed": false,
+      "stale_used": false,
       "alert_eligible": false,
-      "backup_used": true,
-      "fallback_reason": "primary_source_unavailable_or_stale",
       "instrument_id": "twse:00685l",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "e22a0d0d064061d9"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "6d130b7392564e73"
     },
     {
       "symbol": "2330.TW",
@@ -664,22 +631,20 @@
       "change_percent": 3.29,
       "quote_date": "2026-12-21",
       "quote_time": null,
-      "quote_basis": "Supabase 最後有效資料",
-      "quote_source": "TWSE public quote",
+      "quote_basis": "TWSE 官方日線收盤",
+      "quote_source": "TWSE OpenAPI official daily quote",
       "source_url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
       "source_label": "TWSE",
       "source_tier": "official",
       "freshness": "recent_close",
-      "data_status": "備援資料",
-      "quote_delayed": true,
-      "stale_used": true,
+      "data_status": "最近收盤",
+      "quote_delayed": false,
+      "stale_used": false,
       "alert_eligible": false,
-      "backup_used": true,
-      "fallback_reason": "primary_source_unavailable_or_stale",
       "instrument_id": "twse:2330",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "a754ea7d220d8e37"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "7e0716c6cc815014"
     },
     {
       "symbol": "QQQM",
@@ -687,27 +652,24 @@
       "name": "Invesco NASDAQ 100 ETF",
       "market": "us",
       "currency": "USD",
-      "price": 278.25,
+      "price": 279.21,
       "previous_close": 279.05,
-      "change": -0.8,
-      "change_percent": -0.29,
-      "change_15m_percent": -0.05,
+      "change": 0.16,
+      "change_percent": 0.06,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/QQQM",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "f2ed6c2ad998e748"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "5e9ac770673e4337"
     },
     {
       "symbol": "QLD",
@@ -715,27 +677,24 @@
       "name": "ProShares Ultra QQQ",
       "market": "us",
       "currency": "USD",
-      "price": 76.91,
+      "price": 77.42,
       "previous_close": 77.1,
-      "change": -0.19,
-      "change_percent": -0.25,
-      "change_15m_percent": -0.1,
+      "change": 0.32,
+      "change_percent": 0.42,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/QLD",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "0168dffdeab75854"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "b52cfdbdbc6504f5"
     },
     {
       "symbol": "TSM",
@@ -743,28 +702,25 @@
       "name": "台積電 ADR",
       "market": "us",
       "currency": "USD",
-      "price": 355.26,
+      "price": 358.04,
       "previous_close": 355.06,
-      "change": 0.2,
-      "change_percent": 0.06,
-      "change_15m_percent": -0.08,
+      "change": 2.98,
+      "change_percent": 0.84,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/TSM",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
       "instrument_id": "us:tsm",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "f2861c949c36b602"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "0ddf53fc2ccaa7ee"
     },
     {
       "symbol": "NVDA",
@@ -772,28 +728,25 @@
       "name": "NVIDIA",
       "market": "us",
       "currency": "USD",
-      "price": 141.1,
+      "price": 141.44,
       "previous_close": 141.22,
-      "change": -0.12,
-      "change_percent": -0.08,
-      "change_15m_percent": -0.27,
+      "change": 0.22,
+      "change_percent": 0.16,
       "quote_date": "2026-12-21",
-      "quote_time": "2026-12-21T14:10:00-05:00",
-      "quote_basis": "盤中 5 分鐘",
-      "quote_source": "Yahoo Finance public 5-minute quote",
+      "quote_time": null,
+      "quote_basis": "日線收盤",
+      "quote_source": "Yahoo Finance public daily quote",
       "source_url": "https://finance.yahoo.com/quote/NVDA",
       "source_label": "Yahoo",
       "source_tier": "public-market",
-      "freshness": "live",
-      "data_status": "盤中",
-      "quote_delayed": false,
+      "freshness": "recent_close",
+      "data_status": "最近收盤",
       "stale_used": false,
       "alert_eligible": false,
       "instrument_id": "us:nvda",
-      "session": "regular",
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "a2062ed0257f24fa"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "aa8fab22970b450a"
     }
   ],
   "macro_quotes": [
@@ -803,10 +756,10 @@
       "name": "美元指數",
       "market": "global",
       "currency": "點",
-      "price": 106.17,
+      "price": 106.14,
       "previous_close": 106.29,
-      "change": -0.12,
-      "change_percent": -0.11,
+      "change": -0.15,
+      "change_percent": -0.14,
       "quote_date": "2026-12-21",
       "quote_time": null,
       "quote_basis": "日線收盤",
@@ -819,8 +772,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "069054763e9a9746"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "12c027aae7f77861"
     },
     {
       "symbol": "^TNX",
@@ -844,8 +797,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "bd8974b1c13d15d5"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "a4d0e5402b823170"
     },
     {
       "symbol": "TWD=X",
@@ -853,10 +806,10 @@
       "name": "美元兌台幣",
       "market": "global",
       "currency": "TWD",
-      "price": 33.02,
+      "price": 33.01,
       "previous_close": 33.1,
-      "change": -0.08,
-      "change_percent": -0.24,
+      "change": -0.09,
+      "change_percent": -0.27,
       "quote_date": "2026-12-21",
       "quote_time": null,
       "quote_basis": "日線收盤",
@@ -869,8 +822,8 @@
       "stale_used": false,
       "alert_eligible": false,
       "cross_checked": false,
-      "snapshot_id": "333d6c994fed6988",
-      "observation_id": "d6a43cbd67ab7d4e"
+      "snapshot_id": "77c7e3f9de3848d7",
+      "observation_id": "b2b55ec9af505c53"
     }
   ],
   "risk": {
@@ -887,30 +840,30 @@
       },
       "vix": {
         "value": 36.73,
-        "date": "2026-12-21",
-        "change_percent": -2.11,
+        "date": "2026-12-22",
+        "change_percent": null,
         "stage": "極度恐慌",
         "source_label": "TAIFEX",
-        "fetched_at": "2026-12-21T19:14:38.698437+00:00",
-        "freshness_state": "intraday"
+        "fetched_at": "2026-12-21T23:46:49.569874+00:00",
+        "freshness_state": "recent_reference"
       }
     },
     "us": {
       "label": "美股",
       "summary": "情緒：中立／偏恐慌",
       "sentiment": {
-        "score": 39.9,
+        "score": 40.1,
         "label": "中立／偏恐慌",
         "source_label": "CNN Fear & Greed",
-        "updated_at": "2026-12-21T19:09:54+00:00"
+        "updated_at": "2026-12-21T23:27:22+00:00"
       },
       "vix": {
-        "value": 17.09,
+        "value": 17.0,
         "date": "2026-12-21",
-        "change_percent": -1.73,
+        "change_percent": -2.24,
         "stage": "中立",
         "source_label": "Yahoo Finance",
-        "fetched_at": "2026-12-21T19:13:50.180382+00:00",
+        "fetched_at": "2026-12-21T23:46:00.038668+00:00",
         "freshness_state": "daily_close"
       }
     }
@@ -938,24 +891,16 @@
         "classification": "semiconductor",
         "classification_reason": "semiconductor_subject_action",
         "published_at": "2026-12-21T19:00:00+00:00",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "8152dc52462fa7f2",
-        "market_direction": "下跌",
-        "market_move": "-2.0%",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "ae5e8f8429ad21d3",
+        "market_direction": null,
+        "market_move": null,
         "why_important": "",
         "impact_confirmation": {
-          "confirmed": true,
-          "method": "相關市場同步波動",
-          "markets": [
-            "SOX"
-          ],
-          "evidence": [
-            {
-              "ticker": "SOX",
-              "change_percent": -2.0,
-              "quote_time": "2026-12-21T14:10:00-05:00"
-            }
-          ]
+          "confirmed": false,
+          "method": "尚無相關市場同步確認",
+          "markets": [],
+          "evidence": []
         },
         "source_trace": {
           "verification": "公開來源待後續核對",
@@ -963,7 +908,7 @@
           "source_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1DRHlJaGRDNE9mYmlmUFljQjdWZHppSS1MZ0VPa2thUnRVVEM2OUZmbjM3eW9RaXE5eVBKNHEyR2VEVVZLdnhUWW1rYVM4OU9xOWVoWEVGeVF3Y3UxWEhF",
           "source_domain": "news.google.com",
           "event_time": "2026-12-21T19:00:00+00:00",
-          "checked_at": "2026-12-21T19:16:00.520089+00:00",
+          "checked_at": "2026-12-21T23:52:34.945233+00:00",
           "verified_domains": [
             "news.google.com"
           ],
@@ -975,33 +920,91 @@
           "crosscheck_sources": [
             "https://news.google.com/rss/articles/CBMiX0FVX3lxTE1DRHlJaGRDNE9mYmlmUFljQjdWZHppSS1MZ0VPa2thUnRVVEM2OUZmbjM3eW9RaXE5eVBKNHEyR2VEVVZLdnhUWW1rYVM4OU9xOWVoWEVGeVF3Y3UxWEhF"
           ],
-          "snapshot_id": "333d6c994fed6988",
-          "observation_id": "8152dc52462fa7f2"
+          "snapshot_id": "77c7e3f9de3848d7",
+          "observation_id": "ae5e8f8429ad21d3"
         },
         "evidence_state": "single_source",
         "evidence_reason": "等待第二來源",
         "crosscheck_status": "pending_second_source"
       },
       {
-        "event_cluster_key": "evt-30b66d5ef920fb38893bf811",
-        "title": "Anthropic收盤報155美元，輝達與AI供應鏈苦追這波行情 - BigGo 財經",
+        "event_cluster_key": "evt-e4c732cd2f4bf349263bb5ea",
+        "title": "中東商船及能源設施接連遇襲引發供應疑慮，布蘭特、紐約期油週一追高",
+        "brief_title": "能源／原油｜重要事件｜觀察",
+        "short_label": "能源／原油",
+        "event": "【財訊快報／陳孟朔】中東商船及沙烏地阿拉伯能源設施接連遇襲，引發市場對全球原油供應及航運安全的疑慮，蓋過明年原油市場可能供過於求的預期，國際油價週一震盪收高，布蘭特期油守穩每桶90美元關卡。倫敦布蘭特",
+        "summary": "【財訊快報／陳孟朔】中東商船及沙烏地阿拉伯能源設施接連遇襲，引發市場對全球原油供應及航運安全的疑慮，蓋過明年原油市場可能供過於求的預期，國際油價週一震盪收高，布蘭特期油守穩每桶90美元關卡。倫敦布蘭特",
+        "traditional_chinese_summary": "【財訊快報／陳孟朔】中東商船及沙烏地阿拉伯能源設施接連遇襲，引發市場對全球原油供應及航運安全的疑慮，蓋過明年原油市場可能供過於求的預期，國際油價週一震盪收高，布蘭特期油守穩每桶90美元關卡。倫敦布蘭特",
+        "source": "Yahoo Taiwan Finance",
+        "source_url": "https://tw.stock.yahoo.com/news/%E4%B8%AD%E6%9D%B1%E5%95%86%E8%88%B9%E5%8F%8A%E8%83%BD%E6%BA%90%E8%A8%AD%E6%96%BD%E6%8E%A5%E9%80%A3%E9%81%87%E8%A5%B2%E5%BC%95%E7%99%BC%E4%BE%9B%E6%87%89%E7%96%91%E6%85%AE-%E5%B8%83%E8%98%AD%E7%89%B9-%E7%B4%90%E7%B4%84%E6%9C%9F%E6%B2%B9%E9%80%B1-%E8%BF%BD%E9%AB%98-234020264.html",
+        "source_domain": "tw.stock.yahoo.com",
+        "source_tier": "discovery",
+        "event_type": "macro",
+        "importance": "normal",
+        "risk_level": "持續觀察",
+        "classification": "energy",
+        "classification_reason": "energy_subject_action",
+        "published_at": "2026-12-21T23:40:20+00:00",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "8f3773e4a8235fbd",
+        "market_direction": null,
+        "market_move": null,
+        "why_important": "",
+        "impact_confirmation": {
+          "confirmed": false,
+          "method": "尚無相關市場同步確認",
+          "markets": [],
+          "evidence": []
+        },
+        "source_trace": {
+          "verification": "公開來源待後續核對",
+          "source_label": "Yahoo Taiwan Finance",
+          "source_url": "https://tw.stock.yahoo.com/news/%E4%B8%AD%E6%9D%B1%E5%95%86%E8%88%B9%E5%8F%8A%E8%83%BD%E6%BA%90%E8%A8%AD%E6%96%BD%E6%8E%A5%E9%80%A3%E9%81%87%E8%A5%B2%E5%BC%95%E7%99%BC%E4%BE%9B%E6%87%89%E7%96%91%E6%85%AE-%E5%B8%83%E8%98%AD%E7%89%B9-%E7%B4%90%E7%B4%84%E6%9C%9F%E6%B2%B9%E9%80%B1-%E8%BF%BD%E9%AB%98-234020264.html",
+          "source_domain": "tw.stock.yahoo.com",
+          "event_time": "2026-12-21T23:40:20+00:00",
+          "checked_at": "2026-12-21T23:52:34.950954+00:00",
+          "verified_domains": [
+            "tw.stock.yahoo.com"
+          ],
+          "verification_plan": [
+            "ECB 官方 RSS",
+            "Reuters／GDELT"
+          ],
+          "crosscheck_status": "pending_second_source",
+          "event_cluster_key": "evt-e4c732cd2f4bf349263bb5ea",
+          "crosscheck_domains": [
+            "tw.stock.yahoo.com"
+          ],
+          "crosscheck_sources": [
+            "https://tw.stock.yahoo.com/news/%E4%B8%AD%E6%9D%B1%E5%95%86%E8%88%B9%E5%8F%8A%E8%83%BD%E6%BA%90%E8%A8%AD%E6%96%BD%E6%8E%A5%E9%80%A3%E9%81%87%E8%A5%B2%E5%BC%95%E7%99%BC%E4%BE%9B%E6%87%89%E7%96%91%E6%85%AE-%E5%B8%83%E8%98%AD%E7%89%B9-%E7%B4%90%E7%B4%84%E6%9C%9F%E6%B2%B9%E9%80%B1-%E8%BF%BD%E9%AB%98-234020264.html"
+          ],
+          "snapshot_id": "77c7e3f9de3848d7",
+          "observation_id": "8f3773e4a8235fbd"
+        },
+        "evidence_state": "single_source",
+        "evidence_reason": "等待第二來源",
+        "crosscheck_status": "pending_second_source"
+      },
+      {
+        "event_cluster_key": "evt-9ecadea64df300046af30dbb",
+        "title": "【即時新聞】彬台搶攻半導體商機打入台積電供應鏈，毛利率提升至15%至18% - CMoney投資網誌",
         "brief_title": "半導體／科技｜重要事件｜觀察",
         "short_label": "半導體／科技",
-        "event": "Anthropic收盤報155美元，輝達與AI供應鏈苦追這波行情 BigGo 財經",
-        "summary": "Anthropic收盤報155美元，輝達與AI供應鏈苦追這波行情 BigGo 財經",
-        "traditional_chinese_summary": "Anthropic收盤報155美元，輝達與AI供應鏈苦追這波行情 BigGo 財經",
+        "event": "【即時新聞】彬台搶攻半導體商機打入台積電供應鏈，毛利率提升至15%至18% CMoney投資網誌",
+        "summary": "【即時新聞】彬台搶攻半導體商機打入台積電供應鏈，毛利率提升至15%至18% CMoney投資網誌",
+        "traditional_chinese_summary": "【即時新聞】彬台搶攻半導體商機打入台積電供應鏈，毛利率提升至15%至18% CMoney投資網誌",
         "source": "Google News｜台股線索",
-        "source_url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1lYkNPMlAteWMySmNtQ2VTd1dWbUdYWXZiSm9xeFB6N2xnSHA4Rk5FUE9pVTNnc1NkUU9qSjRkYTA5MmZFRXV1YUNHYWJhOHZYY2cxRVlQOE5mWVNIb2hFZjZhOW5GVHAweTBOWXBjdHREWEhoSDN6WndR",
+        "source_url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxORnRiNnFQNy1jN216YnRiaFVNSkxBaFo2YTRPeE5OQjlfcXRLbnY5ZUQ2U1NINmJPSTlWRFRXb2NJN2NHZk10RjRXUFdsZWNiVHhIU2JQc1NPekwwazlKSjZmRXh4LXdaVlFPZV9ndF9paXE0V3EwS3VfUko4VGljNkhnUDJDbFhXenhiT0Y1ekE",
         "source_domain": "news.google.com",
         "source_tier": "discovery",
-        "event_type": "semiconductor",
+        "event_type": "central-bank",
         "importance": "normal",
         "risk_level": "持續觀察",
         "classification": "semiconductor",
         "classification_reason": "semiconductor_subject_action",
-        "published_at": "2026-12-21T16:05:00+00:00",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "478135672c21f01a",
+        "published_at": "2026-12-21T22:41:02+00:00",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "24bd63afda7c7038",
         "market_direction": null,
         "market_move": null,
         "why_important": "",
@@ -1014,48 +1017,48 @@
         "source_trace": {
           "verification": "公開來源待後續核對",
           "source_label": "Google News｜台股線索",
-          "source_url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1lYkNPMlAteWMySmNtQ2VTd1dWbUdYWXZiSm9xeFB6N2xnSHA4Rk5FUE9pVTNnc1NkUU9qSjRkYTA5MmZFRXV1YUNHYWJhOHZYY2cxRVlQOE5mWVNIb2hFZjZhOW5GVHAweTBOWXBjdHREWEhoSDN6WndR",
+          "source_url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxORnRiNnFQNy1jN216YnRiaFVNSkxBaFo2YTRPeE5OQjlfcXRLbnY5ZUQ2U1NINmJPSTlWRFRXb2NJN2NHZk10RjRXUFdsZWNiVHhIU2JQc1NPekwwazlKSjZmRXh4LXdaVlFPZV9ndF9paXE0V3EwS3VfUko4VGljNkhnUDJDbFhXenhiT0Y1ekE",
           "source_domain": "news.google.com",
-          "event_time": "2026-12-21T16:05:00+00:00",
-          "checked_at": "2026-12-21T19:16:00.528510+00:00",
+          "event_time": "2026-12-21T22:41:02+00:00",
+          "checked_at": "2026-12-21T23:52:34.958469+00:00",
           "verified_domains": [
             "news.google.com"
           ],
           "crosscheck_status": "pending_second_source",
-          "event_cluster_key": "evt-30b66d5ef920fb38893bf811",
+          "event_cluster_key": "evt-9ecadea64df300046af30dbb",
           "crosscheck_domains": [
             "news.google.com"
           ],
           "crosscheck_sources": [
-            "https://news.google.com/rss/articles/CBMiekFVX3lxTE1lYkNPMlAteWMySmNtQ2VTd1dWbUdYWXZiSm9xeFB6N2xnSHA4Rk5FUE9pVTNnc1NkUU9qSjRkYTA5MmZFRXV1YUNHYWJhOHZYY2cxRVlQOE5mWVNIb2hFZjZhOW5GVHAweTBOWXBjdHREWEhoSDN6WndR"
+            "https://news.google.com/rss/articles/CBMikAFBVV95cUxORnRiNnFQNy1jN216YnRiaFVNSkxBaFo2YTRPeE5OQjlfcXRLbnY5ZUQ2U1NINmJPSTlWRFRXb2NJN2NHZk10RjRXUFdsZWNiVHhIU2JQc1NPekwwazlKSjZmRXh4LXdaVlFPZV9ndF9paXE0V3EwS3VfUko4VGljNkhnUDJDbFhXenhiT0Y1ekE"
           ],
-          "snapshot_id": "333d6c994fed6988",
-          "observation_id": "478135672c21f01a"
+          "snapshot_id": "77c7e3f9de3848d7",
+          "observation_id": "24bd63afda7c7038"
         },
         "evidence_state": "single_source",
         "evidence_reason": "等待第二來源",
         "crosscheck_status": "pending_second_source"
       },
       {
-        "event_cluster_key": "evt-374d93b8ea311817804cec54",
-        "title": "限制加嚴 台半導體供應鏈5大考驗 - udn",
-        "brief_title": "半導體／科技｜重要事件｜觀察",
-        "short_label": "半導體／科技",
-        "event": "限制加嚴 台半導體供應鏈5大考驗 udn",
-        "summary": "限制加嚴 台半導體供應鏈5大考驗 udn",
-        "traditional_chinese_summary": "限制加嚴 台半導體供應鏈5大考驗 udn",
-        "source": "Google News｜台股線索",
-        "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBaSzU5OEtWUUJiaWdfUF9JN3FyT3gzOFVGS1BfeTNDSll1blV4c0d5VUl1c1VBVUVNa256TWlKdnJTVC1lRnJ4NEI0dl9EYU1U0gFWQVVfeXFMTkZVWE1EVFpVOTVfSXdEc3ZOVzVuejU3bF91b2tVWmFBdU9mT1pPckFJME1QZVgtWmVDdnNRaGJnbHd2TWtFS3E3QVRLYi1sRjRSOENnb0E",
-        "source_domain": "news.google.com",
+        "event_cluster_key": "evt-90b816ec5e85eecc377e75f7",
+        "title": "葡萄牙央行總裁示警通膨風險仍大，歐元區六成中間產品通膨率逾4%",
+        "brief_title": "🚨緊急事件｜重要事件｜觀察",
+        "short_label": "🚨緊急事件",
+        "event": "【財訊快報／陳孟朔】歐洲央行(ECB)決策委員暨葡萄牙央行總裁佩雷拉(Alvaro Santos Pereira)週一(21日)表示，能源價格上漲導致通膨升幅超出預期，儘管第二輪通膨效應目前仍受到控制",
+        "summary": "【財訊快報／陳孟朔】歐洲央行(ECB)決策委員暨葡萄牙央行總裁佩雷拉(Alvaro Santos Pereira)週一(21日)表示，能源價格上漲導致通膨升幅超出預期，儘管第二輪通膨效應目前仍受到控制",
+        "traditional_chinese_summary": "【財訊快報／陳孟朔】歐洲央行(ECB)決策委員暨葡萄牙央行總裁佩雷拉(Alvaro Santos Pereira)週一(21日)表示，能源價格上漲導致通膨升幅超出預期，儘管第二輪通膨效應目前仍受到控制",
+        "source": "Yahoo Taiwan Finance",
+        "source_url": "https://tw.stock.yahoo.com/news/%E8%91%A1%E8%90%84%E7%89%99%E5%A4%AE%E8%A1%8C%E7%B8%BD%E8%A3%81%E7%A4%BA%E8%AD%A6%E9%80%9A%E8%86%A8%E9%A2%A8%E9%9A%AA%E4%BB%8D%E5%A4%A7-%E6%AD%90%E5%85%83%E5%8D%80%E5%85%AD%E6%88%90%E4%B8%AD%E9%96%93%E7%94%A2%E5%93%81%E9%80%9A%E8%86%A8%E7%8E%87%E9%80%BE4-234208762.html",
+        "source_domain": "tw.stock.yahoo.com",
         "source_tier": "discovery",
-        "event_type": "semiconductor",
+        "event_type": "central-bank",
         "importance": "normal",
         "risk_level": "持續觀察",
-        "classification": "semiconductor",
-        "classification_reason": "semiconductor_subject_action",
-        "published_at": "2026-12-21T16:03:22+00:00",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "2e76cb6e3a855d8a",
+        "classification": "fed",
+        "classification_reason": "fed_subject_action",
+        "published_at": "2026-12-21T23:42:08+00:00",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "24f79f5baa1dbdc9",
         "market_direction": null,
         "market_move": null,
         "why_important": "",
@@ -1067,78 +1070,24 @@
         },
         "source_trace": {
           "verification": "公開來源待後續核對",
-          "source_label": "Google News｜台股線索",
-          "source_url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBaSzU5OEtWUUJiaWdfUF9JN3FyT3gzOFVGS1BfeTNDSll1blV4c0d5VUl1c1VBVUVNa256TWlKdnJTVC1lRnJ4NEI0dl9EYU1U0gFWQVVfeXFMTkZVWE1EVFpVOTVfSXdEc3ZOVzVuejU3bF91b2tVWmFBdU9mT1pPckFJME1QZVgtWmVDdnNRaGJnbHd2TWtFS3E3QVRLYi1sRjRSOENnb0E",
-          "source_domain": "news.google.com",
-          "event_time": "2026-12-21T16:03:22+00:00",
-          "checked_at": "2026-12-21T19:16:00.537728+00:00",
+          "source_label": "Yahoo Taiwan Finance",
+          "source_url": "https://tw.stock.yahoo.com/news/%E8%91%A1%E8%90%84%E7%89%99%E5%A4%AE%E8%A1%8C%E7%B8%BD%E8%A3%81%E7%A4%BA%E8%AD%A6%E9%80%9A%E8%86%A8%E9%A2%A8%E9%9A%AA%E4%BB%8D%E5%A4%A7-%E6%AD%90%E5%85%83%E5%8D%80%E5%85%AD%E6%88%90%E4%B8%AD%E9%96%93%E7%94%A2%E5%93%81%E9%80%9A%E8%86%A8%E7%8E%87%E9%80%BE4-234208762.html",
+          "source_domain": "tw.stock.yahoo.com",
+          "event_time": "2026-12-21T23:42:08+00:00",
+          "checked_at": "2026-12-21T23:52:34.964620+00:00",
           "verified_domains": [
-            "news.google.com"
+            "tw.stock.yahoo.com"
           ],
           "crosscheck_status": "pending_second_source",
-          "event_cluster_key": "evt-374d93b8ea311817804cec54",
+          "event_cluster_key": "evt-90b816ec5e85eecc377e75f7",
           "crosscheck_domains": [
-            "news.google.com"
+            "tw.stock.yahoo.com"
           ],
           "crosscheck_sources": [
-            "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBaSzU5OEtWUUJiaWdfUF9JN3FyT3gzOFVGS1BfeTNDSll1blV4c0d5VUl1c1VBVUVNa256TWlKdnJTVC1lRnJ4NEI0dl9EYU1U0gFWQVVfeXFMTkZVWE1EVFpVOTVfSXdEc3ZOVzVuejU3bF91b2tVWmFBdU9mT1pPckFJME1QZVgtWmVDdnNRaGJnbHd2TWtFS3E3QVRLYi1sRjRSOENnb0E"
+            "https://tw.stock.yahoo.com/news/%E8%91%A1%E8%90%84%E7%89%99%E5%A4%AE%E8%A1%8C%E7%B8%BD%E8%A3%81%E7%A4%BA%E8%AD%A6%E9%80%9A%E8%86%A8%E9%A2%A8%E9%9A%AA%E4%BB%8D%E5%A4%A7-%E6%AD%90%E5%85%83%E5%8D%80%E5%85%AD%E6%88%90%E4%B8%AD%E9%96%93%E7%94%A2%E5%93%81%E9%80%9A%E8%86%A8%E7%8E%87%E9%80%BE4-234208762.html"
           ],
-          "snapshot_id": "333d6c994fed6988",
-          "observation_id": "2e76cb6e3a855d8a"
-        },
-        "evidence_state": "single_source",
-        "evidence_reason": "等待第二來源",
-        "crosscheck_status": "pending_second_source"
-      },
-      {
-        "event_cluster_key": "evt-63193eb4f20d1a313e8d17fe",
-        "title": "2330 台積電 - 晶片設備供應鏈陷缺料困境！關鍵零組件高度仰賴日商，台廠該如何突圍？ - 股市爆料同學會 - CMoney",
-        "brief_title": "半導體／科技｜重要事件｜觀察",
-        "short_label": "半導體／科技",
-        "event": "2330 台積電 - 晶片設備供應鏈陷缺料困境！關鍵零組件高度仰賴日商，台廠該如何突圍？ - 股市爆料同學會 CMoney",
-        "summary": "2330 台積電 - 晶片設備供應鏈陷缺料困境！關鍵零組件高度仰賴日商，台廠該如何突圍？ - 股市爆料同學會 CMoney",
-        "traditional_chinese_summary": "2330 台積電 - 晶片設備供應鏈陷缺料困境！關鍵零組件高度仰賴日商，台廠該如何突圍？ - 股市爆料同學會 CMoney",
-        "source": "Google News｜台股線索",
-        "source_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBpODdfWHhxT2hnazhHUmdVTU9nSW9aWElVRDZ5MXdWZFBqQU44eXJINVM1X0Fvd1Q0blY4TkJfemFvWU1uTDlGRVN4Wl96Sk5SeDBUR1lra24",
-        "source_domain": "news.google.com",
-        "source_tier": "discovery",
-        "event_type": "semiconductor",
-        "importance": "normal",
-        "risk_level": "持續觀察",
-        "classification": "semiconductor",
-        "classification_reason": "semiconductor_subject_action",
-        "published_at": "2026-12-21T14:31:32+00:00",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "be95b73062ffe4e4",
-        "market_direction": null,
-        "market_move": null,
-        "why_important": "",
-        "impact_confirmation": {
-          "confirmed": false,
-          "method": "尚無相關市場同步確認",
-          "markets": [],
-          "evidence": []
-        },
-        "source_trace": {
-          "verification": "公開來源待後續核對",
-          "source_label": "Google News｜台股線索",
-          "source_url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBpODdfWHhxT2hnazhHUmdVTU9nSW9aWElVRDZ5MXdWZFBqQU44eXJINVM1X0Fvd1Q0blY4TkJfemFvWU1uTDlGRVN4Wl96Sk5SeDBUR1lra24",
-          "source_domain": "news.google.com",
-          "event_time": "2026-12-21T14:31:32+00:00",
-          "checked_at": "2026-12-21T19:16:00.546689+00:00",
-          "verified_domains": [
-            "news.google.com"
-          ],
-          "crosscheck_status": "pending_second_source",
-          "event_cluster_key": "evt-63193eb4f20d1a313e8d17fe",
-          "crosscheck_domains": [
-            "news.google.com"
-          ],
-          "crosscheck_sources": [
-            "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBpODdfWHhxT2hnazhHUmdVTU9nSW9aWElVRDZ5MXdWZFBqQU44eXJINVM1X0Fvd1Q0blY4TkJfemFvWU1uTDlGRVN4Wl96Sk5SeDBUR1lra24"
-          ],
-          "snapshot_id": "333d6c994fed6988",
-          "observation_id": "be95b73062ffe4e4"
+          "snapshot_id": "77c7e3f9de3848d7",
+          "observation_id": "24f79f5baa1dbdc9"
         },
         "evidence_state": "single_source",
         "evidence_reason": "等待第二來源",
@@ -1147,225 +1096,302 @@
     ]
   },
   "briefing": {
-    "slot": "us_premarket",
-    "title": "美股盤前儀表板",
-    "overview": "總結｜美股中性偏多。行情重點｜標普500+0.46%、那斯達克綜合+0.24%、道瓊+0.34%。風險｜留意利率、美元與能源變化是否改變目前市場傳導。",
-    "assessment_summary": "總結｜美股中性偏多。行情重點｜標普500+0.46%、那斯達克綜合+0.24%、道瓊+0.34%。風險｜留意利率、美元與能源變化是否改變目前市場傳導。",
-    "public_short_message": "📊 美股盤前｜盤前觀測標普500+0.46%；美股情緒39.9／中立／偏恐慌；盤前觀測那斯達克綜合+0.24%",
+    "slot": "morning",
+    "title": "投資晨報儀表板",
+    "overview": "總結｜台美市場分歧。行情重點｜最近收盤標普500+0.66%、最近收盤那斯達克綜合+0.52%、最近收盤道瓊+0.45%。風險｜核心證據方向有衝突，等待下一次收盤或官方資料核對。",
+    "assessment_summary": "總結｜台美市場分歧。行情重點｜最近收盤標普500+0.66%、最近收盤那斯達克綜合+0.52%、最近收盤道瓊+0.45%。風險｜核心證據方向有衝突，等待下一次收盤或官方資料核對。",
+    "public_short_message": "📊 晨報｜美股情緒40.1／中立／偏恐慌；台美市場分歧；最近收盤標普500+0.66%。",
     "digest_status": "ready",
     "notification_eligible": true,
-    "notification_reason": "candidate_ready",
+    "notification_reason": "manual_resend_bypass",
+    "snapshot_id": "77c7e3f9de3848d7",
+    "observation_id": "",
+    "trace_id": "brief-77c7e3f9de3848d7-morning",
     "reminder": "",
     "market_assessment": {
-      "stance": "mildly_bullish",
-      "stance_label": "中性偏多",
+      "stance": "divergent",
+      "stance_label": "分歧",
       "confidence": "medium",
-      "market_scope": "美股",
+      "market_scope": "台美市場",
       "dominant_driver": "美股科技與大盤同步偏強",
       "dominant_driver_key": null,
       "supporting_theme_keys": [
-        "event-440512a57719e346f30d",
-        "event-7127b856d8c839083eff"
+        "evt-90b816ec5e85eecc377e75f7",
+        "evt-e4c732cd2f4bf349263bb5ea"
       ],
-      "conflict_flags": [],
+      "conflict_flags": [
+        "directional_quote_conflict",
+        "group:us_tech"
+      ],
       "summary_sections": {
-        "summary": "美股中性偏多",
-        "market_highlights": "標普500+0.46%、那斯達克綜合+0.24%、道瓊+0.34%",
-        "risk": "留意利率、美元與能源變化是否改變目前市場傳導。"
+        "summary": "台美市場分歧",
+        "market_highlights": "最近收盤標普500+0.66%、最近收盤那斯達克綜合+0.52%、最近收盤道瓊+0.45%",
+        "risk": "核心證據方向有衝突，等待下一次收盤或官方資料核對。"
       },
       "joint_market_signal": {
         "version": "joint-market-signal-v1",
-        "status": "insufficient_evidence",
-        "label": "資料不足，台美狀態待確認",
-        "base_label": "資料不足，台美狀態待確認",
+        "status": "complete",
+        "label": "中性偏謹慎",
+        "base_label": "中性偏謹慎",
         "taiwan": {
-          "label": "資料不足",
-          "score": null,
-          "directions": [],
-          "valid_factors": 0
+          "label": "偏多",
+          "score": 1.0,
+          "directions": [
+            1,
+            1
+          ],
+          "valid_factors": 2
         },
         "us": {
           "label": "分歧",
-          "score": 0.25,
+          "score": 0.5,
           "directions": [
-            0,
+            1,
             -1,
             1,
             1
           ],
           "valid_factors": 4
         },
-        "price_score": null,
-        "valid_factor_count": 4,
+        "price_score": 0.75,
+        "valid_factor_count": 6,
         "minimum_factor_count": 3,
-        "risk_adjustments": [],
+        "risk_adjustments": [
+          "taiwan情緒：恐慌",
+          "taiwan波動：極度恐慌"
+        ],
         "divergent": false,
         "evidence": {
-          "taiwan": [],
+          "taiwan": [
+            {
+              "ticker": "TAIEX",
+              "name": "臺灣加權指數",
+              "price": 39520.69,
+              "change_percent": 2.82,
+              "currency": "點",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
+              "quote_date": "2026-12-21",
+              "quote_time": "2026-12-21T13:30:00+08:00",
+              "source_label": "TWSE",
+              "source_url": "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK"
+            },
+            {
+              "ticker": "TXF",
+              "name": "臺股期貨近月",
+              "price": 39873.0,
+              "change_percent": 2.95,
+              "currency": "點",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
+              "quote_date": "2026-12-21",
+              "quote_time": "2026-12-21T13:45:00+08:00",
+              "source_label": "TAIFEX日盤",
+              "source_url": "https://openapi.taifex.com.tw/v1/DailyMarketReportFut"
+            }
+          ],
           "us": [
             {
               "ticker": "NASDAQ",
               "name": "那斯達克綜合指數",
-              "price": 24948.45,
-              "change_percent": 0.24,
+              "price": 25017.28,
+              "change_percent": 0.52,
               "currency": "點",
-              "freshness": "live",
-              "data_status": "盤中",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
               "quote_date": "2026-12-21",
-              "quote_time": "2026-12-21T14:10:00-05:00",
               "source_label": "Yahoo",
               "source_url": "https://finance.yahoo.com/quote/^IXIC"
             },
             {
               "ticker": "SOX",
               "name": "費城半導體指數",
-              "price": 9990.48,
-              "change_percent": -2.0,
+              "price": 10125.62,
+              "change_percent": -0.67,
               "currency": "點",
-              "freshness": "live",
-              "data_status": "盤中",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
               "quote_date": "2026-12-21",
-              "quote_time": "2026-12-21T14:10:00-05:00",
               "source_label": "Yahoo",
               "source_url": "https://finance.yahoo.com/quote/^SOX"
             },
             {
               "ticker": "DJIA",
               "name": "道瓊工業指數",
-              "price": 49742.33,
-              "change_percent": 0.34,
+              "price": 49799.83,
+              "change_percent": 0.45,
               "currency": "點",
-              "freshness": "live",
-              "data_status": "盤中",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
               "quote_date": "2026-12-21",
-              "quote_time": "2026-12-21T14:10:00-05:00",
               "source_label": "Yahoo",
               "source_url": "https://finance.yahoo.com/quote/^DJI"
             },
             {
               "ticker": "S&P 500",
               "name": "標普 500",
-              "price": 7334.73,
-              "change_percent": 0.46,
+              "price": 7349.16,
+              "change_percent": 0.66,
               "currency": "點",
-              "freshness": "live",
-              "data_status": "盤中",
+              "freshness": "recent_close",
+              "data_status": "最近收盤",
               "quote_date": "2026-12-21",
-              "quote_time": "2026-12-21T14:10:00-05:00",
               "source_label": "Yahoo",
               "source_url": "https://finance.yahoo.com/quote/^GSPC"
             }
           ]
         },
         "excluded_factors": [],
-        "confidence": "low"
+        "confidence": "medium"
       },
-      "evidence_as_of": "2026-12-21T19:16:01.222424+00:00",
-      "factor_count": 7,
+      "evidence_as_of": "2026-12-21T23:52:35.374809+00:00",
+      "factor_count": 14,
       "evidence_dimensions": [
+        "commodity",
+        "rates_fx",
+        "taiwan_equity",
         "us_equity",
         "us_index_futures"
       ],
       "evidence_groups": {
+        "taiwan_core": [
+          1
+        ],
         "us_tech": [
-          -1
+          -1,
+          1
         ],
         "us_broad": [
           1
         ],
         "us_futures": [
           1
+        ],
+        "rates_fx": [
+          1
+        ],
+        "commodities": [
+          -1
         ]
       },
-      "score": 0.5,
-      "factor_source": "quote_factors",
+      "score": 0.42,
+      "factor_source": "quote_factors+market_regime",
       "weekend_market": false,
-      "directional_quote_count": 4,
-      "market_scope_key": "us",
+      "directional_quote_count": 9,
+      "market_scope_key": "global",
       "scheduled_report": true,
       "quote_gaps": []
     },
     "displayed_event_keys": [
-      "09a59b0aa30c0d23f7f8",
-      "event-440512a57719e346f30d",
-      "event-7127b856d8c839083eff",
-      "event-1ab946a5c93ae2e17f61"
+      "885376536bf3fef84e66",
+      "evt-90b816ec5e85eecc377e75f7",
+      "evt-e4c732cd2f4bf349263bb5ea",
+      "evt-9ecadea64df300046af30dbb"
     ],
     "observations": [
       {
-        "title": "美股三大指數",
-        "event": "標普500：最近收盤行情未取得；那斯達克綜合：最近收盤行情未取得；道瓊：最近收盤行情未取得",
-        "importance": "目前未取得可核實的美股現貨指數。",
-        "market_impact": "美股收盤方向直接影響台股隔日開盤與半導體權值股，夜盤與外資期貨同向才算確認。",
-        "watch": "今晚美股開盤能否守住漲幅，費半與台積電 ADR 是台股連動關鍵。",
-        "data_as_of": "2026-12-22T03:16:01.222424+08:00",
-        "source_note": "https://finance.yahoo.com/quote/^GSPC；https://finance.yahoo.com/quote/^IXIC；https://finance.yahoo.com/quote/^DJI"
+        "title": "台股總經",
+        "event": "台指資料暫時無法取得；櫃買指數 304.80 點（+1.55%）。台股風險：恐慌 35.3；VIX 36.73。",
+        "importance": "加權指數代表大型權值股，櫃買指數較反映中小型股；同步代表盤面廣度較一致，分歧則要保留產業結構差異。",
+        "market_impact": "加權指數與櫃買指數同為上漲，可作為同向價格確認。",
+        "watch": "技術觀察：加權指數近20日區間資料不足，暫不判定支撐／壓力位置。 櫃買指數近20日區間資料不足，暫不判定支撐／壓力位置。 後續核對台指期是否與現貨收斂、成交量是否放大。",
+        "source_note": "資料來源：TWSE | 2026-12-21 13:30；TPEx | 2026-12-21"
       },
       {
-        "title": "美股盤前期貨與半導體參考",
-        "event": "ES（S&P 500 指數期貨）：盤前行情未取得；NQ（Nasdaq-100 指數期貨）：盤前行情未取得；YM（道瓊指數期貨）：盤前行情未取得；費半最近收盤行情未取得",
-        "importance": "ES、NQ、YM 是各自標的指數的期貨；NQ 對應 Nasdaq-100，不是那斯達克綜合。",
-        "market_impact": "期貨只呈現有明確盤前時段與時間戳的行情；費半只作最近收盤的半導體背景。",
-        "watch": "美股開盤後以現貨資料確認市場表現。",
-        "data_as_of": "2026-12-22T03:16:01.222424+08:00",
-        "source_note": "https://finance.yahoo.com/quote/^SOX"
+        "title": "台積電／半導體",
+        "event": "台積電 2,195.00 TWD（+3.29%）；費半 10,125.62 點（-0.67%）；Nasdaq 25,017.28 點（+0.52%）。",
+        "importance": "台積電、費半與 Nasdaq 同向時，較支持半導體／成長股風險偏好的共同變化；若只有單一市場變動，不足以推論產業趨勢。",
+        "market_impact": "費半下跌、台積電上漲，呈現分歧，暫不推論跨市場因果。 指數分歧，Nasdaq-100期貨領漲但黃金拖累，台股較可能族群輪動而非全面同向，追高需看量能確認。",
+        "watch": "技術觀察：台積電近20日區間 2,000.00–2,315.00；近60日 2,000.00–2,585.00，目前位於20日區間中段（區間位置 62%），資料截至 2026-12-21。 費半近20日區間 8,774.86–10,194.41；近60日 8,408.59–13,217.82，目前接近20日壓力區（區間位置 95%），資料截至 2026-12-21。 後續核對台積電、AI 供應鏈財報展望與費半是否延續。",
+        "source_note": "資料來源：TWSE | 2026-12-21；Yahoo | 2026-12-21"
+      },
+      {
+        "title": "科技產業",
+        "event": "Nasdaq 25,017.28 點（+0.52%）；費半 10,125.62 點（-0.67%）；日經225資料暫時無法取得；韓國綜合資料暫時無法取得。",
+        "importance": "美日韓科技市場同向時，較能反映區域風險偏好；若分歧，可能由匯率、產業權重或本地政策造成，不直接視為全球趨勢。",
+        "market_impact": "Nasdaq與韓國綜合同為上漲，可作為同向價格確認。",
+        "watch": "技術觀察：Nasdaq近20日區間 23,106.43–25,017.28；近60日 22,617.73–27,599.79，目前接近20日壓力區（區間位置 100%），資料截至 2026-12-21。 韓國綜合近20日區間 4,697.51–5,518.27；近60日 4,697.51–7,080.92，目前位於20日區間中段（區間位置 55%），資料截至 2026-12-18。 後續觀察日韓下一交易時段與台股電子權值是否延續或分歧。",
+        "source_note": "資料來源：Yahoo | 2026-12-21；Supabase備援 | 2026-12-21"
+      },
+      {
+        "title": "利率／匯率／黃金能源",
+        "event": "美元指數 106.14 點（-0.14%）；美國10年債殖利率 5.01 %（+0.60%）；美元兌台幣 33.01 TWD（-0.27%）；黃金 3,640.60 USD（-1.01%）；油價 81.76 USD（+0.63%）。",
+        "importance": "利率、美元、黃金與能源共同反映通膨及避險需求；只有同時觀察方向與資料時間，才能分辨利率重估或單一商品波動。",
+        "market_impact": "美元指數與黃金同為下跌，可作為同向價格確認。",
+        "watch": "技術觀察：核對美元與黃金是否同向、油價是否突破近20日區間，並觀察科技指數與台股權值是否同步或分歧。",
+        "source_note": "資料來源：Yahoo | 2026-12-21"
+      },
+      {
+        "title": "加密市場",
+        "event": "BTC 45,034.47 USD（-2.96%）；ETH 1,485.30 USD（-3.56%）。",
+        "importance": "BTC／ETH 是高波動風險偏好的補充觀察；需搭配 Nasdaq、美元與流動性資料，不把單一幣價變動當成股市方向。",
+        "market_impact": "BTC與ETH同為下跌，可作為同向價格確認。",
+        "watch": "技術觀察：BTC近20日區間 43,018.34–58,867.99；近60日 43,018.34–81,267.59，目前接近20日支撐區（區間位置 12%），資料截至 2026-12-21。 ETH近20日區間 1,327.89–1,645.02；近60日 1,327.89–2,422.31，目前位於20日區間中段（區間位置 49%），資料截至 2026-12-21。 後續核對兩者是否同步、波動是否放大，以及科技股是否同向。",
+        "source_note": "資料來源：Binance | 2026-12-21 23:46；Binance | 2026-12-21 23:47"
+      },
+      {
+        "title": "風險提醒",
+        "event": "本次焦點：行情主導。加權指數39,520.69+2.82%、台指期39,873.00+2.95%、標普5007,349.16+0.66%。 美股風險：中立／偏恐慌 40.1；VIX 17.00（-2.24%）。",
+        "importance": "14個主要指數11漲3跌、平均+1.13%，最強Nasdaq-100期貨+3.13%、最弱黃金-1.01%，風險偏好回升。",
+        "market_impact": "指數分歧，Nasdaq-100期貨領漲但黃金拖累，台股較可能族群輪動而非全面同向，追高需看量能確認。",
+        "watch": "今日方向觀察：Nasdaq-100期貨能否守住漲幅、黃金是否翻紅，以及台指期夜盤與外資期貨部位是否同向；三者同向才偏多操作，分歧則觀望。"
       }
     ],
     "primary_theme": {
       "title": "市場價格",
-      "what_happened": "標普5007,334.73+0.46%、那斯達克綜合24,948.45+0.24%、道瓊49,742.33+0.34%。",
-      "why_important": "7個主要指數6漲1跌、平均+0.78%，最強Nasdaq-100期貨+2.63%、最弱費半-2.00%，風險偏好回升。",
-      "market_implication": "美股盤前指數分歧，Nasdaq-100期貨領漲但費半拖累，今晚較可能族群輪動而非全面同向，追高需看開盤量能確認。",
-      "stock_observation": "今晚方向觀察：Nasdaq-100期貨開盤能否守住漲幅、費半是否翻紅，以及費半與台積電ADR是否同向；同向才偏多操作，分歧則觀望。",
+      "what_happened": "加權指數39,520.69+2.82%、台指期39,873.00+2.95%、標普5007,349.16+0.66%。",
+      "why_important": "14個主要指數11漲3跌、平均+1.13%，最強Nasdaq-100期貨+3.13%、最弱黃金-1.01%，風險偏好回升。",
+      "market_implication": "指數分歧，Nasdaq-100期貨領漲但黃金拖累，台股較可能族群輪動而非全面同向，追高需看量能確認。",
+      "stock_observation": "今日方向觀察：Nasdaq-100期貨能否守住漲幅、黃金是否翻紅，以及台指期夜盤與外資期貨部位是否同向；三者同向才偏多操作，分歧則觀望。",
       "source_evidence": [
+        {
+          "source": "TWSE",
+          "ticker": "TAIEX",
+          "quote_time": "2026-12-21T13:30:00+08:00",
+          "freshness": "recent_close"
+        },
+        {
+          "source": "TAIFEX日盤",
+          "ticker": "TXF",
+          "quote_time": "2026-12-21T13:45:00+08:00",
+          "freshness": "recent_close"
+        },
         {
           "source": "Yahoo",
           "ticker": "S&P 500",
-          "quote_time": "2026-12-21T14:10:00-05:00",
-          "freshness": "live"
-        },
-        {
-          "source": "Yahoo",
-          "ticker": "NASDAQ",
-          "quote_time": "2026-12-21T14:10:00-05:00",
-          "freshness": "live"
-        },
-        {
-          "source": "Yahoo",
-          "ticker": "DJIA",
-          "quote_time": "2026-12-21T14:10:00-05:00",
-          "freshness": "live"
+          "quote_time": "2026-12-21",
+          "freshness": "recent_close"
         }
       ],
       "evidence": [
         {
+          "source": "TWSE",
+          "ticker": "TAIEX",
+          "quote_time": "2026-12-21T13:30:00+08:00",
+          "freshness": "recent_close"
+        },
+        {
+          "source": "TAIFEX日盤",
+          "ticker": "TXF",
+          "quote_time": "2026-12-21T13:45:00+08:00",
+          "freshness": "recent_close"
+        },
+        {
           "source": "Yahoo",
           "ticker": "S&P 500",
-          "quote_time": "2026-12-21T14:10:00-05:00",
-          "freshness": "live"
-        },
-        {
-          "source": "Yahoo",
-          "ticker": "NASDAQ",
-          "quote_time": "2026-12-21T14:10:00-05:00",
-          "freshness": "live"
-        },
-        {
-          "source": "Yahoo",
-          "ticker": "DJIA",
-          "quote_time": "2026-12-21T14:10:00-05:00",
-          "freshness": "live"
+          "quote_time": "2026-12-21",
+          "freshness": "recent_close"
         }
       ]
     }
   },
   "external_alert": {},
   "source_health": {
-    "checked_at": "2026-12-22T03:16:01.222424+08:00",
+    "checked_at": "2026-12-22T07:52:35.374809+08:00",
     "status": "critical",
-    "summary": "3 個來源有資料缺口",
-    "missing_source_count": 3,
-    "runtime_failure_count": 3,
+    "summary": "4 個來源有資料缺口",
+    "missing_source_count": 5,
+    "runtime_failure_count": 4,
     "investor_status": "核心資料不足",
     "event_scan": {
       "status": "event_detected",
@@ -1374,17 +1400,17 @@
       "detail": "本輪掃描已發現符合門檻的市場事件。"
     },
     "observability": {
-      "observations": 8,
-      "success_rate": 62.5,
-      "failure_count": 3,
-      "configuration_missing_count": 0,
+      "observations": 9,
+      "success_rate": 50.0,
+      "failure_count": 4,
+      "configuration_missing_count": 1,
       "no_event_count": 0,
       "stale_count": 0,
-      "degraded_count": 3,
+      "degraded_count": 4,
       "crosscheck_rate": 0.0,
       "parser_error_count": 0,
       "state": "partial",
-      "runtime_failure_count": 3
+      "runtime_failure_count": 4
     }
   },
   "alert_index": {
@@ -1392,59 +1418,59 @@
     "coverage": "current_release",
     "alerts": [
       {
-        "notification_id": "112836ff04d51fc0a28e63ccff9d7112",
-        "release_id": "release-a776ce83037baf19",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "478135672c21f01a",
-        "canonical_content_hash": "5534e4a324dad30f2a518d40c87c913f52ba4f0612ad0ee49814949658c7257c",
+        "notification_id": "abc09463042eb9a47da65e18cd0329bc",
+        "release_id": "release-e13660e1868471ca",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "24bd63afda7c7038",
+        "canonical_content_hash": "a940d009ca162c987bb4d7216bbf8ad98bf2fc0f6ac12fa21920278c3f59eaeb",
         "canonical_hash_version": 2,
-        "path": "alerts/b6cc7fa179c41e94dde16b1eebf9e76f6470ee0cb9d2d1eda581826b8d49cf0d.json",
-        "sha256": "21a0261d6b5c371f619a424f68a19a2c7cba64db2716584c3f15310e31a4242e",
-        "created_at": "2026-12-21T19:17:38.732483+00:00"
+        "path": "alerts/65e0509573116c474cea4db85856646bef20f22a7fa30626c5847b4088a11bc1.json",
+        "sha256": "9c7f072a9305070be279d1d8cee692bf89f5d7c07a632fe665eb1e1d7a348f8e",
+        "created_at": "2026-12-21T23:52:38.169807+00:00"
       },
       {
-        "notification_id": "2a8faca90db578f53138028820b20ea0",
-        "release_id": "release-a776ce83037baf19",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "2e76cb6e3a855d8a",
-        "canonical_content_hash": "80f22d60d76d0dd07092e5626822856f78802a1b37ea787304d92c6d2bd70e90",
+        "notification_id": "briefing-morning-89f6c65a8ae5125a16c1",
+        "release_id": "release-e13660e1868471ca",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "",
+        "canonical_content_hash": "89f6c65a8ae5125a16c1b37c3876117c2a34a6e40b3ec51dd148556db31c6da8",
         "canonical_hash_version": 2,
-        "path": "alerts/a049e55071a99cf4b63b1a7796cdce452f9fa657b3869a307d56dbbbd6b8ebc2.json",
-        "sha256": "89c636cf18306a903ab8e8af8cc54965c03e32a3ea1a7775581db1de3e47b402",
-        "created_at": "2026-12-21T19:17:38.732483+00:00"
-      },
-      {
-        "notification_id": "6c05354d88c3aac7725b7ce06e2fae8a",
-        "release_id": "release-a776ce83037baf19",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "be95b73062ffe4e4",
-        "canonical_content_hash": "831a7607d34ce003ff089b5a0bb1e4923896453b343cc6ac4404218eb183d393",
-        "canonical_hash_version": 2,
-        "path": "alerts/98620b33fcbffab552e61eb20f05aa9129c1b54938aa6e8d4d823317da7a87f9.json",
-        "sha256": "28e7ebeb78ee084b76e197d483f551adf3fd483f319040e3efa41a26d798d2c2",
-        "created_at": "2026-12-21T19:17:38.732483+00:00"
-      },
-      {
-        "notification_id": "briefing-us_premarket-898955b6cca4fc876c5f",
-        "release_id": "release-a776ce83037baf19",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": null,
-        "canonical_content_hash": "898955b6cca4fc876c5f4c61202590a4a2b0117f3adfe3c4d9faa2594a768833",
-        "canonical_hash_version": 2,
-        "path": "alerts/428655eedcc2c07694c271b0a6c69528faf47a2de5ee64f999c96ea344848e62.json",
-        "sha256": "83cdba784b53f7be60c18865fd3b4bd7d13dcb46d9a59321b0658baecf0ea5a3",
-        "created_at": "2026-12-21T19:17:38.732483+00:00"
+        "path": "alerts/e29e80c99aac5ddf986c3bbdeae42931ff35dc0c9c4cae9c652b2fdf66f49de9.json",
+        "sha256": "4cef53aa2e925ade90e4a68f29d0a6ecf26d5284b31bd17f0151189017dd1849",
+        "created_at": "2026-12-21T23:52:38.169807+00:00"
       },
       {
         "notification_id": "f7e76e25552a376317b87b8b3576e373",
-        "release_id": "release-a776ce83037baf19",
-        "snapshot_id": "333d6c994fed6988",
-        "observation_id": "8152dc52462fa7f2",
+        "release_id": "release-e13660e1868471ca",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "ae5e8f8429ad21d3",
         "canonical_content_hash": "4b9358595f338cb4ff2b952a9ab3da75ddafc6dac2e83f8901fde68d99baffcc",
         "canonical_hash_version": 2,
-        "path": "alerts/826ad8731a5702473ac0fbb46d295a4745c7c3e8dbfc17ae85fe814f8ab3eb5a.json",
-        "sha256": "3a813ff2a721200f9d8be1569635a3f664482407258bb2d961962fd4fb65667f",
-        "created_at": "2026-12-21T19:17:38.732483+00:00"
+        "path": "alerts/1f0303f005eafe8dc71c9b39f83d3ad8dfbfe484a2eb0a42086c75547f01dee5.json",
+        "sha256": "ec898244f07f3df3c0c22d79bbfa2ed247df667fb4ac03315ef4e85afa2d35d6",
+        "created_at": "2026-12-21T23:52:38.169807+00:00"
+      },
+      {
+        "notification_id": "yahoo-article-v1-9a420e0016d4b6ce379a492001265b40f882cdfedbd8ac8efd5aebd2e99622b6",
+        "release_id": "release-e13660e1868471ca",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "8f3773e4a8235fbd",
+        "canonical_content_hash": "980f74c206c6bcbd2dcca093c05c3d83f16bc8123e135df0848fdfab2f79b3ef",
+        "canonical_hash_version": 2,
+        "path": "alerts/33fa35fdf277594ab70489cf9165c36568234298aa033d094764a6766df3ca79.json",
+        "sha256": "ae8016357c4e04863da849684e6be28d6c29e823cb6c903e84b24d9d36c3736f",
+        "created_at": "2026-12-21T23:52:38.169807+00:00"
+      },
+      {
+        "notification_id": "yahoo-article-v1-fd93bbc5286293203689aa34f023796479103fea53542f738f5493640170541f",
+        "release_id": "release-e13660e1868471ca",
+        "snapshot_id": "77c7e3f9de3848d7",
+        "observation_id": "24f79f5baa1dbdc9",
+        "canonical_content_hash": "394a9464cd29974b3d17e0b2cea8d9b36c3ce5c5d1f185aec71e43f461ef0283",
+        "canonical_hash_version": 2,
+        "path": "alerts/0906255dc356a55b7c41f2d48b5f1aaca6b5cfdff172076c62effc98f02ec7e9.json",
+        "sha256": "8a535659958d8d86d22f09f9e9fbf70579e29c26c9cd70566c54b7327012b118",
+        "created_at": "2026-12-21T23:52:38.169807+00:00"
       }
     ]
   },
@@ -1455,11 +1481,11 @@
       "event-ledger.json": "data/event-ledger.json",
       "source-health.json": "data/source-health.json",
       "news.json": "data/news.json",
-      "alerts/b6cc7fa179c41e94dde16b1eebf9e76f6470ee0cb9d2d1eda581826b8d49cf0d.json": "data/alerts/b6cc7fa179c41e94dde16b1eebf9e76f6470ee0cb9d2d1eda581826b8d49cf0d.json",
-      "alerts/a049e55071a99cf4b63b1a7796cdce452f9fa657b3869a307d56dbbbd6b8ebc2.json": "data/alerts/a049e55071a99cf4b63b1a7796cdce452f9fa657b3869a307d56dbbbd6b8ebc2.json",
-      "alerts/98620b33fcbffab552e61eb20f05aa9129c1b54938aa6e8d4d823317da7a87f9.json": "data/alerts/98620b33fcbffab552e61eb20f05aa9129c1b54938aa6e8d4d823317da7a87f9.json",
-      "alerts/428655eedcc2c07694c271b0a6c69528faf47a2de5ee64f999c96ea344848e62.json": "data/alerts/428655eedcc2c07694c271b0a6c69528faf47a2de5ee64f999c96ea344848e62.json",
-      "alerts/826ad8731a5702473ac0fbb46d295a4745c7c3e8dbfc17ae85fe814f8ab3eb5a.json": "data/alerts/826ad8731a5702473ac0fbb46d295a4745c7c3e8dbfc17ae85fe814f8ab3eb5a.json",
+      "alerts/65e0509573116c474cea4db85856646bef20f22a7fa30626c5847b4088a11bc1.json": "data/alerts/65e0509573116c474cea4db85856646bef20f22a7fa30626c5847b4088a11bc1.json",
+      "alerts/e29e80c99aac5ddf986c3bbdeae42931ff35dc0c9c4cae9c652b2fdf66f49de9.json": "data/alerts/e29e80c99aac5ddf986c3bbdeae42931ff35dc0c9c4cae9c652b2fdf66f49de9.json",
+      "alerts/1f0303f005eafe8dc71c9b39f83d3ad8dfbfe484a2eb0a42086c75547f01dee5.json": "data/alerts/1f0303f005eafe8dc71c9b39f83d3ad8dfbfe484a2eb0a42086c75547f01dee5.json",
+      "alerts/33fa35fdf277594ab70489cf9165c36568234298aa033d094764a6766df3ca79.json": "data/alerts/33fa35fdf277594ab70489cf9165c36568234298aa033d094764a6766df3ca79.json",
+      "alerts/0906255dc356a55b7c41f2d48b5f1aaca6b5cfdff172076c62effc98f02ec7e9.json": "data/alerts/0906255dc356a55b7c41f2d48b5f1aaca6b5cfdff172076c62effc98f02ec7e9.json",
       "alert-index.json": "data/alert-index.json",
       "alerts/index/node-0.json": "data/alerts/index/node-0.json",
       "alerts/index/node-1.json": "data/alerts/index/node-1.json",
@@ -1481,35 +1507,35 @@
       "alert-lookup-root.json": "data/alert-lookup-root.json"
     },
     "hashes": {
-      "market.json": "fe1772f41cb81ff2f55533657e555a77f4786fc5c99e1b68934d25a2dda7617c",
+      "market.json": "256b1d01db5e24ac9c3600d91887ab54309034adf08bce53bc5f1ab222f357d3",
       "research-report.json": "c20dd6bb4956af8347ab55093d70d51cdce2865ab6d9bc55962b501a9a28df3d",
       "event-ledger.json": "9f4c5a1621b3c618a874c3a257b0687337cc9a0ed1d4012e7a029ab21af14cad",
-      "source-health.json": "97e89d169ef51c49e4e7477fd7bae55b1081843c023413d6fadf65a377991363",
-      "news.json": "7b241bfbc119bf1b27c941c78283c66d3f2fcb9c4e37553d2251303d358abff9",
-      "alerts/b6cc7fa179c41e94dde16b1eebf9e76f6470ee0cb9d2d1eda581826b8d49cf0d.json": "21a0261d6b5c371f619a424f68a19a2c7cba64db2716584c3f15310e31a4242e",
-      "alerts/a049e55071a99cf4b63b1a7796cdce452f9fa657b3869a307d56dbbbd6b8ebc2.json": "89c636cf18306a903ab8e8af8cc54965c03e32a3ea1a7775581db1de3e47b402",
-      "alerts/98620b33fcbffab552e61eb20f05aa9129c1b54938aa6e8d4d823317da7a87f9.json": "28e7ebeb78ee084b76e197d483f551adf3fd483f319040e3efa41a26d798d2c2",
-      "alerts/428655eedcc2c07694c271b0a6c69528faf47a2de5ee64f999c96ea344848e62.json": "83cdba784b53f7be60c18865fd3b4bd7d13dcb46d9a59321b0658baecf0ea5a3",
-      "alerts/826ad8731a5702473ac0fbb46d295a4745c7c3e8dbfc17ae85fe814f8ab3eb5a.json": "3a813ff2a721200f9d8be1569635a3f664482407258bb2d961962fd4fb65667f",
-      "alert-index.json": "aa99fa9bd22bf3507c2bc9b3d330efab90c32e7316a7064ae8235ead38af71b9",
-      "alerts/index/node-0.json": "caf4a896163ae63a55c89a6135f5ea4764b2dc20001f61ac4523c8f539595be3",
-      "alerts/index/node-1.json": "d665c20e9264d7145ae34b27dd29d48035f0b7e1d75f1508d512c7134c4e5ed2",
-      "alerts/index/node-2.json": "4da725afe6a5c1ddc45682226bdc5730d3a7c1641351c2b01ac3ae8a1674d78a",
-      "alerts/index/node-3.json": "73b68cdf2f86f9aaf1d839a335afb5991ea9a3575ecca7b8fc1315df02781c51",
-      "alerts/index/node-4.json": "90a6a2213b6a490bd99614b93b5df13120ce73cc933f6e52f5de400a45d4a783",
-      "alerts/index/node-5.json": "6aa60cc2016f75ea408249b88a7ede692cf9775330dbabe75eb4b6422fab346f",
-      "alerts/index/node-6.json": "69af56a0fe894ce4dc6638fbbe38e5942705ab0cede0b5b6a985d656f48f101e",
+      "source-health.json": "e10a888ae36c2678d6cd892c6626cb9f32aa47cbdb38cbfce21d1bfea642708c",
+      "news.json": "fd83a52c44f4677464881e049fe2f34030319bd73302e846ef873d2a56b91d5c",
+      "alerts/65e0509573116c474cea4db85856646bef20f22a7fa30626c5847b4088a11bc1.json": "9c7f072a9305070be279d1d8cee692bf89f5d7c07a632fe665eb1e1d7a348f8e",
+      "alerts/e29e80c99aac5ddf986c3bbdeae42931ff35dc0c9c4cae9c652b2fdf66f49de9.json": "4cef53aa2e925ade90e4a68f29d0a6ecf26d5284b31bd17f0151189017dd1849",
+      "alerts/1f0303f005eafe8dc71c9b39f83d3ad8dfbfe484a2eb0a42086c75547f01dee5.json": "ec898244f07f3df3c0c22d79bbfa2ed247df667fb4ac03315ef4e85afa2d35d6",
+      "alerts/33fa35fdf277594ab70489cf9165c36568234298aa033d094764a6766df3ca79.json": "ae8016357c4e04863da849684e6be28d6c29e823cb6c903e84b24d9d36c3736f",
+      "alerts/0906255dc356a55b7c41f2d48b5f1aaca6b5cfdff172076c62effc98f02ec7e9.json": "8a535659958d8d86d22f09f9e9fbf70579e29c26c9cd70566c54b7327012b118",
+      "alert-index.json": "4da037e81b255249b93d53e4b9e597e2c407eafa231026d4275a1c735be57462",
+      "alerts/index/node-0.json": "888a962ba3a07b9b2d5c4db40ee6e3229e8f1676d9090709cef32fd913de7fa4",
+      "alerts/index/node-1.json": "2695cbc4889840fa779260b313562316d36a05733c2fd78ec1f45ed2ec83af57",
+      "alerts/index/node-2.json": "7476984770cff0316909a0db86af3eeaa6167e002833e787e6188a2253e3f77a",
+      "alerts/index/node-3.json": "11e0bcd074ab27c659a6bd0e13de13d7578ead60ebd3bae6100eda456047958c",
+      "alerts/index/node-4.json": "86a9d027240ebb80e09892cae896e3acfe4a62dfdedbc76864be9d0dc0d5e7c3",
+      "alerts/index/node-5.json": "8a2d0f435fb8de5a73f9d372725b1d6ab8e77201f3596f92ad91928a9ca84eca",
+      "alerts/index/node-6.json": "4a60ba274c50b4906c4c9678b37db9f8b0cb633ba8fc9b20380feb01489039ad",
       "alerts/index/node-7.json": "ac37a59b32bd9be6c8ec596d5b73a132a9b3aaf88f7ad22afe94224093186470",
-      "alerts/index/node-8.json": "2ca09b96eb75738fa4d7263a3c0378407fc9c0b0cf2bef1e93786f806d715e62",
-      "alerts/index/node-9.json": "08a30458fe15e75f6626d7c2097bbf870793720e3d613f5ed09aad7dd21b03e9",
-      "alerts/index/node-a.json": "90bb3f3dd4970650ef67a88bb0491e871c3cd7ff8b2ec4a2f380bae6a364b406",
-      "alerts/index/node-b.json": "d8dc6f6e15f2b15e435c048d5d10ad65bcf0c718d3092ffc81f111fdc324ee3b",
-      "alerts/index/node-c.json": "26f9a4ee396b507f5e2a86f92bb92de4c8c9597bd41111a76d934fbeee5b9138",
+      "alerts/index/node-8.json": "8944314a7c20c82efb7deb8cb2ce4f3a921420ae941fa43c1658c99afb895a65",
+      "alerts/index/node-9.json": "1b71de5393b51877bca077c2b89509885e42e3dbbe621d400f622ecdc30335d1",
+      "alerts/index/node-a.json": "cb9e16b959861778619945a7bfca53317c6a1cd6e9735ef9e097514b9c34b395",
+      "alerts/index/node-b.json": "ab121e240d709ecdb0b10d9fa51b24fefe80592c9f0f3cc52c4145ad425013b9",
+      "alerts/index/node-c.json": "6297772a519d2b94ead7e4ab22480990890b4716ee28a3c2bc5048c3f9a065b3",
       "alerts/index/node-d.json": "e6e2ab77ff7f8e058c9b25b2a6872028f71f91288de95e6ff97753d401d473f2",
-      "alerts/index/node-e.json": "4df665fe0dff8faada18228b857b4decd35d3d81282c62b1bee60002ec63801c",
+      "alerts/index/node-e.json": "ea6418835247a3c5e22583a8b7e4505509f42d234d7ffd30086dfe16e693a8ee",
       "alerts/index/node-f.json": "205766c1e5589f593d1c3c70a19aec7c51d00d43e9a4d86c14eda0a5f0fe2e25",
-      "alerts/index/node-root.json": "ca43bd0be5bafde4252c8e34943a93cdec89ac5b8013ac4b18ffe2a51f1b6750",
-      "alert-lookup-root.json": "4b2b68d41b321163a81612c70dee41ac97670278074320c3f901aa266ef588d6"
+      "alerts/index/node-root.json": "b129244df2c645d27c6a6c7f1c4cf9627ad3dba2b4f247099fe705a19640a5ef",
+      "alert-lookup-root.json": "90a65f9f70738e13c73cd023e76601a81c422c22b05f347a74160c1ed723fa61"
     }
   }
 }
