@@ -79,4 +79,6 @@ def test_routine_news_is_integrated_into_briefing_and_not_a_separate_alert_card(
     assert 'statisticIcons = { turnover: "💰", breadth: "📊", institutions: "🏦" }' in app
     assert "safeHttpsUrl(session.source_url)" in app
     assert 'class="us-market-date-footer"' not in app
-    assert 'class="taiwan-market-date-footer"' not in app
+    # Date footer renders only for stale (non-today) values, never same-day.
+    assert "fact?.display_is_today === false" in app
+    assert "item.date_footer && hasStaleFact" in app

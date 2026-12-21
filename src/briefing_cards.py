@@ -1658,7 +1658,13 @@ def _scoped_morning_analysis(
             "facts": [item["text"] for item in pair_facts],
             "facts_structured": pair_facts,
             "presentation_version": "market-card-v3",
-            "date_footer": "｜".join(pair_date_labels),
+            # The date footer exists only to label stale (non-today) values;
+            # same-day data must not carry it (original UI contract).
+            "date_footer": (
+                "｜".join(pair_date_labels)
+                if any(item.get("display_is_today") is False for item in pair_facts)
+                else ""
+            ),
             "sentiments": list(market_sentiments or []),
             "status_notes": [item["status_note"] for item in pair_facts],
             "header_note": "；".join(item["status_note"] for item in pair_facts),

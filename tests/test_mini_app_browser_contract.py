@@ -881,7 +881,11 @@ def test_mini_app_taiwan_pair_uses_verified_projection_for_quote_direction() -> 
             assert news_evidence.is_hidden()
             page.locator("#briefing-system-analysis > summary").click()
             assert news_evidence.is_visible()
-            assert page.locator("#briefing-observations .taiwan-market-date-footer").count() == 0
+            # Fixture quotes are 2026-09-25 in a 2026-09-28 snapshot (non-today),
+            # so the stale-date footer must render exactly once.
+            date_footer = page.locator("#briefing-observations .taiwan-market-date-footer")
+            assert date_footer.count() == 1
+            assert "非今日" in (date_footer.text_content() or "")
             assert page.locator("#alert-card .alert-brief-list").is_hidden()
 
             sentiment = {"label": "美股情緒", "score": 30.8, "sentiment": "偏恐慌", "observed_date": "2026-09-30"}

@@ -203,7 +203,8 @@ def test_public_observations_add_structure_without_repeating_quote_lines():
         "現貨｜最近收盤｜資料日 2026-09-14",
         "期貨｜最近已核實日盤｜資料日 2026-09-14｜非即時",
     ]
-    assert sections[0]["date_footer"] == "現貨 2026-09-14（非即時）｜期貨 2026-09-14（非即時）"
+    # Same-day data carries no date footer; it only labels stale values.
+    assert sections[0]["date_footer"] == ""
     assert sections[0]["facts_structured"][0]["display_is_today"] is True
     projection = briefing["market_card_projection"]
     assert projection["version"] == "taiwan-market-cards-v2"

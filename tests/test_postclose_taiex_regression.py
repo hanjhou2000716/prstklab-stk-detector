@@ -91,6 +91,9 @@ def test_post_close_old_txf_and_statistics_are_labelled_not_today():
     assert "38,757" in pair_facts[1]
     assert "2026-12-18，非今日" in pair_facts[1]
     assert all("2026-12-18，非今日" in fact for fact in sections[1]["facts"])
+    # Stale values carry the date footer; same-day values must not.
+    assert "2026-12-18" in sections[0]["date_footer"]
+    assert "非今日" in sections[0]["date_footer"]
 
 
 def test_taifex_mis_same_day_txf_quote_qualifies():
