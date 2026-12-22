@@ -1939,6 +1939,47 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
     return f"{name} {price:,.2f}（{percent:+.2f}%）{delayed}"
 
 
+
+# Focus-line hygiene: aggregator/editorial packaging titles carry no event
+# ("小編今天精選5件國內外重要財經大事", "懶人包", "一次看") and must never
+# be the focus summary; publisher tails ("- 日報工商時報") are fragments,
+# not part of the event.
+_FOCUS_JUNK_RE = re.compile(
+    r"小編|精選\s*\d+\s*[件則篇]|懶人包|整理包|一次看|一文看懂|"
+    r"重點整理|今日大事|財經大事|必看整理|帶你看|圖文整理|"
+    r"\d+\s*件國內外|國內外重要.{0,6}大事"
+)
+_FOCUS_SOURCE_TAIL_RE = re.compile(
+    r"\s*[-–—|｜/]\s*(?:日報|晚報|晨報|即時)?\s*"
+    r"(?:工商時報|經濟日報|中央社|自由時報|聯合報|中國時報|蘋果日報|"
+    r"鉅亨網|MoneyDJ|財訊|今周刊|商業周刊|天下雜誌|ETtoday|三立新聞|"
+    r"TVBS|中時新聞網|Yahoo奇摩|Yahoo股市|Anue鉅亨|風傳媒|新頭殼|"
+    r"Newtalk|鏡週刊|民視新聞|東森新聞|華視新聞|台視新聞|中天新聞)\s*$"
+)
+_FOCUS_SOURCE_PREFIX_RE = re.compile(r"^\s*[【\[][^】\]]{1,12}[】\]]\s*")
+
+
+def _clean_focus_sentence(raw: str) -> str:
+    """One sentence, no publisher tail/prefix fragments."""
+    sentence = re.split(r"[。；;！？!?\n]", raw)[0].strip(" ｜|")
+    sentence = _FOCUS_SOURCE_PREFIX_RE.sub("", sentence)
+    # Packaging prefix before a colon ("懶人包：台積電…") -> keep the event.
+    if "：" in sentence:
+        head, _, tail = sentence.partition("：")
+        if _FOCUS_JUNK_RE.search(head) and len(tail.strip()) >= 6:
+            sentence = tail.strip()
+    previous = None
+    while previous != sentence:
+        previous = sentence
+        sentence = _FOCUS_SOURCE_TAIL_RE.sub("", sentence).strip(" ｜|-–—")
+        sentence = re.sub(r"\s*[（(](?:來源|資料來源)[:：][^）)]*[）)]\s*$", "", sentence).strip()
+        sentence = re.sub(r"\s*[【\[][^】\]]{1,12}[】\]]\s*$", "", sentence).strip()
+    return sentence
+
+
+def _is_junk_focus(sentence: str) -> bool:
+    return bool(_FOCUS_JUNK_RE.search(sentence))
+
 def _preview_event_titles(snapshot: dict[str, Any], limit: int = 1) -> list[str]:
     """One one-sentence focus summary: the single most important item.
 
@@ -1967,13 +2008,14 @@ def _preview_event_titles(snapshot: dict[str, Any], limit: int = 1) -> list[str]
             )
             if is_disaster and not taiwan_relevant and item.get("market_sync_confirmed") is not True:
                 continue
-            raw = str(
-                item.get("brief_summary") or item.get("summary")
-                or item.get("title") or item.get("headline")
-                or item.get("what_happened") or ""
-            ).strip()
-            # One sentence only; drop publisher tails after the first break.
-            sentence = re.split(r"[。；;！？!?\n]", raw)[0].strip(" ｜|")
+            # First field with a substantive event wins; packaging titles
+            # (小編精選/懶人包) are skipped even when ranked most important.
+            sentence = ""
+            for key in ("brief_summary", "summary", "title", "headline", "what_happened"):
+                candidate = _clean_focus_sentence(str(item.get(key) or "").strip())
+                if candidate and not _is_junk_focus(candidate):
+                    sentence = candidate
+                    break
             if not sentence:
                 continue
             # English-only headlines are not a readable focus summary.
