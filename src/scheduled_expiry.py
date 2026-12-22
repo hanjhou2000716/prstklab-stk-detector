@@ -16,6 +16,17 @@ CRON_SLOTS = {
     "45 0 * * 1-5": "pre_open",
     "20 6 * * 1-5": "post_close",
     "0 13 * * 1-5": "us_premarket",
+    # Early-prepare tiers (30 and 15 minutes before the anchor): a run
+    # created for these crons but only started after anchor+30m is the
+    # same expired occurrence, not a fresh publish-only refresh.
+    "30 21 * * *": "morning",
+    "45 21 * * *": "morning",
+    "15 0 * * 1-5": "pre_open",
+    "30 0 * * 1-5": "pre_open",
+    "50 5 * * 1-5": "post_close",
+    "5 6 * * 1-5": "post_close",
+    "30 12 * * 1-5": "us_premarket",
+    "45 12 * * 1-5": "us_premarket",
 }
 ANCHOR_TIME = {
     "morning": time(6, 0),
@@ -92,9 +103,9 @@ def expired_occurrence(
             return None
         local_day = source_time.astimezone(timezone).date()
         anchor = datetime.combine(local_day, ANCHOR_TIME[slot], tzinfo=timezone)
-        # Early-prepare dispatch may arrive up to 15 minutes before anchor.
+        # Early-prepare dispatch may arrive up to 30 minutes before anchor.
         delta = (source_time.astimezone(UTC) - anchor.astimezone(UTC)).total_seconds()
-        if delta < -900 or delta > 300:
+        if delta < -1800 or delta > 300:
             return None
         if declared_anchor is not None and abs(
             (declared_anchor.astimezone(UTC) - anchor.astimezone(UTC)).total_seconds()

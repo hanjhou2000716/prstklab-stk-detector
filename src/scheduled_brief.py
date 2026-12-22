@@ -57,15 +57,34 @@ CRON_SLOT_MAP = {
     "45 0 * * 1-5": "pre_open",
     "20 6 * * 1-5": "post_close",
     "0 13 * * 1-5": "us_premarket",
-    # Early-prepare crons (15 min before anchor, UTC): prepare/Pages run
-    # ahead, Telegram send waits until the anchor. Anchor identity is
-    # still the fixed slot time, not the cron time.
+    # Early-prepare crons (UTC): prepare/Pages run ahead, Telegram send
+    # waits until the anchor. Anchor identity is still the fixed slot
+    # time, not the cron time. Two tiers (30 and 15 minutes early) because
+    # GitHub schedule runs are routinely delayed or dropped entirely
+    # (2026-12-22 pre-open: no 08:30 run appeared); whichever tier starts
+    # first prepares, the other and any late external dispatch are
+    # deduplicated by the anchor ledger and never resend.
+    "30 21 * * *": "morning",
+    "15 0 * * 1-5": "pre_open",
+    "50 5 * * 1-5": "post_close",
+    "30 12 * * 1-5": "us_premarket",
     "45 21 * * *": "morning",
     "30 0 * * 1-5": "pre_open",
     "5 6 * * 1-5": "post_close",
     "45 12 * * 1-5": "us_premarket",
 }
-EARLY_CRONS = frozenset({"45 21 * * *", "30 0 * * 1-5", "5 6 * * 1-5", "45 12 * * 1-5"})
+# Minutes before the anchor each early cron fires.
+EARLY_CRON_OFFSETS = {
+    "30 21 * * *": 30,
+    "15 0 * * 1-5": 30,
+    "50 5 * * 1-5": 30,
+    "30 12 * * 1-5": 30,
+    "45 21 * * *": 15,
+    "30 0 * * 1-5": 15,
+    "5 6 * * 1-5": 15,
+    "45 12 * * 1-5": 15,
+}
+EARLY_CRONS = frozenset(EARLY_CRON_OFFSETS)
 
 
 def _write_output(values: dict[str, object]) -> None:
@@ -246,7 +265,7 @@ def _us_premarket_cron_matches(now: datetime, scheduled_cron: str, run_created_a
     except ValueError:
         return False
     delta = (candidate - expected).total_seconds()
-    return -15 * 60 <= delta <= 5 * 60
+    return -30 * 60 <= delta <= 5 * 60
 
 
 # A manual phase that is not itself a routine anchor still needs the
@@ -445,15 +464,15 @@ def resolve_slot_context(
                 pass
         if scheduled_at is None:
             scheduled_at = local_now
-        if cron_text in EARLY_CRONS and not scheduled_for_at:
-            scheduled_at = scheduled_at + timedelta(minutes=15)
+        if cron_text in EARLY_CRON_OFFSETS and not scheduled_for_at:
+            scheduled_at = scheduled_at + timedelta(minutes=EARLY_CRON_OFFSETS[cron_text])
         if cron_slot == "us_premarket":
             try:
                 scheduled_at = us_premarket_anchor(scheduled_at.astimezone(NEW_YORK).date())
             except ValueError:
                 return None
         delay_seconds = int((local_now - scheduled_at).total_seconds())
-        if delay_seconds < -15 * 60:
+        if delay_seconds < -30 * 60:
             slot_day = scheduled_at.astimezone(NEW_YORK if cron_slot == "us_premarket" else TAIPEI).date()
             return {
                 "requested_slot": requested,

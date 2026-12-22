@@ -44,8 +44,11 @@ def test_session_summary_selects_qualified_candidate_outside_top_five_and_binds_
     assert report_summary["status"] == "ready"
     assert len(report_summary["text"]) <= 420
     selected_story = next(story for story in stories if story["canonical_url"] == result["story_id"])
-    assert selected_story["summary"] in report_summary["text"]
-    assert "標普500最近收盤上漲0.50%。" in report_summary["text"]
+    assert selected_story["summary"].rstrip("。") in report_summary["text"]
+    assert "標普500最近收盤上漲0.50%" in report_summary["text"]
+    # One-sentence focus summary (#1299), not a multi-sentence digest.
+    assert len(report_summary["sentences"]) == 1
+    assert report_summary["text"].count("。") == 1
     assert "價格參考" not in report_summary["text"]
     assert "不推論新聞因果" not in report_summary["text"]
 
@@ -124,8 +127,8 @@ def test_historical_session_story_is_explicit_and_quote_fallback_does_not_claim_
     assert "新聞未取得" in fallback["headline"]
     assert len(fallback["summary_sentences"]) == 2
     assert fallback["report_summary"]["status"] == "ready"
-    assert fallback["report_summary"]["text"].startswith("標普500最近收盤持平（0.00%）。")
-    assert len(fallback["report_summary"]["sentences"]) >= 3
+    assert fallback["report_summary"]["text"].startswith("標普500最近收盤持平（0.00%）")
+    assert len(fallback["report_summary"]["sentences"]) == 1
 
 
 def test_session_summary_keeps_two_complete_sentences_within_140_characters():
@@ -211,4 +214,5 @@ def test_taiwan_digest_is_market_summary_not_single_news():
     assert "櫃買指數" in text and "三大法人合計買超" in text
     assert "接下來看" in text
     assert text.index("友達") > text.index("三大法人")
-    assert 3 <= len(result["report_summary"]["sentences"]) <= 5
+    assert len(result["report_summary"]["sentences"]) == 1
+    assert text.count("。") == 1

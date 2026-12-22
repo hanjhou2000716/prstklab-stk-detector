@@ -1875,7 +1875,9 @@ def _scoped_observations(analysis: dict[str, Any]) -> list[dict[str, str]]:
                         source_parts.append(str(source))
         cards.append(_card(
             str(section.get("title") or "市場觀察"),
-            "；".join(facts) or "本輪未取得可核對資料。",
+            # One market/statistic per line: newline-separated facts, the
+            # app renders each on its own line instead of one crowded row.
+            "\n".join(facts) or "本輪未取得可核對資料。",
             str(section.get("why_it_matters") or "僅以目標市場可核對資料說明。"),
             str(section.get("transmission") or "不以其他市場行情替代。"),
             str(section.get("next_catalyst") or "等待下一筆目標市場可核對資料。"),
@@ -1977,7 +1979,11 @@ def _preview_event_titles(snapshot: dict[str, Any], limit: int = 1) -> list[str]
             # English-only headlines are not a readable focus summary.
             if not re.search(r"[\u4e00-\u9fff]", sentence):
                 continue
-            sentence = sentence[:64]
+            # Never hard-cut a sentence into a half clause (「…大漲1083」):
+            # an over-long or digit-ending fragment is skipped whole so a
+            # shorter complete candidate can win instead.
+            if len(sentence) > 96 or sentence[-1].isdigit() or sentence[-1] in "、，：；「『（【":
+                continue
             if any(sentence == existing for _s, _o, existing in candidates):
                 continue
             # Rank so the single kept item is the most important one:
@@ -2377,14 +2383,11 @@ def build_briefing_snapshot(snapshot: dict[str, Any], slot: str | None = None) -
             "missing_fields": preview_gate["missing_fields"],
             "reason": preview_gate["reason"],
         }
-    fact_refs = report_summary.get("fact_refs") if isinstance(report_summary, dict) else []
-    if (
-        isinstance(fact_refs, list) and fact_refs
-        and all(isinstance(ref, dict) and ref.get("kind") == "news" for ref in fact_refs)
-    ):
-        # A summary built from a single news story is not a summary.
-        quality_gate = {**quality_gate, "passed": False,
-                        "reason": "summary_single_news_only"}
+    # The header summary is one sentence by spec (#1299): quote/statistics
+    # clauses lead and the single most important story may be its only
+    # clause when no quote is usable.  It must not fail the quality gate
+    # for being a single news sentence; missing critical quotes are gated
+    # by the preview/morning-analysis gates above.
     return {
         "preview_message": preview_message,
         "quality_gate": quality_gate,
