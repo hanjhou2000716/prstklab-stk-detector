@@ -90,8 +90,6 @@ def test_scheduled_morning_slot_binds_creator_batch_to_release_manifest():
 
 def test_scheduled_workflow_has_only_four_fixed_production_anchors():
     workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "scheduled-brief.yml").read_text(encoding="utf-8")
-    # Early-prepare crons fire 15 minutes before each fixed anchor
-    # (06:00/08:45/14:20/21:00 Taipei); anchor identity is in code.
     assert 'cron: "45 21 * * *"' in workflow
     assert 'cron: "30 0 * * 1-5"' in workflow
     assert 'cron: "5 6 * * 1-5"' in workflow

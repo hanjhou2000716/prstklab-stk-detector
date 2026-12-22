@@ -62,7 +62,6 @@ def test_incomplete_research_cannot_publish_data_release_after_market_refresh():
 
 def test_post_close_brief_is_scheduled_for_1420_taipei_time():
     workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "scheduled-brief.yml").read_text(encoding="utf-8")
-    # 14:05 Taipei early-prepare cron for the 14:20 post-close anchor.
     assert 'cron: "5 6 * * 1-5"' in workflow
 
 
