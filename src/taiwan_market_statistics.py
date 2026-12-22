@@ -841,6 +841,57 @@ def fetch_twse_market_statistics(
                     target_date=resolved_target,
                 )
 
+        # FMTQIK lags a session after the close (2026-12-22 14:35 it
+        # still resolved to 12/21), which used to pin breadth and
+        # institutional flows to yesterday even though MI_INDEX already
+        # carried today's close.  After the cash close, try today's
+        # breadth/flows directly and merge only components actually
+        # observed today; stale components keep their own dates.
+        if resolved_target < requested_target and anchor.time() >= datetime.strptime("13:30", "%H:%M").time():
+            today_breadth_rows: list[dict[str, Any]] = []
+            try:
+                response = client.get(
+                    TWSE_MI_INDEX_URL,
+                    params={"date": requested_target.replace("-", ""), "type": "MS", "response": "json"},
+                    headers=HEADERS, timeout=request_timeout_seconds,
+                )
+                response.raise_for_status()
+                today_breadth_rows = parse_twse_mi_index_breadth(
+                    response.json(), target_date=requested_target,
+                )
+            except (OSError, ValueError, requests.RequestException) as exc:
+                errors.append(f"breadth_today:{type(exc).__name__}")
+            today_institution = None
+            try:
+                response = client.get(
+                    TWSE_INSTITUTION_URL,
+                    params={"dayDate": requested_target.replace("-", ""), "response": "json"},
+                    headers=HEADERS, timeout=request_timeout_seconds,
+                )
+                response.raise_for_status()
+                today_institution = response.json()
+            except (OSError, ValueError, requests.RequestException) as exc:
+                errors.append(f"institution_today:{type(exc).__name__}")
+            if today_breadth_rows or today_institution is not None:
+                today_parsed = parse_twse_market_statistics(
+                    turnover_rows=None,
+                    breadth_rows=today_breadth_rows,
+                    institution_payload=today_institution,
+                    target_date=requested_target,
+                )
+                for key in ("breadth", "institutional_flows"):
+                    component = today_parsed.get(key)
+                    if isinstance(component, dict) and component.get("observed_date") == requested_target:
+                        parsed[key] = component
+                observed_dates = [
+                    str(parsed[key]["observed_date"])
+                    for key in ("turnover", "breadth", "institutional_flows")
+                    if isinstance(parsed.get(key), dict) and parsed[key].get("observed_date")
+                ]
+                if observed_dates:
+                    parsed["observed_date"] = max(observed_dates)
+                if parsed.get("breadth") and parsed.get("institutional_flows") and parsed.get("turnover"):
+                    parsed["status"] = "complete"
         parsed["errors"] = list(dict.fromkeys([*parsed.get("errors", []), *errors]))
         parsed["retry_attempt"] = attempt
         parsed["retry_attempts_configured"] = retry_attempts

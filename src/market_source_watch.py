@@ -269,7 +269,10 @@ def run_watch(
     return watch_until(
         deadline=deadline,
         probe=probe_call,
-        stop_when_complete=not final_source_check,
+        # Stop as soon as both closes are verified: waiting out the
+        # full cutoff after completion only delayed delivery
+        # (2026-12-22 post-close sent 21 minutes late).
+        stop_when_complete=True,
     ) | {"cash_target_date": cash_target, "futures_target_date": futures_target, "cutoff_at": deadline.isoformat()}
 
 
