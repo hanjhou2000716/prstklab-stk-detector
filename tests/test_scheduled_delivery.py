@@ -357,6 +357,36 @@ def test_prepared_obligation_matrix_separates_holiday_report_and_expected_skip()
     )[:2] == ("expected_skip", "closed_market_weekend_publish_only")
 
 
+def test_holiday_pause_dates_skip_non_morning_reports_but_keep_morning():
+    # User decision 2026-12-22: 2026-12-25 and 2027-01-01 are Taiwan/US
+    # holidays; morning still sends, the other reports pause (no holiday
+    # notice). Other holidays keep the existing holiday-notice policy.
+    for slot_date, year in (("2026-12-25", "2026"), ("2027-01-01", "2027")):
+        futures = {
+            **_taifex_calendar(False, next_trading_date="2026-12-28" if year == "2026" else "2027-01-04"),
+            "calendar_version": f"TAIFEX-{year}",
+            "calendar_coverage_start": f"{year}-01-01",
+            "calendar_coverage_end": f"{year}-12-31",
+        }
+        holiday = {"markets": {
+            "taiwan_cash": _cash_calendar(False, next_trading_date=futures["next_trading_date"]),
+            "taiwan_futures": futures,
+            "us": {"is_trading_day": False, "calendar_status": "confirmed_closed", "calendar": "NYSE"},
+        }}
+        context = {"slot_date": slot_date, "delivery_intent": "notify_candidate"}
+        assert _resolve_delivery_obligation(
+            holiday, "morning", context, notification_requested=True,
+        )[:2] == ("report_required", "routine_morning_report")
+        for slot in ("pre_open", "post_close", "us_premarket"):
+            assert _resolve_delivery_obligation(
+                holiday, slot, context, notification_requested=True,
+            )[:2] == ("expected_skip", "holiday_reports_paused_publish_only")
+            paused = _closed_market_slot_context(holiday, slot, context)
+            assert paused["delivery_intent"] == "publish_only"
+            assert paused["holiday_notice_required"] is False
+            assert paused["suppression_reason"] == "holiday_reports_paused_publish_only"
+
+
 def test_prepared_obligation_blocks_unverified_calendar_and_preserves_market_split():
     base_context = {"slot_date": "2026-09-28", "delivery_intent": "notify_candidate"}
     unknown = {"markets": {"taiwan": {"is_trading_day": False}}}
