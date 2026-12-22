@@ -108,8 +108,10 @@ def _price_risk_code(risk: str, *, market_sync: bool = False) -> str:
 
 
 def _clean_title(title: str) -> str:
-    """Remove a source-page rank prefix while retaining the original headline."""
-    return re.sub(r"^\s*\d+\.\s*", "", title).strip()
+    """Remove rank prefixes and publisher tails from a public headline."""
+    from src.headline_clean import clean_headline_sentence
+
+    return clean_headline_sentence(re.sub(r"^\s*\d+\.\s*", "", title).strip())
 
 
 def detect_major_event(story: dict[str, str]) -> dict[str, str] | None:

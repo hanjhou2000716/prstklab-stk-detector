@@ -64,6 +64,27 @@ def _same_market_date(observed_date: str, as_of: Any, timezone_name: str) -> boo
         return None
 
 
+_OFFICIAL_TAIEX_SOURCE_URLS = frozenset({
+    "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK",
+    "https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST",
+    "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw",
+})
+# The dated MI_INDEX after-trading report is the same official daily
+# close (2026-12-22 it was the only same-day source: FMTQIK still
+# showed 12/21).  An exact-match allowlist rejected it, so the card
+# showed today's close while the brief text said 未取得可核對資料.
+_OFFICIAL_TAIEX_MI_INDEX_RE = re.compile(
+    r"https://www\.twse\.com\.tw/exchangeReport/MI_INDEX"
+    r"\?date=\d{8}&type=(?:IND|ALLBUT0999)&response=(?:json|html)"
+)
+
+
+def _is_official_taiex_source_url(url: str) -> bool:
+    return url in _OFFICIAL_TAIEX_SOURCE_URLS or bool(
+        _OFFICIAL_TAIEX_MI_INDEX_RE.fullmatch(url)
+    )
+
+
 def _quote_display_qualification(
     quote: dict[str, Any] | None, ticker: str = "", *,
     allow_delayed_recent_close: bool = False,
@@ -92,11 +113,7 @@ def _quote_display_qualification(
         ticker == "TAIEX"
         and row.get("source_tier") == "official"
         and row.get("quote_basis") == "TWSE_TAIEX_DAILY_CLOSE"
-        and row.get("source_url") in {
-            "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK",
-            "https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST",
-            "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw",
-        }
+        and _is_official_taiex_source_url(str(row.get("source_url") or ""))
         and freshness == "recent_close"
     )
     official_taiex_close = (
@@ -1940,45 +1957,12 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
 
 
 
-# Focus-line hygiene: aggregator/editorial packaging titles carry no event
-# ("小編今天精選5件國內外重要財經大事", "懶人包", "一次看") and must never
-# be the focus summary; publisher tails ("- 日報工商時報") are fragments,
-# not part of the event.
-_FOCUS_JUNK_RE = re.compile(
-    r"小編|精選\s*\d+\s*[件則篇]|懶人包|整理包|一次看|一文看懂|"
-    r"重點整理|今日大事|財經大事|必看整理|帶你看|圖文整理|"
-    r"\d+\s*件國內外|國內外重要.{0,6}大事"
-)
-_FOCUS_SOURCE_TAIL_RE = re.compile(
-    r"\s*[-–—|｜/]\s*(?:日報|晚報|晨報|即時)?\s*"
-    r"(?:工商時報|經濟日報|中央社|自由時報|聯合報|中國時報|蘋果日報|"
-    r"鉅亨網|MoneyDJ|財訊|今周刊|商業周刊|天下雜誌|ETtoday|三立新聞|"
-    r"TVBS|中時新聞網|Yahoo奇摩|Yahoo股市|Anue鉅亨|風傳媒|新頭殼|"
-    r"Newtalk|鏡週刊|民視新聞|東森新聞|華視新聞|台視新聞|中天新聞)\s*$"
-)
-_FOCUS_SOURCE_PREFIX_RE = re.compile(r"^\s*[【\[][^】\]]{1,12}[】\]]\s*")
+# Focus-line hygiene lives in src.headline_clean so the focus line, the
+# macro event list, event cards and the session-news headline all strip
+# the same packaging titles and publisher tails.
+from src.headline_clean import clean_headline_sentence as _clean_focus_sentence
+from src.headline_clean import is_junk_headline as _is_junk_focus
 
-
-def _clean_focus_sentence(raw: str) -> str:
-    """One sentence, no publisher tail/prefix fragments."""
-    sentence = re.split(r"[。；;！？!?\n]", raw)[0].strip(" ｜|")
-    sentence = _FOCUS_SOURCE_PREFIX_RE.sub("", sentence)
-    # Packaging prefix before a colon ("懶人包：台積電…") -> keep the event.
-    if "：" in sentence:
-        head, _, tail = sentence.partition("：")
-        if _FOCUS_JUNK_RE.search(head) and len(tail.strip()) >= 6:
-            sentence = tail.strip()
-    previous = None
-    while previous != sentence:
-        previous = sentence
-        sentence = _FOCUS_SOURCE_TAIL_RE.sub("", sentence).strip(" ｜|-–—")
-        sentence = re.sub(r"\s*[（(](?:來源|資料來源)[:：][^）)]*[）)]\s*$", "", sentence).strip()
-        sentence = re.sub(r"\s*[【\[][^】\]]{1,12}[】\]]\s*$", "", sentence).strip()
-    return sentence
-
-
-def _is_junk_focus(sentence: str) -> bool:
-    return bool(_FOCUS_JUNK_RE.search(sentence))
 
 def _preview_event_titles(snapshot: dict[str, Any], limit: int = 1) -> list[str]:
     """One one-sentence focus summary: the single most important item.
@@ -2143,15 +2127,21 @@ def build_preview_message(
         body.append("⚠️ 盤中盯：開盤量能、台積電站穩、漲停家數擴散")
     elif slot_key == "post_close":
         body.append(f"加權收盤：{joined(('TAIEX', 'TPEx'))}")
+        report_date = as_of[:10]
+        def stats_date_note(component: dict[str, Any]) -> str:
+            observed = str(component.get("observed_date") or "")
+            return f"（{observed[5:].replace('-', '/')}，非今日）" if observed and observed != report_date else ""
         detail = []
-        if _finite_number(turnover.get("trade_value")) is not None:
-            detail.append(f"成交 {_finite_number(turnover.get('trade_value')):,.0f} 億")
+        trade_value = _finite_number(turnover.get("trade_value"))
+        if trade_value is not None:
+            detail.append(f"成交 {trade_value / 1e8:,.0f} 億{stats_date_note(turnover)}")
         if breadth.get("advancing") is not None and breadth.get("declining") is not None:
-            detail.append(f"上漲 {breadth['advancing']} 家／下跌 {breadth['declining']} 家")
+            detail.append(f"上漲 {breadth['advancing']} 家／下跌 {breadth['declining']} 家{stats_date_note(breadth)}")
         if detail:
             body.append("｜".join(detail))
-        if _finite_number(flows.get("total_net")) is not None:
-            body.append(f"🏦 三大法人合計 {_finite_number(flows.get('total_net')):+,.1f} 億")
+        total_net = _finite_number(flows.get("total_net"))
+        if total_net is not None:
+            body.append(f"🏦 三大法人合計 {total_net / 1e8:+,.1f} 億{stats_date_note(flows)}")
         body.append(f"⭐ 權值與ETF：{joined(('2330', '006208', '00685L'))}")
         body.append(f"💱 {joined(('USD/TWD',))}")
         body.append(f"🇹🇼 今日焦點：{focus}")

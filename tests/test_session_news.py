@@ -43,8 +43,9 @@ def test_session_summary_selects_qualified_candidate_outside_top_five_and_binds_
     assert report_summary["schema_version"] == "report-summary-v1"
     assert report_summary["status"] == "ready"
     assert len(report_summary["text"]) <= 420
-    selected_story = next(story for story in stories if story["canonical_url"] == result["story_id"])
-    assert selected_story["summary"].rstrip("。") in report_summary["text"]
+    # Market facts are the one-sentence summary; the selected story
+    # stays in the session-news fields, not appended as a news clause.
+    assert "新聞輔助" not in report_summary["text"]
     assert "標普500最近收盤上漲0.50%" in report_summary["text"]
     # One-sentence focus summary (#1299), not a multi-sentence digest.
     assert len(report_summary["sentences"]) == 1
@@ -114,7 +115,8 @@ def test_historical_session_story_is_explicit_and_quote_fallback_does_not_claim_
     assert result["status"] == "recent_session_reference"
     assert "最近交易日參考" in result["reference_label"]
     assert "非本日" in result["reference_label"]
-    assert "最近交易日參考" in result["report_summary"]["text"]
+    # The stale quote is labelled non-today in the summary itself.
+    assert "非今日" in result["report_summary"]["text"]
     assert "2024-01-03" not in result["report_summary"]["text"]
 
     fallback = build_session_news_summary(
@@ -212,7 +214,10 @@ def test_taiwan_digest_is_market_summary_not_single_news():
     text = result["report_summary"]["text"]
     assert text.startswith("加權指數")
     assert "櫃買指數" in text and "三大法人合計買超" in text
-    assert "接下來看" in text
-    assert text.index("友達") > text.index("三大法人")
+    # One-sentence summary: no generic watch tail, no news clause
+    # once market facts lead (2026-12-22 post-close regression).
+    assert "接下來看" not in text
+    assert text.count("。") == 1
+    assert "友達" not in text
     assert len(result["report_summary"]["sentences"]) == 1
     assert text.count("。") == 1

@@ -193,7 +193,8 @@ _QUOTE_SPECS = {
 }
 
 def _quote_observations(
-    quote_items: list[dict[str, Any]], market: str
+    quote_items: list[dict[str, Any]], market: str,
+    target_day: date | None = None,
 ) -> list[dict[str, Any]]:
     from src.briefing_cards import _quote_display_qualification
 
@@ -223,6 +224,9 @@ def _quote_observations(
             if change
             else f"{name}{label}持平（0.00%）"
         )
+        observed_date = str(qualification.get("date") or "")
+        if target_day is not None and observed_date and observed_date != target_day.isoformat():
+            text += f"（{observed_date[5:].replace('-', '/')}，非今日）"
         observations.append(
             {
                 "ticker": ticker,
@@ -237,17 +241,31 @@ def _quote_observations(
     return observations
 
 
-def _statistics_sentence(snapshot: dict[str, Any], market: str) -> str | None:
+def _statistics_sentence(
+    snapshot: dict[str, Any], market: str, target_day: date | None = None,
+) -> str | None:
     if market != "taiwan" or not isinstance(snapshot, dict):
         return None
     stats = snapshot.get("taiwan_market_statistics")
     if not isinstance(stats, dict):
         return None
+
+    def on_target(component: dict[str, Any]) -> bool:
+        # 2026-12-22 post-close: FMTQIK/BFI82U still carried 12/21 while
+        # the target session was 12/22, and the summary printed the
+        # stale turnover/breadth/flows with no date.  A component whose
+        # observed date is not the target session never enters the
+        # summary (the dated detail sections still show it, labelled).
+        if target_day is None:
+            return True
+        observed = str(component.get("observed_date") or "")
+        return not observed or observed == target_day.isoformat()
+
     parts: list[str] = []
     turnover_raw = stats.get("turnover")
     turnover: dict[str, Any] = turnover_raw if isinstance(turnover_raw, dict) else {}
     trade_value = turnover.get("trade_value")
-    if isinstance(trade_value, (int, float)) and not isinstance(trade_value, bool):
+    if on_target(turnover) and isinstance(trade_value, (int, float)) and not isinstance(trade_value, bool):
         if trade_value > 1e8:
             parts.append(f"成交金額 {trade_value / 1e8:,.0f} 億元")
         else:
@@ -257,7 +275,8 @@ def _statistics_sentence(snapshot: dict[str, Any], market: str) -> str | None:
     advancing = breadth.get("advancing")
     declining = breadth.get("declining")
     if (
-        breadth.get("scope_verified") is True
+        on_target(breadth)
+        and breadth.get("scope_verified") is True
         and isinstance(advancing, (int, float))
         and not isinstance(advancing, bool)
         and isinstance(declining, (int, float))
@@ -267,7 +286,7 @@ def _statistics_sentence(snapshot: dict[str, Any], market: str) -> str | None:
     flows_raw = stats.get("institutional_flows")
     flows: dict[str, Any] = flows_raw if isinstance(flows_raw, dict) else {}
     net = flows.get("total_net")
-    if isinstance(net, (int, float)) and not isinstance(net, bool):
+    if on_target(flows) and isinstance(net, (int, float)) and not isinstance(net, bool):
         if abs(net) > 1e8:
             label = "買超" if net > 0 else "賣超" if net < 0 else "買賣相抵"
             parts.append(f"三大法人合計{label} {abs(net / 1e8):,.1f} 億元")
@@ -299,10 +318,17 @@ def _looks_truncated(text: str) -> bool:
 
 
 def _public_news_sentence(story: dict[str, Any]) -> str | None:
+    from src.headline_clean import clean_headline_sentence, is_junk_headline
+
     summary = _complete_summary_sentence(str(story.get("summary") or ""), max_length=96)
     if summary:
-        return summary
-    headline = " ".join(str(story.get("title") or "").split())
+        cleaned = clean_headline_sentence(summary)
+        if cleaned and not is_junk_headline(cleaned):
+            return cleaned + "。"
+        return None
+    headline = clean_headline_sentence(" ".join(str(story.get("title") or "").split()))
+    if is_junk_headline(headline):
+        return None
     if not headline or len(headline) > 96 or _looks_truncated(headline):
         return None
     if headline[-1] not in "。！？.!?":
@@ -331,18 +357,16 @@ def _report_summary(
     if observations:
         clauses.append("；".join(str(o["text"]).rstrip("。") for o in observations[:4]))
         fact_refs.extend({"kind": "quote", "ticker": o.get("ticker"), "date": o.get("observed_date")} for o in observations[:4])
-    stats_sentence = _statistics_sentence(snapshot or {}, market)
+    stats_sentence = _statistics_sentence(snapshot or {}, market, target_day)
     if stats_sentence:
         clauses.append(stats_sentence.rstrip("。"))
         fact_refs.append({"kind": "statistics", "date": target_day.isoformat() if target_day else None})
-    if story:
+    if story and not clauses:
         news_sentence = _public_news_sentence(story)
         if news_sentence:
             prefix = "新聞輔助（最近交易日參考）：" if story_day and target_day and story_day != target_day else "新聞輔助："
             clauses.append(prefix + news_sentence.rstrip("。！？.!?"))
             fact_refs.append({"kind": "news", "story_id": _story_key(story), "date": story_day.isoformat() if story_day else None})
-    if clauses and slot in _SLOT_WATCH:
-        clauses.append(_SLOT_WATCH[slot].rstrip("。"))
     # Fit by dropping whole trailing clauses, never by cutting mid-sentence.
     while len(clauses) > 1 and len("；".join(clauses)) + 1 > REPORT_SUMMARY_MAX_CHARS:
         dropped = clauses.pop()
@@ -416,11 +440,13 @@ def build_session_news_summary(
     label = _MARKETS[market][2]
     current_market_day = as_of.astimezone(ZoneInfo(_MARKETS[market][1])).date()
     quote_fact = _quote_observation(quote_items, market)
-    quote_facts = _quote_observations(quote_items, market)
+    quote_facts = _quote_observations(quote_items, market, target_day)
     quote_sentence = str(quote_fact["text"]) if quote_fact else None
     if selected and target_day is not None:
         _rank, story, story_day, published = selected
-        headline = str(story.get("title") or "").strip()
+        from src.headline_clean import clean_headline_sentence
+
+        headline = clean_headline_sentence(str(story.get("title") or "").strip())
         source = str(story.get("provider_name") or story.get("provider_display_name") or story.get("provider") or story.get("source") or "公開來源").strip()
         source_url = str(story.get("canonical_url") or story.get("url") or "").strip()
         if not source_url.startswith("https://"):

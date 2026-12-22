@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.headline_clean import clean_headline_sentence
+
 
 def build_macro_summary(
     events: dict[str, Any], risk: dict[str, Any], program: dict[str, Any] | None = None
@@ -10,7 +12,9 @@ def build_macro_summary(
     items: list[dict[str, Any]] = []
     if events.get("is_major"):
         for event in events.get("items", [])[:2]:
-            items.append({"label": "事件", "text": f"{event['short_label']}：{event['title']}"})
+            title = clean_headline_sentence(str(event.get("title") or ""))
+            if title:
+                items.append({"label": "事件", "text": f"{event['short_label']}：{title}"})
     else:
         items.append({"label": "事件", "text": "今日無重大市場事件，持續觀察。"})
     for market in ("taiwan", "us"):

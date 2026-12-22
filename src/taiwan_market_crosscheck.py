@@ -96,32 +96,51 @@ def parse_taifex_txf(payload: dict[str, Any], *, observed_on: date | None = None
     ]
     if not candidates:
         return None
-    row = candidates[0]
-    price, previous = _number(row.get("CLastPrice")), _number(row.get("CRefPrice"))
-    raw_date, raw_time = str(row.get("CDate") or ""), str(row.get("CTime") or "").zfill(6)
-    try:
-        observed = datetime.strptime(f"{raw_date}{raw_time}", "%Y%m%d%H%M%S").replace(tzinfo=TAIPEI)
-    except ValueError:
-        observed = None
-    month = _month_code(row)
-    if price is None or previous is None or observed is None or not month:
+
+    def row_observed(item: dict[str, Any]) -> datetime | None:
+        raw_date = str(item.get("CDate") or "")
+        raw_time = str(item.get("CTime") or "").zfill(6)
+        try:
+            return datetime.strptime(f"{raw_date}{raw_time}", "%Y%m%d%H%M%S").replace(tzinfo=TAIPEI)
+        except ValueError:
+            return None
+
+    # The quote list carries every listed month; taking row[0] and then
+    # rejecting it for not being the near month discarded today's TXF
+    # close whenever another month sorted first.  Resolve the near
+    # month first, then select that row.
+    dated = [(item, row_observed(item)) for item in candidates]
+    dated = [(item, obs) for item, obs in dated if obs is not None]
+    if not dated:
         return None
-    if observed.time() < time(8, 45) or observed.time() > time(13, 45):
-        return None
-    reference_day = observed_on or observed.date()
-    if observed_on is not None and observed.date() != observed_on:
-        return None
+    reference_day = observed_on or max(obs.date() for _item, obs in dated)
     current_month = reference_day.strftime("%Y%m")
     try:
         settlement_day = _monthly_settlement_day(reference_day.year, reference_day.month)
     except Exception:
-        return None
+        # Calendar unavailable: fall back to the unadjusted third
+        # Wednesday instead of discarding today's TXF close entirely.
+        settlement_day = (
+            date(reference_day.year, reference_day.month, 1)
+            + timedelta(days=(2 - date(reference_day.year, reference_day.month, 1).weekday()) % 7 + 14)
+        )
     if reference_day >= settlement_day:
         next_month = reference_day.month + 1
         next_year = reference_day.year + (1 if next_month > 12 else 0)
         next_month = 1 if next_month > 12 else next_month
         current_month = f"{next_year:04d}{next_month:02d}"
-    if month != current_month:
+    selected = [
+        (item, obs) for item, obs in dated
+        if _month_code(item) == current_month and obs.date() == reference_day
+    ]
+    if not selected:
+        return None
+    row, observed = max(selected, key=lambda pair: pair[1])
+    price, previous = _number(row.get("CLastPrice")), _number(row.get("CRefPrice"))
+    month = _month_code(row)
+    if price is None or previous is None or not month:
+        return None
+    if observed.time() < time(8, 45) or observed.time() > time(13, 45):
         return None
     return {
         "ticker": "TXF",

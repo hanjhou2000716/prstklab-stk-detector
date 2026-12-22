@@ -52,7 +52,11 @@ def preparation_window(
     max_prepare_seconds = 13 * 60
     overall_deadline = started_at + max_prepare_seconds
     delivery_deadline = max(anchor_epoch + 30 * 60, overall_deadline + 5 * 60)
-    source_check_deadline = anchor_epoch + 20 * 60
+    # The source check may use the early-prepare window up to the
+    # scheduled send time, never past it: waiting anchor+20m for a
+    # close that never publishes trades punctuality for stale data
+    # that is already labelled (2026-12-22: sent 14:41 for 14:20).
+    source_check_deadline = anchor_epoch
     if slot == "post_close" and not manual_resend:
         # First attempt eight minutes, leaving at least four minutes
         # for the one rebuild after a first-attempt timeout.
@@ -393,15 +397,15 @@ def coordinate_preparation(
 
             if attempt == 1 and source_process is not None:
                 enter_stage("final_source_check", window.overall_deadline)
-                # Keep the final watcher alive through its fixed anchor +20m
-                # request-start cutoff, even when the first preparation ends
-                # early. Its bounded source requests may finish up to 45s
-                # later, subject to the shared preparation window.
-                until_source_cutoff = max(0, window.source_check_deadline - clock())
-                source_wait = min(
+                # Keep the final watcher alive through the scheduled send
+                # time when the first preparation ends early; never wait
+                # past it. Its bounded source requests may finish up to
+                # 45s later, subject to the shared preparation window.
+                until_source_cutoff = window.source_check_deadline - clock()
+                source_wait = max(0, min(
                     until_source_cutoff + 45,
                     _remaining(window.overall_deadline, clock),
-                )
+                ))
                 try:
                     source_process.wait(timeout=source_wait)
                 except subprocess.TimeoutExpired:

@@ -976,6 +976,7 @@ def _verified_taiex_backup(
     diagnostics: list[dict[str, str]] | None = None,
 ) -> dict[str, Any] | None:
     """Read only a recent, provenance-complete official TWSE cash-close backup."""
+    from src.briefing_cards import _is_official_taiex_source_url
     def record(outcome: str) -> None:
         if diagnostics is not None:
             diagnostics.append({"source": "twse_saved_official_backup", "outcome": outcome})
@@ -1001,11 +1002,7 @@ def _verified_taiex_backup(
             or str(row.get("source_tier") or "") != "official"
             or str(row.get("instrument_id") or "") != "twse:taiex"
             or str(row.get("quote_basis") or "") != "TWSE_TAIEX_DAILY_CLOSE"
-            or source_url not in {
-                "https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK",
-                "https://openapi.twse.com.tw/v1/indicesReport/MI_5MINS_HIST",
-                "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw",
-            }
+            or not _is_official_taiex_source_url(source_url)
             or str(row.get("quality_status") or "") not in {"verified", "recent_close"}
             or observed > expected_date
             or observed_at.tzinfo is None
