@@ -244,9 +244,15 @@ def scheduled_send_window_remaining_seconds(
     Recovery checks use this to ensure status polling never extends beyond the
     original slot's delivery deadline.  The final send still independently
     calls ``_scheduled_send_window`` immediately before contacting Telegram.
+
+    Before the anchor (``delivery_before_anchor``) the remaining time until
+    the deadline is still returned: early-triggered runs prepare and deploy
+    Pages ahead of the anchor, and the artifact-read / deployment-recovery
+    bounds must not block that deploy.  Callers clamp their timeouts, and
+    the Telegram send itself remains held by ``_scheduled_send_window``.
     """
     allowed, reason = _scheduled_send_window(slot, context, now)
-    if not allowed:
+    if not allowed and reason != "delivery_before_anchor":
         return 0
     if reason == "manual_explicit_resend_window":
         # Bounded resend window from now, before or after the anchor;
