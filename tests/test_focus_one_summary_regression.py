@@ -56,3 +56,30 @@ def test_app_renders_one_market_per_line():
     css = Path("site/styles.css").read_text(encoding="utf-8")
     assert "briefing-fact-line" in app and "marketLines" in app
     assert ".briefing-fact-line { display: block;" in css
+
+
+def test_junk_packaging_title_never_focus():
+    # 2026-12-22 pre_open screenshot: 今日焦點 was an editor packaging title.
+    events = {"items": [
+        {"title": "小編精選", "brief_summary": "小編今天（22日）精選5件國內外重要財經大事",
+         "importance": 9},
+        {"title": "台泥", "brief_summary": "台泥打入台積電供應鏈- 日報工商時報",
+         "importance": 1},
+    ]}
+    titles = _preview_event_titles({"events": events})
+    assert titles == ["台泥打入台積電供應鏈"]
+
+
+def test_junk_variants_filtered_all_slots():
+    for junk in ("台股懶人包一次看", "今日財經大事重點整理", "精選3則必看整理"):
+        events = {"items": [
+            {"brief_summary": junk, "importance": 9},
+            {"brief_summary": "台積電擴大先進封裝產能【經濟日報】", "importance": 1},
+        ]}
+        for slot in ("morning", "pre_open", "post_close", "us_premarket"):
+            snapshot = _preview_snapshot()
+            snapshot["events"] = events
+            text, _gate = build_preview_message(snapshot, slot)
+            focus = next(line for line in text.splitlines() if "焦點" in line or "重點" in line)
+            assert "台積電擴大先進封裝產能" in focus, (junk, slot, focus)
+            assert junk not in focus and "經濟日報" not in focus, (junk, slot, focus)
