@@ -86,7 +86,7 @@ def test_taifex_session_boundaries_are_explicit():
 
 def test_taifex_calendar_fails_closed_outside_verified_year_and_on_bad_file(tmp_path: Path):
     future_year = get_taifex_index_futures_status(
-        date(2027, 1, 4), now=datetime.fromisoformat("2027-01-04T08:00:00+08:00"),
+        date(2028, 1, 4), now=datetime.fromisoformat("2028-01-04T08:00:00+08:00"),
     )
     missing_file = get_taifex_index_futures_status(
         date(2026, 9, 29),
@@ -98,3 +98,16 @@ def test_taifex_calendar_fails_closed_outside_verified_year_and_on_bad_file(tmp_
     assert future_year["calendar_error"] == "taifex_calendar_invalid:calendar_year_not_published"
     assert missing_file["calendar_status"] == "unverified"
     assert missing_file["is_trading_day"] is None
+
+
+def test_taifex_calendar_2027_new_year_closed_and_next_session_open():
+    jan_1 = get_taifex_index_futures_status(
+        date(2027, 1, 1), now=datetime.fromisoformat("2027-01-01T07:00:00+08:00"),
+    )
+    jan_4 = get_taifex_index_futures_status(
+        date(2027, 1, 4), now=datetime.fromisoformat("2027-01-04T07:00:00+08:00"),
+    )
+    assert jan_1["calendar_status"] == "confirmed_closed"
+    assert jan_1["calendar_version"] == "TAIFEX-2027"
+    assert jan_1["next_trading_date"] == "2027-01-04"
+    assert jan_4["calendar_status"] == "confirmed_open"

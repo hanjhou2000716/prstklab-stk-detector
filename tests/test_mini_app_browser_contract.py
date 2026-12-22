@@ -870,7 +870,7 @@ def test_mini_app_taiwan_pair_uses_verified_projection_for_quote_direction() -> 
             focus = page.locator("#briefing-overview")
             assert focus.is_visible()
             assert focus.locator(".briefing-report-summary").count() == 1
-            assert "市場收盤報導指出指數震盪整理" in (focus.text_content() or "")
+            assert "加權指數最近收盤下跌0.39%" in (focus.text_content() or "")
             assert "有效因子不足" not in (focus.text_content() or "")
             assert focus.locator(".briefing-overview-news-sentence").count() == 0
             assert page.locator("#briefing-observations .briefing-news-evidence").count() == 0
@@ -922,7 +922,7 @@ def test_mini_app_taiwan_pair_uses_verified_projection_for_quote_direction() -> 
             page.reload(wait_until="domcontentloaded")
             page.wait_for_selector("#briefing-overview .briefing-report-summary", state="visible")
             assert "優先顯示的重大警報" in (page.locator("#alert-headline").text_content() or "")
-            assert "市場收盤報導指出指數震盪整理" in (page.locator("#briefing-overview").text_content() or "")
+            assert "加權指數最近收盤下跌0.39%" in (page.locator("#briefing-overview").text_content() or "")
             assert page.locator("#alert-card .alert-brief-list").is_visible()
             assert page.locator("#briefing-observations .briefing-evidence").count() == 0
             assert page.locator("#briefing-observations .briefing-source").count() == 0

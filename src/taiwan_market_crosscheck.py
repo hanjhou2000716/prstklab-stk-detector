@@ -109,8 +109,11 @@ def parse_taifex_txf(payload: dict[str, Any], *, observed_on: date | None = None
     # rejecting it for not being the near month discarded today's TXF
     # close whenever another month sorted first.  Resolve the near
     # month first, then select that row.
-    dated = [(item, row_observed(item)) for item in candidates]
-    dated = [(item, obs) for item, obs in dated if obs is not None]
+    dated: list[tuple[dict[str, Any], datetime]] = []
+    for item in candidates:
+        obs = row_observed(item)
+        if obs is not None:
+            dated.append((item, obs))
     if not dated:
         return None
     reference_day = observed_on or max(obs.date() for _item, obs in dated)

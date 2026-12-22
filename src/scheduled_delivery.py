@@ -730,12 +730,31 @@ def _release_alert_ids(manifest_path: Path, manifest: dict[str, Any]) -> set[str
     }
 
 
+# User decision 2026-12-22: on these two Taiwan/US market holidays the
+# morning report still sends (labelled closed), while the other scheduled
+# reports pause for the day instead of sending a holiday notice.
+HOLIDAY_REPORTS_PAUSED_DATES = frozenset({"2026-12-25", "2027-01-01"})
+HOLIDAY_REPORTS_PAUSED_SLOTS = frozenset({"pre_open", "post_close", "us_premarket"})
+HOLIDAY_REPORTS_PAUSED_REASON = "holiday_reports_paused_publish_only"
+
+
 def _closed_market_slot_context(
     snapshot: dict[str, Any], slot: str, context: dict[str, Any] | None,
 ) -> dict[str, Any] | None:
     """Apply the fixed Taiwan holiday policy after market status is known."""
     if not isinstance(context, dict) or str(context.get("delivery_intent") or "").strip() != "notify_candidate":
         return context
+    if (
+        slot in HOLIDAY_REPORTS_PAUSED_SLOTS
+        and str(context.get("slot_date") or "").strip() in HOLIDAY_REPORTS_PAUSED_DATES
+    ):
+        return {
+            **context,
+            "delivery_intent": "publish_only",
+            "holiday_notice_required": False,
+            "suppression_reason": HOLIDAY_REPORTS_PAUSED_REASON,
+            "resolution_reason": HOLIDAY_REPORTS_PAUSED_REASON,
+        }
     market_key = "us" if slot == "us_premarket" else "taiwan" if slot in {"pre_open", "post_close"} else ""
     if not market_key:
         return context
@@ -850,6 +869,8 @@ def _resolve_delivery_obligation(
         return "blocked", "slot_date_unverifiable", []
     if slot_day.weekday() >= 5 and slot in {"pre_open", "post_close", "us_premarket"}:
         return "expected_skip", "closed_market_weekend_publish_only", []
+    if slot in HOLIDAY_REPORTS_PAUSED_SLOTS and slot_day.isoformat() in HOLIDAY_REPORTS_PAUSED_DATES:
+        return "expected_skip", HOLIDAY_REPORTS_PAUSED_REASON, []
     markets_value = snapshot.get("markets")
     markets: dict[str, Any] = markets_value if isinstance(markets_value, dict) else {}
     states: list[dict[str, Any]] = []

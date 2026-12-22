@@ -9,6 +9,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from src.briefing_narrative import NARRATIVE_VERSION, build_narrative
+from src.headline_clean import clean_headline_sentence as _clean_focus_sentence
+from src.headline_clean import is_junk_headline as _is_junk_focus
 from src.market_scope import market_scope_for_slot, scope_snapshot
 
 SLOT_TITLES = {
@@ -1960,8 +1962,6 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
 # Focus-line hygiene lives in src.headline_clean so the focus line, the
 # macro event list, event cards and the session-news headline all strip
 # the same packaging titles and publisher tails.
-from src.headline_clean import clean_headline_sentence as _clean_focus_sentence
-from src.headline_clean import is_junk_headline as _is_junk_focus
 
 
 def _preview_event_titles(snapshot: dict[str, Any], limit: int = 1) -> list[str]:
