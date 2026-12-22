@@ -1,25 +1,25 @@
 {
   "schema_version": "1.0",
-  "snapshot_id": "4fa70b1916e34aeb-health",
-  "market_snapshot_id": "4fa70b1916e34aeb",
-  "generated_at": "2026-12-23T05:54:22.581484+08:00",
+  "snapshot_id": "1a14e85a28a42a18-health",
+  "market_snapshot_id": "1a14e85a28a42a18",
+  "generated_at": "2026-12-23T06:46:16.027759+08:00",
   "source_health": {
-    "checked_at": "2026-12-23T05:54:22.581484+08:00",
+    "checked_at": "2026-12-23T06:46:16.027759+08:00",
     "status": "critical",
-    "summary": "2 個來源有資料缺口",
+    "summary": "3 個來源有資料缺口",
     "investor_status": "核心資料不足",
     "observability": {
-      "observations": 9,
-      "success_rate": 75.0,
-      "failure_count": 2,
-      "configuration_missing_count": 1,
+      "observations": 8,
+      "success_rate": 62.5,
+      "failure_count": 3,
+      "configuration_missing_count": 0,
       "no_event_count": 0,
       "stale_count": 0,
-      "degraded_count": 2,
+      "degraded_count": 3,
       "crosscheck_rate": 0.0,
       "parser_error_count": 0,
       "state": "partial",
-      "runtime_failure_count": 2
+      "runtime_failure_count": 3
     },
     "event_scan": {
       "status": "event_detected",
@@ -31,13 +31,17 @@
       {
         "key": "market_quotes",
         "label": "市場報價",
-        "status": "healthy",
-        "state": "no_event",
+        "status": "partial",
+        "state": "failed",
         "role": "required_for_core",
-        "checked_at": "2026-12-23T05:54:22.581484+08:00",
-        "issues": [],
-        "issue_count": 0,
-        "semantic_state": "no_event",
+        "checked_at": "2026-12-23T06:46:16.027759+08:00",
+        "issues": [
+          "NIKKEI 尚未更新至最近已完成交易日；觀測日 2026-12-21，預期日 2026-12-22",
+          "KOSPI 尚未更新至最近已完成交易日；觀測日 2026-12-21，預期日 2026-12-22",
+          "2 筆報價過期或不可用，僅供顯示"
+        ],
+        "issue_count": 3,
+        "semantic_state": "failed",
         "evidence": {
           "quotes": {
             "count": 7,
@@ -49,7 +53,7 @@
           "indices": {
             "count": 17,
             "alert_eligible_count": 0,
-            "stale_count": 0,
+            "stale_count": 2,
             "cross_checked_count": 2,
             "data_quality_score": 11.8
           }
@@ -61,12 +65,13 @@
         "status": "partial",
         "state": "failed",
         "role": "required_for_core",
-        "checked_at": "2026-12-22T21:47:56.248165+00:00",
+        "checked_at": "2026-12-22T22:44:42.115904+00:00",
         "issues": [
           "FSC official source temporarily unavailable",
-          "MOEA official source temporarily unavailable"
+          "MOEA official source temporarily unavailable",
+          "WHO official source temporarily unavailable"
         ],
-        "issue_count": 2,
+        "issue_count": 3,
         "semantic_state": "failed",
         "source_details": [
           {
@@ -75,7 +80,7 @@
             "source_tier": "official",
             "source_url": "https://www.federalreserve.gov/feeds/press_all.xml",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -86,7 +91,7 @@
             "source_tier": "official",
             "source_url": "https://www.bls.gov/feed/empsit.rss",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -97,7 +102,7 @@
             "source_tier": "official",
             "source_url": "https://www.bls.gov/feed/cpi.rss",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -108,7 +113,7 @@
             "source_tier": "official",
             "source_url": "https://www.bls.gov/feed/ppi.rss",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -119,7 +124,7 @@
             "source_tier": "official",
             "source_url": "https://www.eia.gov/rss/press_rss.xml",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -130,7 +135,7 @@
             "source_tier": "official",
             "source_url": "https://apps.bea.gov/rss/rss.xml",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -141,7 +146,7 @@
             "source_tier": "official",
             "source_url": "https://www.taifex.com.tw/cht/11/pressRelease",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -152,7 +157,7 @@
             "source_tier": "official",
             "source_url": "https://www.cbc.gov.tw/tw/lp-302-1-391-20.html",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -163,7 +168,7 @@
             "source_tier": "official",
             "source_url": "https://www.fsc.gov.tw/ch/home.jsp?id=640&parentpath=0,7,478,638",
             "status": "failed",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": "RuntimeError"
@@ -174,7 +179,7 @@
             "source_tier": "official",
             "source_url": "https://www.stat.gov.tw/",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -185,7 +190,7 @@
             "source_tier": "official",
             "source_url": "https://mnscdn.moea.gov.tw/Mns/dos/bulletin/BulletinQuery.aspx?menu_id=13034",
             "status": "failed",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": "RuntimeError"
@@ -196,7 +201,7 @@
             "source_tier": "official",
             "source_url": "https://www.ecb.europa.eu/rss/press.html",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -207,7 +212,7 @@
             "source_tier": "official",
             "source_url": "https://www.whitehouse.gov/news/",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -218,7 +223,7 @@
             "source_tier": "official",
             "source_url": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -228,11 +233,11 @@
             "label": "WHO｜官方 RSS",
             "source_tier": "official",
             "source_url": "https://www.who.int/rss-feeds/news-english.xml",
-            "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "status": "failed",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
-            "data_gap": null
+            "data_gap": "RuntimeError"
           },
           {
             "key": "mops",
@@ -240,7 +245,7 @@
             "source_tier": "official",
             "source_url": "",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -251,7 +256,7 @@
             "source_tier": "official",
             "source_url": "",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -262,7 +267,7 @@
             "source_tier": "official",
             "source_url": "",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -273,7 +278,7 @@
             "source_tier": "official",
             "source_url": "",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -284,7 +289,7 @@
             "source_tier": "official",
             "source_url": "",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
@@ -295,13 +300,13 @@
             "source_tier": "official",
             "source_url": "",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": null
           }
         ],
-        "last_success_at": "2026-12-22T21:47:56.248165+00:00",
+        "last_success_at": "2026-12-22T22:44:42.115904+00:00",
         "item_count": 0,
         "source_urls": [
           "https://apps.bea.gov/rss/rss.xml",
@@ -328,7 +333,7 @@
             "source_tier": "official",
             "source_url": "https://www.fsc.gov.tw/ch/home.jsp?id=640&parentpath=0,7,478,638",
             "status": "failed",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": "RuntimeError"
@@ -339,7 +344,18 @@
             "source_tier": "official",
             "source_url": "https://mnscdn.moea.gov.tw/Mns/dos/bulletin/BulletinQuery.aspx?menu_id=13034",
             "status": "failed",
-            "checked_at": "2026-12-22T21:47:56.248165+00:00",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
+            "item_count": 0,
+            "latest_published_at": null,
+            "data_gap": "RuntimeError"
+          },
+          {
+            "key": "who",
+            "label": "WHO｜官方 RSS",
+            "source_tier": "official",
+            "source_url": "https://www.who.int/rss-feeds/news-english.xml",
+            "status": "failed",
+            "checked_at": "2026-12-22T22:44:42.115904+00:00",
             "item_count": 0,
             "latest_published_at": null,
             "data_gap": "RuntimeError"
@@ -352,7 +368,7 @@
         "status": "healthy",
         "state": "no_event",
         "role": "required_for_alert",
-        "checked_at": "2026-12-22T21:48:49.358664+00:00",
+        "checked_at": "2026-12-22T22:45:25.331464+00:00",
         "issues": [],
         "issue_count": 0,
         "semantic_state": "no_event",
@@ -363,7 +379,7 @@
             "source_tier": "discovery",
             "source_url": "https://news.cnyes.com/news/cat/tw_stock_news",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 44,
             "data_gap": null,
             "provider_count": 5,
@@ -378,7 +394,7 @@
             "source_tier": "official",
             "source_url": "https://openapi.twse.com.tw/v1/news/newsList",
             "status": "no_event",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 0,
             "data_gap": null,
             "market": "taiwan",
@@ -393,7 +409,7 @@
             "source_tier": "official",
             "source_url": "https://mops.twse.com.tw/mops/api/t05st02",
             "status": "no_event",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 0,
             "data_gap": null,
             "market": "taiwan",
@@ -408,7 +424,7 @@
             "source_tier": "market",
             "source_url": "https://news.cnyes.com/news/cat/tw_stock_news",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 4,
             "data_gap": null,
             "market": "taiwan",
@@ -423,7 +439,7 @@
             "source_tier": "market",
             "source_url": "https://tw.stock.yahoo.com/rss?category=news",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 10,
             "data_gap": null,
             "market": "taiwan",
@@ -438,7 +454,7 @@
             "source_tier": "discovery",
             "source_url": "https://news.google.com/rss/search?q=%E5%8F%B0%E8%82%A1+OR+%E5%8F%B0%E7%A9%8D%E9%9B%BB+OR+%E5%8F%B0%E6%8C%87+OR+%E4%B8%8A%E5%B8%82%E5%85%AC%E5%8F%B8&hl=zh-TW&gl=TW&ceid=TW%3Azh-Hant",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 30,
             "data_gap": null,
             "market": "taiwan",
@@ -451,8 +467,8 @@
             "source_tier": "discovery",
             "source_url": "https://news.cnyes.com/news/cat/us_stock",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
-            "item_count": 64,
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
+            "item_count": 63,
             "data_gap": null,
             "provider_count": 5,
             "successful_provider_count": 4,
@@ -466,7 +482,7 @@
             "source_tier": "official",
             "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-k&count=100&output=atom",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 10,
             "data_gap": null,
             "market": "us",
@@ -481,7 +497,7 @@
             "source_tier": "official",
             "source_url": "https://www.federalreserve.gov/feeds/press_all.xml",
             "status": "failed",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 0,
             "data_gap": "failed",
             "market": "us",
@@ -496,7 +512,7 @@
             "source_tier": "market",
             "source_url": null,
             "status": "disabled",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 0,
             "data_gap": null,
             "market": "us",
@@ -511,7 +527,7 @@
             "source_tier": "market",
             "source_url": "https://news.cnyes.com/news/cat/us_stock",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 5,
             "data_gap": null,
             "market": "us",
@@ -526,12 +542,12 @@
             "source_tier": "market",
             "source_url": "https://finance.yahoo.com/rss/2.0/headline?s=%5EGSPC,%5EIXIC,NVDA,TSM",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
-            "item_count": 9,
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
+            "item_count": 8,
             "data_gap": null,
             "market": "us",
             "raw_item_count": 10,
-            "filtered_item_count": 9
+            "filtered_item_count": 8
           },
           {
             "key": "news_us_google_news",
@@ -541,7 +557,7 @@
             "source_tier": "discovery",
             "source_url": "https://news.google.com/rss/search?q=Nasdaq+OR+%22S%26P+500%22+OR+%22Federal+Reserve%22+OR+Nvidia+OR+%22US+stocks%22&hl=en-US&gl=US&ceid=US%3Aen",
             "status": "healthy",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 40,
             "data_gap": null,
             "market": "us",
@@ -549,8 +565,8 @@
             "filtered_item_count": 40
           }
         ],
-        "last_success_at": "2026-12-22T21:48:49.358664+00:00",
-        "item_count": 216,
+        "last_success_at": "2026-12-22T22:45:25.331464+00:00",
+        "item_count": 214,
         "source_urls": [
           "https://finance.yahoo.com/rss/2.0/headline?s=%5EGSPC,%5EIXIC,NVDA,TSM",
           "https://mops.twse.com.tw/mops/api/t05st02",
@@ -573,7 +589,7 @@
             "source_tier": "official",
             "source_url": "https://www.federalreserve.gov/feeds/press_all.xml",
             "status": "failed",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 0,
             "data_gap": "failed",
             "market": "us",
@@ -588,7 +604,7 @@
             "source_tier": "market",
             "source_url": null,
             "status": "disabled",
-            "checked_at": "2026-12-22T21:48:49.358664+00:00",
+            "checked_at": "2026-12-22T22:45:25.331464+00:00",
             "item_count": 0,
             "data_gap": null,
             "market": "us",
@@ -603,7 +619,7 @@
         "status": "healthy",
         "state": "no_event",
         "role": "required_for_alert",
-        "checked_at": "2026-12-23T05:54:22.581484+08:00",
+        "checked_at": "2026-12-23T06:46:16.027759+08:00",
         "issues": [],
         "issue_count": 0,
         "semantic_state": "no_event"
@@ -617,11 +633,11 @@
         "state": "healthy",
         "role": "optional",
         "provider_status": "healthy",
-        "checked_at": "2026-12-22T21:49:03.393174+00:00",
+        "checked_at": "2026-12-22T22:45:35.432410+00:00",
         "item_count": 4,
         "data_gap": null,
         "semantic_state": "healthy",
-        "last_success_at": "2026-12-22T21:49:03.393174+00:00"
+        "last_success_at": "2026-12-22T22:45:35.432410+00:00"
       },
       {
         "key": "crypto_spot",
@@ -630,7 +646,7 @@
         "source_tier": "public-market",
         "source_url": "https://api.coingecko.com/api/v3/simple/price",
         "status": "healthy",
-        "checked_at": "2026-12-22T21:49:05.925295+00:00",
+        "checked_at": "2026-12-22T22:45:36.751162+00:00",
         "item_count": 4,
         "data_gap": null,
         "error_details": null,
@@ -638,7 +654,7 @@
         "state": "healthy",
         "semantic_state": "healthy",
         "role": "optional",
-        "last_success_at": "2026-12-22T21:49:05.925295+00:00"
+        "last_success_at": "2026-12-22T22:45:36.751162+00:00"
       },
       {
         "key": "public_market_secondary",
@@ -649,26 +665,26 @@
         "state": "critical_gap",
         "semantic_state": "partial",
         "provider_status": "failed",
-        "checked_at": "2026-12-22T21:49:07.287511+00:00",
+        "checked_at": "2026-12-22T22:45:37.555827+00:00",
         "item_count": 0,
         "data_gap": [
-          "S&P 500:timeout",
+          "S&P 500:http_4xx",
           "NASDAQ:timeout",
-          "DJIA:timeout",
+          "DJIA:http_4xx",
           "SOX:timeout",
-          "NIKKEI:timeout",
-          "KOSPI:timeout",
-          "WTI:timeout",
-          "BRENT:timeout",
-          "GOLD:timeout"
+          "NIKKEI:http_4xx",
+          "KOSPI:http_4xx",
+          "WTI:http_4xx",
+          "BRENT:http_4xx",
+          "GOLD:http_4xx"
         ],
         "error_details": [
           {
             "provider": "stooq",
             "item": "S&P 500",
-            "code": "timeout",
-            "retryable": true,
-            "http_status": null
+            "code": "http_4xx",
+            "retryable": false,
+            "http_status": 404
           },
           {
             "provider": "nasdaq",
@@ -680,9 +696,9 @@
           {
             "provider": "stooq",
             "item": "DJIA",
-            "code": "timeout",
-            "retryable": true,
-            "http_status": null
+            "code": "http_4xx",
+            "retryable": false,
+            "http_status": 404
           },
           {
             "provider": "nasdaq",
@@ -694,37 +710,37 @@
           {
             "provider": "stooq",
             "item": "NIKKEI",
-            "code": "timeout",
-            "retryable": true,
-            "http_status": null
+            "code": "http_4xx",
+            "retryable": false,
+            "http_status": 404
           },
           {
             "provider": "stooq",
             "item": "KOSPI",
-            "code": "timeout",
-            "retryable": true,
-            "http_status": null
+            "code": "http_4xx",
+            "retryable": false,
+            "http_status": 404
           },
           {
             "provider": "stooq",
             "item": "WTI",
-            "code": "timeout",
-            "retryable": true,
-            "http_status": null
+            "code": "http_4xx",
+            "retryable": false,
+            "http_status": 404
           },
           {
             "provider": "stooq",
             "item": "BRENT",
-            "code": "timeout",
-            "retryable": true,
-            "http_status": null
+            "code": "http_4xx",
+            "retryable": false,
+            "http_status": 404
           },
           {
             "provider": "stooq",
             "item": "GOLD",
-            "code": "timeout",
-            "retryable": true,
-            "http_status": null
+            "code": "http_4xx",
+            "retryable": false,
+            "http_status": 404
           }
         ],
         "fallback_used": false,
@@ -740,7 +756,7 @@
             "ticker": "S&P 500",
             "provider": "Stooq",
             "status": "failed",
-            "failure": "timeout"
+            "failure": "http_4xx"
           },
           "NASDAQ": {
             "ticker": "NASDAQ",
@@ -752,7 +768,7 @@
             "ticker": "DJIA",
             "provider": "Stooq",
             "status": "failed",
-            "failure": "timeout"
+            "failure": "http_4xx"
           },
           "SOX": {
             "ticker": "SOX",
@@ -764,31 +780,31 @@
             "ticker": "NIKKEI",
             "provider": "Stooq",
             "status": "failed",
-            "failure": "timeout"
+            "failure": "http_4xx"
           },
           "KOSPI": {
             "ticker": "KOSPI",
             "provider": "Stooq",
             "status": "failed",
-            "failure": "timeout"
+            "failure": "http_4xx"
           },
           "WTI": {
             "ticker": "WTI",
             "provider": "Stooq",
             "status": "failed",
-            "failure": "timeout"
+            "failure": "http_4xx"
           },
           "BRENT": {
             "ticker": "BRENT",
             "provider": "Stooq",
             "status": "failed",
-            "failure": "timeout"
+            "failure": "http_4xx"
           },
           "GOLD": {
             "ticker": "GOLD",
             "provider": "Stooq",
             "status": "failed",
-            "failure": "timeout"
+            "failure": "http_4xx"
           }
         },
         "role": "optional"
@@ -798,10 +814,10 @@
         "label": "量化研究",
         "status": "healthy",
         "semantic_state": "healthy",
-        "checked_at": "2026-12-23T05:54:22.581484+08:00",
+        "checked_at": "2026-12-23T06:46:16.027759+08:00",
         "issues": [],
         "candidate_state": "available",
-        "candidate_count": 38,
+        "candidate_count": 40,
         "formal_candidates": 10,
         "observation_candidates": 0,
         "selection_diagnostics": [
@@ -837,10 +853,10 @@
               "0/6": 1,
               "1/6": 0,
               "2/6": 3,
-              "3/6": 8,
-              "4/6": 18,
-              "5/6": 16,
-              "6/6": 58
+              "3/6": 7,
+              "4/6": 19,
+              "5/6": 17,
+              "6/6": 57
             },
             "verification_gap_counts": {
               "average_turnover_percentile": 1,
@@ -855,104 +871,64 @@
             "rule_version": "legacy"
           }
         ]
-      },
-      {
-        "key": "external_financialjuice",
-        "label": "FinancialJuice sanitized Railway ingress",
-        "provider": "financialjuice",
-        "role": "optional",
-        "status": "configuration_missing",
-        "state": "configuration_missing",
-        "semantic_state": "configuration_missing",
-        "provider_status": "configuration_missing",
-        "source_tier": "discovery",
-        "source_url": "https://financialjuice.com/",
-        "checked_at": "2026-12-22T21:54:22.699964+00:00",
-        "accepted_count": 0,
-        "rejected_count": 0,
-        "last_success_at": null,
-        "observability": {
-          "last_received_at": null,
-          "last_parsed_at": null,
-          "parser_error_count": 0,
-          "last_importance_gte_9_at": null,
-          "qualifying_item_count": 0,
-          "pending_cluster_count": 0,
-          "last_notification_decision": "no_event",
-          "last_delivery_at": null
-        },
-        "issues": [
-          "railway_observation_export_not_configured"
-        ]
       }
     ],
     "data_gaps": [
+      {
+        "source": "市場報價",
+        "key": "market_quotes",
+        "issues": [
+          "NIKKEI 尚未更新至最近已完成交易日；觀測日 2026-12-21，預期日 2026-12-22",
+          "KOSPI 尚未更新至最近已完成交易日；觀測日 2026-12-21，預期日 2026-12-22",
+          "2 筆報價過期或不可用，僅供顯示"
+        ],
+        "issue_count": 3
+      },
       {
         "source": "官方重大事件",
         "key": "official_events",
         "issues": [
           "FSC official source temporarily unavailable",
-          "MOEA official source temporarily unavailable"
-        ]
+          "MOEA official source temporarily unavailable",
+          "WHO official source temporarily unavailable"
+        ],
+        "issue_count": 3
       },
       {
         "source": "海外／商品第二行情來源",
         "key": "public_market_secondary",
-        "issues": []
-      },
-      {
-        "source": "FinancialJuice sanitized Railway ingress",
-        "key": "external_financialjuice",
-        "issues": [
-          "railway_observation_export_not_configured"
-        ]
+        "issues": [],
+        "issue_count": 0
       }
     ],
     "missing_source_count": 3,
-    "runtime_failure_count": 2,
-    "configuration_missing_count": 1,
+    "runtime_failure_count": 3,
+    "configuration_missing_count": 0,
     "gap_source_keys": [
+      "market_quotes",
       "official_events",
-      "public_market_secondary",
-      "external_financialjuice"
+      "public_market_secondary"
     ],
     "state_counts": {
       "configuration_required": 0,
       "contract_invalid": 0,
       "critical_gap": 1,
       "degraded_with_fallback": 0,
-      "failed": 1,
+      "failed": 2,
       "healthy": 3,
       "insufficient_history": 0,
-      "no_event": 3,
+      "no_event": 2,
       "optional_degraded": 0,
       "pending_confirmation": 0,
       "stale_last_good": 0,
       "unavailable": 0,
-      "warming": 0,
-      "partial": 0,
-      "configuration_missing": 1
+      "warming": 0
     },
     "source_roles": {
       "required_for_core": 2,
       "required_for_alert": 2,
       "required_for_research": 0,
       "optional": 4
-    },
-    "notification_observability": {
-      "scheduled_brief": {
-        "scan_status": "completed",
-        "candidate_type": "market_briefing",
-        "notification_expected": true,
-        "notification_status": "notification_candidate",
-        "notification_reason": "candidate_ready",
-        "delivered_count": null,
-        "failed_count": null,
-        "last_processed_at": "2026-12-22T21:54:22.900828+00:00",
-        "last_candidate_at": "2026-12-22T21:54:22.900828+00:00",
-        "last_telegram_attempt_at": null,
-        "last_receipt_status": null
-      }
     }
   }
 }
