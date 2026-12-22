@@ -173,6 +173,26 @@ def test_deployment_recovery_budget_is_clamped_to_the_original_market_window():
     ) == 0
 
 
+def test_early_trigger_pages_window_opens_before_anchor_but_send_stays_held():
+    # 2026-12-23 morning: external trigger at 05:45 Taipei prepared fast and
+    # reached the Pages artifact-read bound at 05:54:51, more than five
+    # minutes before the 06:00 anchor.  The remaining window must cover the
+    # deploy (until the 06:30 deadline) while the Telegram send guard still
+    # holds the report until the anchor.
+    context = {
+        "effective_slot": "morning",
+        "slot_date": "2026-12-23",
+        "scheduled_for_at": "2026-12-23T06:00:00+08:00",
+    }
+    now = datetime.fromisoformat("2026-12-23T05:54:51+08:00")
+    assert scheduled_delivery._scheduled_send_window("morning", context, now) == (
+        False, "delivery_before_anchor",
+    )
+    assert scheduled_delivery.scheduled_send_window_remaining_seconds(
+        "morning", context, now,
+    ) == 2109
+
+
 def test_durable_telegram_guard_keeps_the_original_slot_deadline():
     taiwan = {
         "effective_slot": "post_close",
@@ -313,9 +333,12 @@ def test_manual_explicit_resend_send_window_before_anchor() -> None:
     assert scheduled_delivery._scheduled_send_window("post_close", automatic, morning) == (
         False, "delivery_before_anchor",
     )
+    # The send stays held, but the remaining window until the 14:50 deadline
+    # is reported so early preparation can still deploy Pages; workflow
+    # callers clamp their timeouts (30s artifact read / 180s recovery).
     assert scheduled_delivery.scheduled_send_window_remaining_seconds(
         "post_close", automatic, morning,
-    ) == 0
+    ) == 19560
 
 
 def test_open_anchor_keeps_notification_intent() -> None:
