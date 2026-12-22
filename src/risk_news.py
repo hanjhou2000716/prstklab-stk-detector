@@ -488,10 +488,14 @@ def fetch_taifex_vix() -> dict[str, Any]:
     latest = download(dates[0])
     if len(dates) > 1:
         previous = download(dates[1])
+        latest["previous_value"] = previous["value"]
+        latest["previous_date"] = previous["date"]
         latest["change_percent"] = (
             None if previous["value"] == 0 else round((latest["value"] / previous["value"] - 1) * 100, 2)
         )
     else:
+        latest["previous_value"] = None
+        latest["previous_date"] = None
         latest["change_percent"] = None
     return latest
 
@@ -546,22 +550,55 @@ def fetch_taifex_vix_quote() -> dict[str, Any]:
     except (KeyError, TypeError, ValueError):
         quote_date = None
     change_basis = "reference_price" if change_percent is not None else None
-    if change_percent is None and value_status == "recent_reference":
-        # Pre-open the MIS endpoint only exposes the prior close as the
-        # reference, with no day-before value, so the card showed "—".
-        # The official daily download carries the last two closes; use its
-        # change only when its latest close matches this reference value.
+    if change_percent is None:
+        # The MIS endpoint can expose a value with no usable reference:
+        # pre-open it only carries the prior close, and intraday the
+        # reference can be missing.  Either way the card showed "—".
+        # The official daily download carries the last two closes, so
+        # compute the change against the previous close directly.
+        # Note the download's latest close is the last-1-minute average
+        # (e.g. 36.74 on 2026-12-21) while the MIS reference is the last
+        # price (36.73); requiring an exact match dropped the change.
         try:
             history = fetch_taifex_vix()
         except Exception:
             history = None
-        if (
-            isinstance(history, dict)
-            and history.get("change_percent") is not None
-            and abs(float(history.get("value") or 0) - value) < 0.005
-        ):
-            change_percent = history["change_percent"]
-            change_basis = "official_daily_download"
+        if isinstance(history, dict):
+            try:
+                history_value = float(history.get("value") or 0)
+            except (TypeError, ValueError):
+                history_value = 0.0
+            try:
+                previous_value = float(history.get("previous_value") or 0)
+            except (TypeError, ValueError):
+                previous_value = 0.0
+            history_date = str(history.get("date") or "")
+            if value_status == "recent_reference":
+                # Displayed value is the prior close; compare it with the
+                # day before, but only when the download's latest close is
+                # the same observation (within rounding/averaging noise).
+                if (
+                    previous_value > 0
+                    and history_value > 0
+                    and abs(history_value / value - 1) <= 0.005
+                ):
+                    change_percent = round((value / previous_value - 1) * 100, 2)
+                    change_basis = "official_daily_download"
+                elif (
+                    history.get("change_percent") is not None
+                    and history_value > 0
+                    and abs(history_value / value - 1) <= 0.005
+                ):
+                    change_percent = history["change_percent"]
+                    change_basis = "official_daily_download"
+            elif history_value > 0 and (not quote_date or history_date < quote_date):
+                # Live value without a reference: the download's latest
+                # close is the previous trading day's close.
+                change_percent = round((value / history_value - 1) * 100, 2)
+                change_basis = "official_daily_download"
+            elif previous_value > 0 and history_date == quote_date:
+                change_percent = round((value / previous_value - 1) * 100, 2)
+                change_basis = "official_daily_download"
     return {
         "value": round(value, 2),
         "date": quote_date,

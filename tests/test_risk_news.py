@@ -228,6 +228,69 @@ def test_taifex_zero_placeholder_uses_explicit_recent_reference(monkeypatch):
     assert result["reference_value"] == 24.99
 
 
+def test_taifex_recent_reference_change_uses_previous_close_despite_average_rounding(monkeypatch):
+    # 2026-12-22 pre-open screenshot: MIS reference 36.73 (last price),
+    # daily download latest close 36.74 (last-1-minute average),
+    # previous close 37.53.  The 0.01 gap must not drop the change.
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"RtData": {"QuoteList": [{
+                "SymbolID": "TAIWANVIX",
+                "CLastPrice": "0.00",
+                "CRefPrice": "36.73",
+                "CDate": "20261222",
+            }]}}
+
+    monkeypatch.setattr("src.risk_news.requests.post", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(
+        "src.risk_news.fetch_taifex_vix",
+        lambda: {
+            "value": 36.74, "date": "2026-12-21",
+            "previous_value": 37.53, "previous_date": "2026-12-18",
+            "change_percent": -2.1,
+        },
+    )
+
+    result = fetch_taifex_vix_quote()
+
+    assert result["value"] == 36.73
+    assert result["change_percent"] == -2.13
+    assert result["change_basis"] == "official_daily_download"
+
+
+def test_taifex_live_value_without_reference_uses_previous_close(monkeypatch):
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"RtData": {"QuoteList": [{
+                "SymbolID": "TAIWANVIX",
+                "CLastPrice": "38.09",
+                "CRefPrice": "",
+                "CDate": "20261222",
+            }]}}
+
+    monkeypatch.setattr("src.risk_news.requests.post", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(
+        "src.risk_news.fetch_taifex_vix",
+        lambda: {
+            "value": 36.74, "date": "2026-12-21",
+            "previous_value": 37.53, "previous_date": "2026-12-18",
+            "change_percent": -2.1,
+        },
+    )
+
+    result = fetch_taifex_vix_quote()
+
+    assert result["value"] == 38.09
+    assert result["change_percent"] == 3.67
+    assert result["change_basis"] == "official_daily_download"
+
+
 def test_taifex_invalid_live_and_reference_is_unavailable(monkeypatch):
     class Response:
         def raise_for_status(self):
