@@ -284,12 +284,26 @@ _SLOT_WATCH = {
 }
 
 
+def _looks_truncated(text: str) -> bool:
+    """True when source text ends mid-clause (e.g. 「…大漲1083」).
+
+    Appending 。 to such a fragment manufactures a half sentence; callers
+    must drop it instead of publishing it as a complete summary.
+    """
+    stripped = text.strip().rstrip("。！？.!?")
+    if not stripped:
+        return True
+    if re.search(r"(?:大漲|大跌|上漲|下跌|漲幅|跌幅|升至|降至)\d+(?:\.\d+)?$", stripped):
+        return True
+    return stripped[-1] in "、，：；「『（【·-–—/／"
+
+
 def _public_news_sentence(story: dict[str, Any]) -> str | None:
     summary = _complete_summary_sentence(str(story.get("summary") or ""), max_length=96)
     if summary:
         return summary
     headline = " ".join(str(story.get("title") or "").split())
-    if not headline or len(headline) > 96:
+    if not headline or len(headline) > 96 or _looks_truncated(headline):
         return None
     if headline[-1] not in "。！？.!?":
         headline += "。"
@@ -303,46 +317,39 @@ def _report_summary(
     quotes: list[dict[str, Any]] | None = None,
     snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """True market digest: indices/futures, statistics, risk, watch-next.
+    """One-sentence focus summary for the report header.
 
-    News is auxiliary only and never the sole/first content.
+    User spec (2026-12-21, #1299): the focus/summary is a single sentence
+    carrying the single most important item, not a multi-sentence digest
+    with a news tail.  Quote/statistics facts lead as clauses of that one
+    sentence; the selected story contributes at most one clause, and only
+    when it is a complete sentence (never a truncated fragment).
     """
-    sentences: list[str] = []
+    clauses: list[str] = []
     fact_refs: list[dict[str, Any]] = []
     observations = quotes if quotes is not None else ([quote] if quote else [])
     if observations:
-        lead = "；".join(str(o["text"]) for o in observations[:4]) + "。"
-        sentences.append(lead)
+        clauses.append("；".join(str(o["text"]).rstrip("。") for o in observations[:4]))
         fact_refs.extend({"kind": "quote", "ticker": o.get("ticker"), "date": o.get("observed_date")} for o in observations[:4])
-        moves = [float(o["change_percent"]) for o in observations if isinstance(o.get("change_percent"), (int, float))]
-        if moves:
-            avg = sum(moves) / len(moves)
-            if avg >= 1.5:
-                sentences.append("主要指數同步走強，風險偏好偏高，但急漲後追價波動放大。")
-            elif avg <= -1.5:
-                sentences.append("主要指數同步走弱，避險情緒升溫，先留意跌勢是否擴散。")
-            elif max(moves) - min(moves) >= 2:
-                sentences.append("指數表現分歧，族群輪動明顯，不宜只看單一指數判讀。")
-            else:
-                sentences.append("指數漲跌互見、幅度溫和，盤面以族群輪動為主。")
     stats_sentence = _statistics_sentence(snapshot or {}, market)
     if stats_sentence:
-        sentences.append(stats_sentence)
+        clauses.append(stats_sentence.rstrip("。"))
         fact_refs.append({"kind": "statistics", "date": target_day.isoformat() if target_day else None})
-    if sentences and slot in _SLOT_WATCH:
-        sentences.append(_SLOT_WATCH[slot])
-    if story and sentences:
+    if story:
         news_sentence = _public_news_sentence(story)
         if news_sentence:
             prefix = "新聞輔助（最近交易日參考）：" if story_day and target_day and story_day != target_day else "新聞輔助："
-            candidate = prefix + news_sentence
-            if len(" ".join([*sentences, candidate])) <= REPORT_SUMMARY_MAX_CHARS:
-                sentences.append(candidate)
-                fact_refs.append({"kind": "news", "story_id": _story_key(story), "date": story_day.isoformat() if story_day else None})
-    text = " ".join(sentences)
-    while len(text) > REPORT_SUMMARY_MAX_CHARS and len(sentences) > 1:
-        sentences.pop()
-        text = " ".join(sentences)
+            clauses.append(prefix + news_sentence.rstrip("。！？.!?"))
+            fact_refs.append({"kind": "news", "story_id": _story_key(story), "date": story_day.isoformat() if story_day else None})
+    if clauses and slot in _SLOT_WATCH:
+        clauses.append(_SLOT_WATCH[slot].rstrip("。"))
+    # Fit by dropping whole trailing clauses, never by cutting mid-sentence.
+    while len(clauses) > 1 and len("；".join(clauses)) + 1 > REPORT_SUMMARY_MAX_CHARS:
+        dropped = clauses.pop()
+        if dropped.startswith("新聞輔助"):
+            fact_refs = [ref for ref in fact_refs if ref.get("kind") != "news"]
+    sentences = ["；".join(clauses) + "。"] if clauses else []
+    text = sentences[0] if sentences else ""
     return {
         "schema_version": "report-summary-v1",
         "status": "ready" if text else "unavailable",
@@ -361,6 +368,8 @@ def _complete_summary_sentence(summary: str, *, max_length: int = 82) -> str | N
         return None
     pieces = [piece.strip() for piece in _SENTENCE_END.split(clean) if piece.strip()]
     candidate = pieces[0] if pieces else clean
+    if _looks_truncated(candidate):
+        return None
     if candidate[-1] not in "。！？.!?":
         candidate += "。"
     if len(candidate) > min(82, max_length):

@@ -102,6 +102,18 @@ _GENERIC_DETAIL_MARKERS = (
     "觀察主要市場是否出現持續、同步且可核對的價格變化",
     "持續核對公開資料",
     "等待相關市場價格與後續公開資料核對",
+    # Category templates from event_alerts._event_market_context: these
+    # describe a category, not the day's facts.  Treating them as specific
+    # detail let a generic policy template become points 2-3 of the report
+    # (2026-12-22 pre-open) instead of the fact-based quote theme.
+    "政策訊號可能改變供應鏈",
+    "可能連動出口導向、半導體",
+    "利率預期可能影響美元",
+    "通膨與就業數據會影響市場對利率",
+    "地緣事件可能推升避險",
+    "財報與展望可能改變",
+    "匯率干預或美元變化會改變",
+    "觀察費半、Nasdaq 與台股電子權值是否出現同步反應",
 )
 
 

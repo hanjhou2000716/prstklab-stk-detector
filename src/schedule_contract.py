@@ -24,11 +24,15 @@ TAIPEI = ZoneInfo(SCHEDULE_TIMEZONE)
 NEW_YORK = ZoneInfo("America/New_York")
 MAX_SCHEDULE_DELAY_SECONDS = 30 * 60
 MAX_CLOCK_SKEW_SECONDS = 5 * 60
-# Early-prepare window: external trigger may start up to 15 minutes
-# before the anchor so prepare/Pages finish by the anchor; Telegram
-# send waits until the anchor (scheduled_delivery). Without this,
-# triggering at the anchor guarantees 7-21 minute lateness.
-EARLY_PREPARE_SECONDS = 15 * 60
+# Early-prepare window: a trigger may start up to 30 minutes before the
+# anchor so prepare/Pages finish by the anchor; Telegram send waits until
+# the anchor (scheduled_delivery). Without this, triggering at the anchor
+# guarantees 7-21 minute lateness. 30 (not 15) because GitHub schedule
+# delivery itself is routinely delayed/dropped (2026-12-22: the 08:30
+# early cron never appeared and the external dispatch arrived at the
+# anchor), so a 30-minute backup cron plus the 15-minute cron gives two
+# chances to start prepare; anchor dedup prevents a second send.
+EARLY_PREPARE_SECONDS = 30 * 60
 CRON_JOB_ORG_DISPATCH_FIELD = "dispatch_unix"
 
 # Creator's 10:30 batch is a separate, non-Telegram content lane.  Preserve

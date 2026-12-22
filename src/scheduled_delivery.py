@@ -1644,8 +1644,10 @@ def prepare(
 def _wait_until_anchor(slot: str, slot_key: str | None) -> None:
     """Early-prepare runs finish before the anchor; hold Telegram until it.
 
-    Only waits when the anchor is in the near future (<=15 min), so manual
-    resends and late runs never sleep.
+    Only waits when the anchor is in the near future (<=35 min, covering
+    the 30-minute backup cron tier), so manual resends and late runs
+    never sleep.  A 15-minute cap would send a 30-minute-early run's
+    Telegram immediately instead of at the anchor.
     """
     try:
         parts = str(slot_key or "").split(":")
@@ -1656,7 +1658,7 @@ def _wait_until_anchor(slot: str, slot_key: str | None) -> None:
     except (ValueError, IndexError):
         return
     remaining = (anchor - datetime.now(UTC)).total_seconds()
-    if 0 < remaining <= 15 * 60:
+    if 0 < remaining <= 35 * 60:
         _time.sleep(remaining)
 
 

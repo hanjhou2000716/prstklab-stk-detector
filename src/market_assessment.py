@@ -139,7 +139,17 @@ def normalize_headline(event: dict[str, Any], fact: str | None = None) -> dict[s
     normalized = re.sub(r"供應鏈完全掌握在台灣手上", "供應鏈涵蓋台灣廠商", normalized)
     normalized = re.sub(r"\s+", " ", normalized).strip(" ｜|:：,，")
     normalized = normalized.rstrip("。！？.!?，,") + "。" if normalized else ""
-    complete = bool(normalized and _ACTION_RE.search(normalized) and len(normalized.rstrip("。")) >= 8)
+    # A source fragment ending mid-clause (「…大漲1083」) must not become a
+    # public fact by appending 。; mark it incomplete so quote-led themes win.
+    fragment_tail = bool(normalized) and (
+        re.search(r"(?:大漲|大跌|上漲|下跌|漲幅|跌幅|升至|降至)\d+(?:\.\d+)?$",
+                  normalized.rstrip("。"))
+        or normalized.rstrip("。")[-1] in "、，：；「『（【"
+    )
+    complete = bool(
+        normalized and not fragment_tail
+        and _ACTION_RE.search(normalized) and len(normalized.rstrip("。")) >= 8
+    )
     topic = classify_market_topic(event, normalized)
     return {
         "raw_title": raw_title,

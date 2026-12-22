@@ -27,8 +27,9 @@ def test_early_dispatch_15min_before_anchor_accepted():
     assert result["contract_status"] == "valid", result
 
 
-def test_dispatch_16min_before_anchor_rejected():
-    dispatch = datetime(2026, 12, 22, 5, 44, tzinfo=TAIPEI)
+def test_dispatch_31min_before_anchor_rejected():
+    # Early-prepare window widened to 30 minutes (2026-12-22 backup tier).
+    dispatch = datetime(2026, 12, 22, 5, 29, tzinfo=TAIPEI)
     result = _dispatch("morning", dispatch, dispatch)
     assert result["contract_status"] != "valid"
 

@@ -1876,9 +1876,12 @@ const renderBriefing = (briefing, generatedAt) => {
   const systemAnalysis = document.getElementById("briefing-morning-system-analysis");
   if (systemAnalysis) systemAnalysis.innerHTML = '<p class="empty">本輪沒有新的結構化晨報資料。</p>';
   if (!primaryObservations.length && !fixedObservations.length) { container.innerHTML = '<p class="empty">本次定時報資料暫時無法取得</p>' + sessionNewsEvidenceMarkup; return; }
-  const renderObservation = (item) => `<article class="briefing-observation"><h4>${escapeHtml(item.title || "公開市場觀察")}</h4><p><b>事件：</b>${escapeHtml(item.event || "公開資料更新中。")}</p><p><b>為何重要：</b>${escapeHtml(item.importance || "持續核對公開資料。")}</p><p><b>可能連動：</b>${escapeHtml(item.market_impact || "尚無足夠公開資料判定連動。")}</p><p><b>股市觀察：</b>${escapeHtml(item.watch || "觀察後續公開市場報價。")}</p>${item.data_as_of ? `<small class="briefing-source">資料日期：${escapeHtml(String(item.data_as_of).slice(0, 19).replace("T", " "))}</small>` : ""}${item.source_note ? `<small class="briefing-source">${escapeHtml(item.source_note)}</small>` : ""}</article>`;
+  const renderObservation = (item) => `<article class="briefing-observation"><h4>${escapeHtml(item.title || "公開市場觀察")}</h4><p><b>事件：</b>${String(item.event || "公開資料更新中。").split(/[；;\n]/).map((part) => part.trim()).filter(Boolean).map((part) => `<span class="briefing-fact-line">${escapeHtml(part)}</span>`).join("")}</p><p><b>為何重要：</b>${escapeHtml(item.importance || "持續核對公開資料。")}</p><p><b>可能連動：</b>${escapeHtml(item.market_impact || "尚無足夠公開資料判定連動。")}</p><p><b>股市觀察：</b>${escapeHtml(item.watch || "觀察後續公開市場報價。")}</p>${item.data_as_of ? `<small class="briefing-source">資料日期：${escapeHtml(String(item.data_as_of).slice(0, 19).replace("T", " "))}</small>` : ""}${item.source_note ? `<small class="briefing-source">${escapeHtml(item.source_note)}</small>` : ""}</article>`;
   const sections = [];
-  if (primaryObservations.length) sections.push(`<h3 class="briefing-subheading">本次重點主題</h3>${primaryObservations.map(renderObservation).join("")}`);
+  // The page-top alert card already renders the primary theme's points;
+  // repeating them under 本次重點主題 printed the same sentences twice.
+  // Only show it here when there are no fixed columns to fill the section.
+  if (primaryObservations.length && !fixedObservations.length) sections.push(`<h3 class="briefing-subheading">本次重點主題</h3>${primaryObservations.map(renderObservation).join("")}`);
   if (fixedObservations.length) sections.push(`<h3 class="briefing-subheading">市場固定專欄</h3>${fixedObservations.map(renderObservation).join("")}`);
   container.innerHTML = sections.join("") + sessionNewsEvidenceMarkup;
 };
@@ -1938,7 +1941,7 @@ const renderFixedBriefingColumns = (report) => {
   const container = document.getElementById("briefing-observations");
   const observations = Array.isArray(report?.observations) ? report.observations : [];
   if (!container || !observations.length) return;
-  const renderObservation = (item) => `<article class="briefing-observation"><h4>${escapeHtml(item.title || "市場固定專欄")}</h4><p><b>事件：</b>${escapeHtml(item.event || "公開資料更新中。")}</p><p><b>為何重要：</b>${escapeHtml(item.importance || "持續核對公開資料。")}</p><p><b>可能連動：</b>${escapeHtml(item.market_impact || "尚無足夠資料判定連動。")}</p><p><b>股市觀察：</b>${escapeHtml(item.watch || "觀察後續公開市場報價。")}</p>${item.data_as_of ? `<small class="briefing-source">資料日期：${escapeHtml(String(item.data_as_of).slice(0, 19).replace("T", " "))}</small>` : ""}${item.source_note ? `<small class="briefing-source">${escapeHtml(item.source_note)}</small>` : ""}</article>`;
+  const renderObservation = (item) => `<article class="briefing-observation"><h4>${escapeHtml(item.title || "市場固定專欄")}</h4><p><b>事件：</b>${String(item.event || "公開資料更新中。").split(/[；;\n]/).map((part) => part.trim()).filter(Boolean).map((part) => `<span class="briefing-fact-line">${escapeHtml(part)}</span>`).join("")}</p><p><b>為何重要：</b>${escapeHtml(item.importance || "持續核對公開資料。")}</p><p><b>可能連動：</b>${escapeHtml(item.market_impact || "尚無足夠資料判定連動。")}</p><p><b>股市觀察：</b>${escapeHtml(item.watch || "觀察後續公開市場報價。")}</p>${item.data_as_of ? `<small class="briefing-source">資料日期：${escapeHtml(String(item.data_as_of).slice(0, 19).replace("T", " "))}</small>` : ""}${item.source_note ? `<small class="briefing-source">${escapeHtml(item.source_note)}</small>` : ""}</article>`;
   // Compatibility entry point for older callers.  Replacement rendering is
   // idempotent; the live page renders the primary theme and fixed columns in
   // one pass via renderBriefing.
