@@ -142,7 +142,8 @@ def normalize_headline(event: dict[str, Any], fact: str | None = None) -> dict[s
     # A source fragment ending mid-clause (「…大漲1083」) must not become a
     # public fact by appending 。; mark it incomplete so quote-led themes win.
     fragment_tail = bool(normalized) and (
-        normalized.rstrip("。")[-1].isdigit()
+        re.search(r"(?:大漲|大跌|上漲|下跌|漲幅|跌幅|升至|降至)\d+(?:\.\d+)?$",
+                  normalized.rstrip("。"))
         or normalized.rstrip("。")[-1] in "、，：；「『（【"
     )
     complete = bool(

@@ -293,7 +293,7 @@ def _looks_truncated(text: str) -> bool:
     stripped = text.strip().rstrip("。！？.!?")
     if not stripped:
         return True
-    if stripped[-1].isdigit():
+    if re.search(r"(?:大漲|大跌|上漲|下跌|漲幅|跌幅|升至|降至)\d+(?:\.\d+)?$", stripped):
         return True
     return stripped[-1] in "、，：；「『（【·-–—/／"
 

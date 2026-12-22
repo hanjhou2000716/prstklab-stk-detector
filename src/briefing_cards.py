@@ -1982,7 +1982,9 @@ def _preview_event_titles(snapshot: dict[str, Any], limit: int = 1) -> list[str]
             # Never hard-cut a sentence into a half clause (「…大漲1083」):
             # an over-long or digit-ending fragment is skipped whole so a
             # shorter complete candidate can win instead.
-            if len(sentence) > 96 or sentence[-1].isdigit() or sentence[-1] in "、，：；「『（【":
+            if len(sentence) > 96 or re.search(
+                r"(?:大漲|大跌|上漲|下跌|漲幅|跌幅|升至|降至)\d+(?:\.\d+)?$", sentence
+            ) or sentence[-1] in "、，：；「『（【":
                 continue
             if any(sentence == existing for _s, _o, existing in candidates):
                 continue

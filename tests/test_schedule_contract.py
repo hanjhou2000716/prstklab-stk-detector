@@ -272,7 +272,7 @@ def test_future_schedule_anchor_beyond_early_window_is_rejected_instead_of_clamp
     result = validate_scheduled_context(
         slot="pre_open",
         scheduled_for_at="2026-09-28T08:45:00+08:00",
-        now=datetime(2026, 9, 28, 8, 29, 59, tzinfo=TAIPEI),
+        now=datetime(2026, 9, 28, 8, 14, 59, tzinfo=TAIPEI),  # 31m early: outside 30m window
         contract_version=EXPLICIT_TIMESTAMP_SCHEDULE_CONTRACT_VERSION,
         time_zone="Asia/Taipei",
     )
