@@ -136,4 +136,4 @@ def test_source_check_never_waits_past_scheduled_send():
     anchor = "2026-12-22T14:20:00+08:00"
     started = datetime(2026, 12, 22, 14, 5, tzinfo=TAIPEI).timestamp()
     window = preparation_window("post_close", anchor, started)
-    assert datetime.fromtimestamp(window.source_check_deadline, TAIPEI).isoformat() == anchor
+    assert datetime.fromtimestamp(window.source_check_deadline, TAIPEI).isoformat() == "2026-12-22T14:15:00+08:00"

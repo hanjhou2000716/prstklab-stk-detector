@@ -20,9 +20,9 @@ def test_post_close_window_keeps_revalidation_budget_after_source_check():
     window = preparation_window("post_close", anchor, started)
     assert datetime.fromtimestamp(window.first_attempt_deadline, TAIPEI).isoformat() == "2026-10-08T14:40:22+08:00"
     assert datetime.fromtimestamp(window.overall_deadline, TAIPEI).isoformat() == "2026-10-08T14:45:22+08:00"
-    # Source check ends at the scheduled send time, never anchor+20m
-    # (2026-12-22 post-close waited and sent 21 minutes late).
-    assert datetime.fromtimestamp(window.source_check_deadline, TAIPEI).isoformat() == "2026-10-08T14:20:00+08:00"
+    # Source check hard cutoff five minutes before the anchor
+    # (2026-12-23 post-close watch released 14:21, TG sent 14:26).
+    assert datetime.fromtimestamp(window.source_check_deadline, TAIPEI).isoformat() == "2026-10-08T14:15:00+08:00"
     assert window.overall_deadline > window.first_attempt_deadline
 
 

@@ -1084,6 +1084,50 @@ def _market_topics(items: dict[str, dict[str, Any]], events: list[dict[str, Any]
     return topics, dynamic
 
 
+def _is_verified_premarket_quote(quote: dict[str, Any], as_of: Any) -> bool:
+    """Bounded delayed-premarket qualification shared by display and gate.
+
+    CME quotes on Yahoo are exchange-delayed ~10-15 minutes. The display
+    layer accepted them inside a 60-minute window, but the quality gate
+    counted the same rows missing (generic qualification rejects delayed
+    bars), so a fully displayed us_premarket could still fail closed
+    (2026-12-23 21:00 report never sent).
+    """
+    if (
+        str(quote.get("freshness") or quote.get("data_status") or "").casefold()
+        not in {"live", "recent_close"}
+        or quote.get("stale_used") is True
+        or str(quote.get("session") or "").casefold().replace("-", "_").replace(" ", "_")
+        not in {"premarket", "pre_market", "pre"}
+        or _finite_number(quote.get("price")) is None
+        or _finite_number(quote.get("change_percent")) is None
+        or not str(quote.get("quote_source") or quote.get("source_label") or quote.get("source") or "").strip()
+    ):
+        return False
+    contract_basis = str(quote.get("contract_basis") or "").casefold()
+    contract_month = str(quote.get("contract_month") or "")
+    if contract_basis != "continuous_contract" and not re.fullmatch(r"\d{6}", contract_month):
+        return False
+    try:
+        observed = datetime.fromisoformat(str(quote.get("quote_time") or "").replace("Z", "+00:00"))
+        snapshot_time = datetime.fromisoformat(str(as_of).replace("Z", "+00:00"))
+        if observed.tzinfo is None or snapshot_time.tzinfo is None:
+            return False
+        new_york = ZoneInfo("America/New_York")
+        observed_et = observed.astimezone(new_york)
+        snapshot_day = snapshot_time.astimezone(new_york).date()
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if not (
+        observed_et.date() == snapshot_day
+        and (4 <= observed_et.hour < 9 or (observed_et.hour == 9 and observed_et.minute < 30))
+    ):
+        return False
+    if quote.get("quote_delayed") is True:
+        return timedelta(0) <= snapshot_time - observed <= timedelta(minutes=60)
+    return True
+
+
 def _scoped_quote_qualification(
     quote: dict[str, Any] | None, ticker: str, as_of: Any,
 ) -> dict[str, Any]:
@@ -1119,7 +1163,24 @@ def _scoped_quote_detail(
     item: dict[str, Any] | None, ticker: str, name: str, *, scope: str, as_of: Any = None,
 ) -> tuple[str, dict[str, Any], dict[str, Any] | None, dict[str, Any]]:
     row = item if isinstance(item, dict) else {}
-    qualification = _scoped_quote_qualification(row, ticker, as_of)
+    if ticker in {"S&P 500", "NASDAQ", "DJIA", "SOX"}:
+        # Same delayed-recent-close allowance the US display sections use;
+        # without it the quality gate counted displayed cash indices missing.
+        qualification = _quote_display_qualification(
+            row, ticker, allow_delayed_recent_close=True,
+        )
+    elif ticker in {"ES", "NQ", "YM"} and _is_verified_premarket_quote(row, as_of):
+        qualification = {
+            "verified": True, "routine_eligible": True, "alert_eligible": False,
+            "date": str(row.get("quote_time") or "")[:10],
+            "freshness": str(row.get("freshness") or "live").casefold(),
+            "price": _finite_number(row.get("price")),
+            "change": _finite_number(row.get("change")),
+            "change_percent": _finite_number(row.get("change_percent")),
+            "state": "verified_premarket",
+        }
+    else:
+        qualification = _scoped_quote_qualification(row, ticker, as_of)
     price = qualification["price"]
     change = qualification["change_percent"]
     point_change = qualification["change"]
@@ -1397,44 +1458,7 @@ def _scoped_morning_analysis(
         }
 
         def is_verified_premarket_quote(quote: dict[str, Any]) -> bool:
-            if (
-                str(quote.get("freshness") or quote.get("data_status") or "").casefold()
-                not in {"live", "recent_close"}
-                or quote.get("stale_used") is True
-                or str(quote.get("session") or "").casefold().replace("-", "_").replace(" ", "_") not in {"premarket", "pre_market", "pre"}
-                or _finite_number(quote.get("price")) is None
-                or _finite_number(quote.get("change_percent")) is None
-                or not str(quote.get("quote_source") or quote.get("source_label") or quote.get("source") or "").strip()
-            ):
-                return False
-            contract_basis = str(quote.get("contract_basis") or "").casefold()
-            contract_month = str(quote.get("contract_month") or "")
-            if contract_basis != "continuous_contract" and not re.fullmatch(r"\d{6}", contract_month):
-                return False
-            raw_time = str(quote.get("quote_time") or "")
-            try:
-                observed = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
-                snapshot_time = datetime.fromisoformat(str(as_of).replace("Z", "+00:00"))
-                if observed.tzinfo is None or snapshot_time.tzinfo is None:
-                    return False
-                new_york = ZoneInfo("America/New_York")
-                observed = observed.astimezone(new_york)
-                snapshot_day = snapshot_time.astimezone(new_york).date()
-            except (TypeError, ValueError, OverflowError):
-                return False
-            if not (
-                observed.date() == snapshot_day
-                and (4 <= observed.hour < 9 or (observed.hour == 9 and observed.minute < 30))
-            ):
-                return False
-            # CME quotes on Yahoo are exchange-delayed ~10-15 minutes, so a
-            # strict live gate hid ES/NQ/YM every premarket. Accept a delayed
-            # bar only inside a bounded window; the row is labelled delayed
-            # with its timestamp and stays alert-ineligible upstream.
-            if quote.get("quote_delayed") is True:
-                age = snapshot_time - observed
-                return timedelta(0) <= age <= timedelta(minutes=60)
-            return True
+            return _is_verified_premarket_quote(quote, as_of)
 
         futures_names = {
             "ES": "ES（S&P 500 指數期貨）",
