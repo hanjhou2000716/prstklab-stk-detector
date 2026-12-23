@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "market_snapshot_id": "06b0edc8ef8c0eb6",
-  "snapshot_id": "news-4a32a7983c12fa97",
+  "market_snapshot_id": "979ef4d0da60a7c3",
+  "snapshot_id": "news-fd81f4113177e93e",
   "provider_registry": [
     {
       "provider_id": "twse",
@@ -526,6 +526,100 @@
           "ranking_score": 140
         },
         {
+          "story_id": "news-2d680b16ddd8b814feef",
+          "provider": "yahoo_finance",
+          "provider_name": "Yahoo Taiwan Finance",
+          "source_tier": "market",
+          "authority_tier": "market",
+          "title": "美國AI資料中心掀「北漂潮」！ 科技巨頭搶進加拿大 2大城市卻急踩煞車",
+          "raw_title": "美國AI資料中心掀「北漂潮」！ 科技巨頭搶進加拿大 2大城市卻急踩煞車",
+          "normalized_fact": "美國AI資料中心建設面臨電力供應瓶頸與社區反對聲浪，愈來愈多開發商開始將投資目光轉向加拿大，尋求新的擴張空間。加拿大憑藉土地廣闊、能源資源豐富及租稅優惠，吸引Meta、微軟及Anthropic等科技業。",
+          "market_topic": "energy_geopolitics",
+          "actor_role": "",
+          "actor_name": "",
+          "headline_actor": "",
+          "byline_removed": false,
+          "publisher_removed": false,
+          "normalization_ruleset": "market_headline_normalizer_v1",
+          "normalization_complete": true,
+          "summary": "美國AI資料中心建設面臨電力供應瓶頸與社區反對聲浪，愈來愈多開發商開始將投資目光轉向加拿大，尋求新的擴張空間。加拿大憑藉土地廣闊、能源資源豐富及租稅優惠，吸引Meta、微軟及Anthropic等科技業",
+          "description": "",
+          "canonical_url": "https://tw.stock.yahoo.com/news/%E7%BE%8E%E5%9C%8Bai%E8%B3%87%E6%96%99%E4%B8%AD%E5%BF%83%E6%8E%80-%E5%8C%97%E6%BC%82%E6%BD%AE-%E7%A7%91%E6%8A%80%E5%B7%A8%E9%A0%AD%E6%90%B6%E9%80%B2%E5%8A%A0%E6%8B%BF%E5%A4%A7-2%E5%A4%A7%E5%9F%8E%E5%B8%82%E5%8D%BB%E6%80%A5%E8%B8%A9%E7%85%9E%E8%BB%8A-132842705.html",
+          "url": "https://tw.stock.yahoo.com/news/%E7%BE%8E%E5%9C%8Bai%E8%B3%87%E6%96%99%E4%B8%AD%E5%BF%83%E6%8E%80-%E5%8C%97%E6%BC%82%E6%BD%AE-%E7%A7%91%E6%8A%80%E5%B7%A8%E9%A0%AD%E6%90%B6%E9%80%B2%E5%8A%A0%E6%8B%BF%E5%A4%A7-2%E5%A4%A7%E5%9F%8E%E5%B8%82%E5%8D%BB%E6%80%A5%E8%B8%A9%E7%85%9E%E8%BB%8A-132842705.html",
+          "published_at": "2026-12-23T13:28:42+00:00",
+          "publication_time_supplied": true,
+          "publication_time_invalid": false,
+          "date_eligibility_status": "current",
+          "date_eligibility_reason": "",
+          "publication_age_trading_sessions": 1,
+          "published_local_date": "2026-12-23",
+          "market": "taiwan",
+          "market_compatible": true,
+          "tickers": [],
+          "entities": [],
+          "sectors": [],
+          "topics": [
+            "ai"
+          ],
+          "event_classification": {
+            "schema_version": "1.0",
+            "classifier": "src.event_classifier.classify_event_fields",
+            "category": "energy",
+            "reason": "energy_subject_action",
+            "matched_terms": [
+              "能源",
+              "供應"
+            ],
+            "decision_value_eligible": true,
+            "classification_evidence": [
+              "能源",
+              "供應"
+            ],
+            "matched_subject": "能源",
+            "matched_action": "供應",
+            "matched_market_object": "能源",
+            "input_fields": [
+              "description",
+              "summary",
+              "title"
+            ]
+          },
+          "relevance_reasons": [
+            "market:cross_market",
+            "market:taiwan"
+          ],
+          "freshness": "published",
+          "dedupe_key": "美國ai資料中心建設面臨電力供應瓶頸與社區反對聲浪愈來愈多開發商開始將投資目光轉向加拿大尋求新的擴張空間加拿大憑藉土地廣闊能源資源豐富及租稅優惠吸引meta微軟及anthropic等科技業",
+          "event_cluster_key": "event-aa50691511074683ae64",
+          "published_time_bucket": "2026-12-23T13:00:00+00:00",
+          "public_safe": true,
+          "public_news_eligible": true,
+          "decision_value_eligible": true,
+          "classification_evidence": [
+            "能源",
+            "供應"
+          ],
+          "matched_subject": "能源",
+          "matched_action": "供應",
+          "matched_market_object": "能源",
+          "decision_value_class": "energy",
+          "quality_flags": [],
+          "eligibility_reasons": [
+            "public_market_news_gate"
+          ],
+          "exclusion_reason": null,
+          "source": "Yahoo Taiwan Finance",
+          "evidence_state": "observation",
+          "confirmation_required": true,
+          "selection_lane": "current",
+          "inventory_used": false,
+          "inventory_age_trading_sessions": null,
+          "inventory_saved_at": null,
+          "eligibility_ruleset": "public_market_news_gate_v2",
+          "relevance_class": "contextual",
+          "ranking_score": 130
+        },
+        {
           "story_id": "news-e61c0f526151e75dbc2f",
           "provider": "google_news",
           "provider_name": "Google News",
@@ -785,99 +879,6 @@
           "dedupe_key": "中科再添137億投資ai算力中心進駐虎尾園區半導體供應鏈再擴大產業工商時報",
           "event_cluster_key": "event-c193a29e62ed20f0ad8f",
           "published_time_bucket": "2026-12-23T12:00:00+00:00",
-          "public_safe": true,
-          "public_news_eligible": true,
-          "decision_value_eligible": true,
-          "classification_evidence": [
-            "ai",
-            "供應"
-          ],
-          "matched_subject": "ai",
-          "matched_action": "供應",
-          "matched_market_object": "ai",
-          "decision_value_class": "semiconductor_ai",
-          "quality_flags": [],
-          "eligibility_reasons": [
-            "public_market_news_gate"
-          ],
-          "exclusion_reason": null,
-          "source": "Google News｜台股線索",
-          "evidence_state": "observation",
-          "confirmation_required": true,
-          "selection_lane": "current",
-          "inventory_used": false,
-          "inventory_age_trading_sessions": null,
-          "inventory_saved_at": null,
-          "eligibility_ruleset": "public_market_news_gate_v2",
-          "relevance_class": "contextual",
-          "ranking_score": 115
-        },
-        {
-          "story_id": "news-94199d4aefe3d0947849",
-          "provider": "google_news",
-          "provider_name": "Google News",
-          "source_tier": "discovery",
-          "authority_tier": "discovery",
-          "title": "AI供應鏈殺聲隆隆！智邦、力旺、新代3檔摔跌停 信驊慘殺1110元、南電與台燿重挫逾8% - Yahoo股市",
-          "raw_title": "AI供應鏈殺聲隆隆！智邦、力旺、新代3檔摔跌停 信驊慘殺1110元、南電與台燿重挫逾8% - Yahoo股市",
-          "normalized_fact": "AI供應鏈殺聲隆隆，智邦、力旺、新代3檔摔跌停 信驊慘殺1110元、南電與台燿重挫逾8% Yahoo股市。",
-          "market_topic": "semiconductor_ai",
-          "actor_role": "",
-          "actor_name": "",
-          "headline_actor": "",
-          "byline_removed": false,
-          "publisher_removed": false,
-          "normalization_ruleset": "market_headline_normalizer_v1",
-          "normalization_complete": true,
-          "summary": "AI供應鏈殺聲隆隆！智邦、力旺、新代3檔摔跌停 信驊慘殺1110元、南電與台燿重挫逾8% Yahoo股市",
-          "description": "",
-          "canonical_url": "https://news.google.com/rss/articles/CBMi8gJBVV95cUxNOEhJdkVzWS1vd0RkTVNhTGszejZuVkZtd0kzVmZwSUVpM1VINlhfMENfb2NrN2cxRWZvLTFReGdEVkUwd3ktWGRWeEx1NXhnVHR6T25JblpuX3pqRm80UlFiVHEzYy1FWERoS3V5SlVncUliN05OcV91VFBHaFhLdWZfcGFNS3o5SnF5UGJOUmZzRTYyNnpST0RBRGprOVJXSms5Tm5HcUYyai05YTJoMWVFMFZpN1N1NU1ldFJJVjRKOWs2Vk9ZQU9uV3plSDJPeVJlcmd3LUR2SVF2WmZQZ3Ixb19Help6NU9jWjNYbnZ4X3JWMXp4MHg0NzRSVGNyVFpSOWJuZ25BVTd6ekNpY2J5alNEazZVbm1HVlJ3X0czTUsxQnNQWDhkeEk0RjFsVVRQOVo4cXlteU9KY0NDQV8wdzA5LWNfaDVQNkpydloybTJFcVZLRDVIZC1KNFl1emY2c0lPNzBzVTJqNWhzTGJR",
-          "url": "https://news.google.com/rss/articles/CBMi8gJBVV95cUxNOEhJdkVzWS1vd0RkTVNhTGszejZuVkZtd0kzVmZwSUVpM1VINlhfMENfb2NrN2cxRWZvLTFReGdEVkUwd3ktWGRWeEx1NXhnVHR6T25JblpuX3pqRm80UlFiVHEzYy1FWERoS3V5SlVncUliN05OcV91VFBHaFhLdWZfcGFNS3o5SnF5UGJOUmZzRTYyNnpST0RBRGprOVJXSms5Tm5HcUYyai05YTJoMWVFMFZpN1N1NU1ldFJJVjRKOWs2Vk9ZQU9uV3plSDJPeVJlcmd3LUR2SVF2WmZQZ3Ixb19Help6NU9jWjNYbnZ4X3JWMXp4MHg0NzRSVGNyVFpSOWJuZ25BVTd6ekNpY2J5alNEazZVbm1HVlJ3X0czTUsxQnNQWDhkeEk0RjFsVVRQOVo4cXlteU9KY0NDQV8wdzA5LWNfaDVQNkpydloybTJFcVZLRDVIZC1KNFl1emY2c0lPNzBzVTJqNWhzTGJR",
-          "published_at": "2026-12-23T01:57:49+00:00",
-          "publication_time_supplied": true,
-          "publication_time_invalid": false,
-          "date_eligibility_status": "current",
-          "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 1,
-          "published_local_date": "2026-12-23",
-          "market": "taiwan",
-          "market_compatible": true,
-          "tickers": [],
-          "entities": [],
-          "sectors": [],
-          "topics": [
-            "ai"
-          ],
-          "event_classification": {
-            "schema_version": "1.0",
-            "classifier": "src.event_classifier.classify_event_fields",
-            "category": "semiconductor",
-            "reason": "semiconductor_subject_action",
-            "matched_terms": [
-              "ai",
-              "供應"
-            ],
-            "decision_value_eligible": true,
-            "classification_evidence": [
-              "ai",
-              "供應"
-            ],
-            "matched_subject": "ai",
-            "matched_action": "供應",
-            "matched_market_object": "ai",
-            "input_fields": [
-              "description",
-              "summary",
-              "title"
-            ]
-          },
-          "relevance_reasons": [
-            "market:taiwan"
-          ],
-          "freshness": "published",
-          "dedupe_key": "ai供應鏈殺聲隆隆智邦力旺新代3檔摔跌停信驊慘殺1110元南電與台燿重挫逾8yahoo股市",
-          "event_cluster_key": "event-bccc0a2b1100de4739d3",
-          "published_time_bucket": "2026-12-23T01:00:00+00:00",
           "public_safe": true,
           "public_news_eligible": true,
           "decision_value_eligible": true,
@@ -997,6 +998,100 @@
           "ranking_score": 140
         },
         {
+          "story_id": "news-2d680b16ddd8b814feef",
+          "provider": "yahoo_finance",
+          "provider_name": "Yahoo Taiwan Finance",
+          "source_tier": "market",
+          "authority_tier": "market",
+          "title": "美國AI資料中心掀「北漂潮」！ 科技巨頭搶進加拿大 2大城市卻急踩煞車",
+          "raw_title": "美國AI資料中心掀「北漂潮」！ 科技巨頭搶進加拿大 2大城市卻急踩煞車",
+          "normalized_fact": "美國AI資料中心建設面臨電力供應瓶頸與社區反對聲浪，愈來愈多開發商開始將投資目光轉向加拿大，尋求新的擴張空間。加拿大憑藉土地廣闊、能源資源豐富及租稅優惠，吸引Meta、微軟及Anthropic等科技業。",
+          "market_topic": "energy_geopolitics",
+          "actor_role": "",
+          "actor_name": "",
+          "headline_actor": "",
+          "byline_removed": false,
+          "publisher_removed": false,
+          "normalization_ruleset": "market_headline_normalizer_v1",
+          "normalization_complete": true,
+          "summary": "美國AI資料中心建設面臨電力供應瓶頸與社區反對聲浪，愈來愈多開發商開始將投資目光轉向加拿大，尋求新的擴張空間。加拿大憑藉土地廣闊、能源資源豐富及租稅優惠，吸引Meta、微軟及Anthropic等科技業",
+          "description": "",
+          "canonical_url": "https://tw.stock.yahoo.com/news/%E7%BE%8E%E5%9C%8Bai%E8%B3%87%E6%96%99%E4%B8%AD%E5%BF%83%E6%8E%80-%E5%8C%97%E6%BC%82%E6%BD%AE-%E7%A7%91%E6%8A%80%E5%B7%A8%E9%A0%AD%E6%90%B6%E9%80%B2%E5%8A%A0%E6%8B%BF%E5%A4%A7-2%E5%A4%A7%E5%9F%8E%E5%B8%82%E5%8D%BB%E6%80%A5%E8%B8%A9%E7%85%9E%E8%BB%8A-132842705.html",
+          "url": "https://tw.stock.yahoo.com/news/%E7%BE%8E%E5%9C%8Bai%E8%B3%87%E6%96%99%E4%B8%AD%E5%BF%83%E6%8E%80-%E5%8C%97%E6%BC%82%E6%BD%AE-%E7%A7%91%E6%8A%80%E5%B7%A8%E9%A0%AD%E6%90%B6%E9%80%B2%E5%8A%A0%E6%8B%BF%E5%A4%A7-2%E5%A4%A7%E5%9F%8E%E5%B8%82%E5%8D%BB%E6%80%A5%E8%B8%A9%E7%85%9E%E8%BB%8A-132842705.html",
+          "published_at": "2026-12-23T13:28:42+00:00",
+          "publication_time_supplied": true,
+          "publication_time_invalid": false,
+          "date_eligibility_status": "current",
+          "date_eligibility_reason": "",
+          "publication_age_trading_sessions": 1,
+          "published_local_date": "2026-12-23",
+          "market": "taiwan",
+          "market_compatible": true,
+          "tickers": [],
+          "entities": [],
+          "sectors": [],
+          "topics": [
+            "ai"
+          ],
+          "event_classification": {
+            "schema_version": "1.0",
+            "classifier": "src.event_classifier.classify_event_fields",
+            "category": "energy",
+            "reason": "energy_subject_action",
+            "matched_terms": [
+              "能源",
+              "供應"
+            ],
+            "decision_value_eligible": true,
+            "classification_evidence": [
+              "能源",
+              "供應"
+            ],
+            "matched_subject": "能源",
+            "matched_action": "供應",
+            "matched_market_object": "能源",
+            "input_fields": [
+              "description",
+              "summary",
+              "title"
+            ]
+          },
+          "relevance_reasons": [
+            "market:cross_market",
+            "market:taiwan"
+          ],
+          "freshness": "published",
+          "dedupe_key": "美國ai資料中心建設面臨電力供應瓶頸與社區反對聲浪愈來愈多開發商開始將投資目光轉向加拿大尋求新的擴張空間加拿大憑藉土地廣闊能源資源豐富及租稅優惠吸引meta微軟及anthropic等科技業",
+          "event_cluster_key": "event-aa50691511074683ae64",
+          "published_time_bucket": "2026-12-23T13:00:00+00:00",
+          "public_safe": true,
+          "public_news_eligible": true,
+          "decision_value_eligible": true,
+          "classification_evidence": [
+            "能源",
+            "供應"
+          ],
+          "matched_subject": "能源",
+          "matched_action": "供應",
+          "matched_market_object": "能源",
+          "decision_value_class": "energy",
+          "quality_flags": [],
+          "eligibility_reasons": [
+            "public_market_news_gate"
+          ],
+          "exclusion_reason": null,
+          "source": "Yahoo Taiwan Finance",
+          "evidence_state": "observation",
+          "confirmation_required": true,
+          "selection_lane": "current",
+          "inventory_used": false,
+          "inventory_age_trading_sessions": null,
+          "inventory_saved_at": null,
+          "eligibility_ruleset": "public_market_news_gate_v2",
+          "relevance_class": "contextual",
+          "ranking_score": 130
+        },
+        {
           "story_id": "news-e61c0f526151e75dbc2f",
           "provider": "google_news",
           "provider_name": "Google News",
@@ -1377,14 +1472,14 @@
           "ranking_score": 115
         },
         {
-          "story_id": "news-b6e69414b0f46e7369a3",
+          "story_id": "news-b1c274c514e79227f697",
           "provider": "google_news",
           "provider_name": "Google News",
           "source_tier": "discovery",
           "authority_tier": "discovery",
-          "title": "強化供應鏈韌性！葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 - 太報 TaiSounds",
-          "raw_title": "強化供應鏈韌性！葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 - 太報 TaiSounds",
-          "normalized_fact": "強化供應鏈韌性，葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 太報 TaiSounds。",
+          "title": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 - DIGITIMES",
+          "raw_title": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 - DIGITIMES",
+          "normalized_fact": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 DIGITIMES。",
           "market_topic": "semiconductor_ai",
           "actor_role": "",
           "actor_name": "",
@@ -1393,21 +1488,24 @@
           "publisher_removed": false,
           "normalization_ruleset": "market_headline_normalizer_v1",
           "normalization_complete": true,
-          "summary": "強化供應鏈韌性！葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 太報 TaiSounds",
+          "summary": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 DIGITIMES",
           "description": "",
-          "canonical_url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5XanRHcnBXaUllbklYcERVOTRBOURaeWZvVjZzamFQMHhRczEzaVNyQ2xOT3pGdlRhb1NHeGJzYVR1aHgtc3Q0Nm5xWWpKOW9ONnctNnZXdlNzalJy",
-          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5XanRHcnBXaUllbklYcERVOTRBOURaeWZvVjZzamFQMHhRczEzaVNyQ2xOT3pGdlRhb1NHeGJzYVR1aHgtc3Q0Nm5xWWpKOW9ONnctNnZXdlNzalJy",
-          "published_at": "2026-12-23T07:47:22+00:00",
+          "canonical_url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5mcmZaRVJtN3Y2Sk9JQXdXcF9rSmZsWkJpakw0UjZPckRsYW5wMThLZjJONGh5MjhONWNHMnE3RzBwbWh3U2NrbkVOVmUxRVNFQkQzblNpVC1ZLTRzYWVNYXRPeGdYYU9PamlqXzVNNGNDRmFRNkxuNnRuVUE",
+          "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5mcmZaRVJtN3Y2Sk9JQXdXcF9rSmZsWkJpakw0UjZPckRsYW5wMThLZjJONGh5MjhONWNHMnE3RzBwbWh3U2NrbkVOVmUxRVNFQkQzblNpVC1ZLTRzYWVNYXRPeGdYYU9PamlqXzVNNGNDRmFRNkxuNnRuVUE",
+          "published_at": "2026-12-22T04:40:47+00:00",
           "publication_time_supplied": true,
           "publication_time_invalid": false,
-          "date_eligibility_status": "current",
+          "date_eligibility_status": "recent_reference",
           "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 1,
-          "published_local_date": "2026-12-23",
+          "publication_age_trading_sessions": 2,
+          "published_local_date": "2026-12-22",
           "market": "taiwan",
           "market_compatible": true,
           "tickers": [],
-          "entities": [],
+          "entities": [
+            "2330",
+            "TSM"
+          ],
           "sectors": [],
           "topics": [
             "semiconductor"
@@ -1418,17 +1516,17 @@
             "category": "semiconductor",
             "reason": "semiconductor_subject_action",
             "matched_terms": [
-              "半導體",
+              "台積電",
               "供應"
             ],
             "decision_value_eligible": true,
             "classification_evidence": [
-              "半導體",
+              "台積電",
               "供應"
             ],
-            "matched_subject": "半導體",
+            "matched_subject": "台積電",
             "matched_action": "供應",
-            "matched_market_object": "半導體",
+            "matched_market_object": "台積電",
             "input_fields": [
               "description",
               "summary",
@@ -1436,22 +1534,25 @@
             ]
           },
           "relevance_reasons": [
+            "market:cross_market",
+            "tracked_ticker:2330",
+            "tracked_ticker:TSM",
             "market:taiwan"
           ],
           "freshness": "published",
-          "dedupe_key": "強化供應鏈韌性葉俊顯推動玻纖布光阻劑關鍵半導體材料在地化財經焦點太報taisounds",
-          "event_cluster_key": "event-517b6bd1d7b01cc049fc",
-          "published_time_bucket": "2026-12-23T07:00:00+00:00",
+          "dedupe_key": "4q26全球電子產業供應鏈觀察半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效digitimes",
+          "event_cluster_key": "event-0437d0213e4cc04abf7a",
+          "published_time_bucket": "2026-12-22T04:00:00+00:00",
           "public_safe": true,
           "public_news_eligible": true,
           "decision_value_eligible": true,
           "classification_evidence": [
-            "半導體",
+            "台積電",
             "供應"
           ],
-          "matched_subject": "半導體",
+          "matched_subject": "台積電",
           "matched_action": "供應",
-          "matched_market_object": "半導體",
+          "matched_market_object": "台積電",
           "decision_value_class": "semiconductor_ai",
           "quality_flags": [],
           "eligibility_reasons": [
@@ -1467,7 +1568,7 @@
           "inventory_saved_at": null,
           "eligibility_ruleset": "public_market_news_gate_v2",
           "relevance_class": "contextual",
-          "ranking_score": 115
+          "ranking_score": 125
         },
         {
           "story_id": "news-1da4606fa5143f437e81",
@@ -2943,6 +3044,99 @@
           "ranking_score": 30
         },
         {
+          "story_id": "news-b6e69414b0f46e7369a3",
+          "provider": "google_news",
+          "provider_name": "Google News",
+          "source_tier": "discovery",
+          "authority_tier": "discovery",
+          "title": "強化供應鏈韌性！葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 - 太報 TaiSounds",
+          "raw_title": "強化供應鏈韌性！葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 - 太報 TaiSounds",
+          "normalized_fact": "強化供應鏈韌性，葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 太報 TaiSounds。",
+          "market_topic": "semiconductor_ai",
+          "actor_role": "",
+          "actor_name": "",
+          "headline_actor": "",
+          "byline_removed": false,
+          "publisher_removed": false,
+          "normalization_ruleset": "market_headline_normalizer_v1",
+          "normalization_complete": true,
+          "summary": "強化供應鏈韌性！葉俊顯：推動玻纖布、光阻劑關鍵半導體材料在地化| 財經焦點 太報 TaiSounds",
+          "description": "",
+          "canonical_url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5XanRHcnBXaUllbklYcERVOTRBOURaeWZvVjZzamFQMHhRczEzaVNyQ2xOT3pGdlRhb1NHeGJzYVR1aHgtc3Q0Nm5xWWpKOW9ONnctNnZXdlNzalJy",
+          "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE5XanRHcnBXaUllbklYcERVOTRBOURaeWZvVjZzamFQMHhRczEzaVNyQ2xOT3pGdlRhb1NHeGJzYVR1aHgtc3Q0Nm5xWWpKOW9ONnctNnZXdlNzalJy",
+          "published_at": "2026-12-23T07:47:22+00:00",
+          "publication_time_supplied": true,
+          "publication_time_invalid": false,
+          "date_eligibility_status": "current",
+          "date_eligibility_reason": "",
+          "publication_age_trading_sessions": 1,
+          "published_local_date": "2026-12-23",
+          "market": "taiwan",
+          "market_compatible": true,
+          "tickers": [],
+          "entities": [],
+          "sectors": [],
+          "topics": [
+            "semiconductor"
+          ],
+          "event_classification": {
+            "schema_version": "1.0",
+            "classifier": "src.event_classifier.classify_event_fields",
+            "category": "semiconductor",
+            "reason": "semiconductor_subject_action",
+            "matched_terms": [
+              "半導體",
+              "供應"
+            ],
+            "decision_value_eligible": true,
+            "classification_evidence": [
+              "半導體",
+              "供應"
+            ],
+            "matched_subject": "半導體",
+            "matched_action": "供應",
+            "matched_market_object": "半導體",
+            "input_fields": [
+              "description",
+              "summary",
+              "title"
+            ]
+          },
+          "relevance_reasons": [
+            "market:taiwan"
+          ],
+          "freshness": "published",
+          "dedupe_key": "強化供應鏈韌性葉俊顯推動玻纖布光阻劑關鍵半導體材料在地化財經焦點太報taisounds",
+          "event_cluster_key": "event-517b6bd1d7b01cc049fc",
+          "published_time_bucket": "2026-12-23T07:00:00+00:00",
+          "public_safe": true,
+          "public_news_eligible": true,
+          "decision_value_eligible": true,
+          "classification_evidence": [
+            "半導體",
+            "供應"
+          ],
+          "matched_subject": "半導體",
+          "matched_action": "供應",
+          "matched_market_object": "半導體",
+          "decision_value_class": "semiconductor_ai",
+          "quality_flags": [],
+          "eligibility_reasons": [
+            "public_market_news_gate"
+          ],
+          "exclusion_reason": null,
+          "source": "Google News｜台股線索",
+          "evidence_state": "observation",
+          "confirmation_required": true,
+          "selection_lane": "inventory",
+          "inventory_used": true,
+          "inventory_age_trading_sessions": 1,
+          "inventory_saved_at": "2026-12-23T13:45:49.721898+00:00",
+          "eligibility_ruleset": "public_market_news_gate_v2",
+          "relevance_class": "contextual",
+          "ranking_score": 15
+        },
+        {
           "story_id": "news-f609117afd5245880449",
           "provider": "google_news",
           "provider_name": "Google News",
@@ -3034,93 +3228,6 @@
           "eligibility_ruleset": "public_market_news_gate_v2",
           "relevance_class": "contextual",
           "ranking_score": 15
-        },
-        {
-          "story_id": "news-ab6eec726e604de82ff1",
-          "provider": "anue",
-          "provider_name": "Anue",
-          "source_tier": "market",
-          "authority_tier": "market",
-          "title": "台股攻4萬倒數！反攻行情誰領軍？",
-          "raw_title": "台股攻4萬倒數！反攻行情誰領軍？",
-          "normalized_fact": "台股開高走高大漲1083.31點，收39520.69點、成交7249.96億，外資買超472.15億，三大法人合計買超602.88億。 台積電、鴻海、聯發科領漲；資安、AI系統整合與工業電腦族群走強，中華資安、關貿、立端等攻上漲停。",
-          "market_topic": "semiconductor_ai",
-          "actor_role": "",
-          "actor_name": "",
-          "headline_actor": "",
-          "byline_removed": false,
-          "publisher_removed": false,
-          "normalization_ruleset": "market_headline_normalizer_v1",
-          "normalization_complete": true,
-          "summary": "台股開高走高大漲1083.31點，收39520.69點、成交7249.96億，外資買超472.15億，三大法人合計買超602.88億。 台積電、鴻海、聯發科領漲；資安、AI系統整合與工業電腦族群走強，中華資安、關貿、立端等攻上漲停。",
-          "description": "",
-          "canonical_url": "https://news.cnyes.com/news/id/6700550",
-          "url": "https://news.cnyes.com/news/id/6700550",
-          "published_at": "2026-12-21T09:35:46+00:00",
-          "publication_time_supplied": true,
-          "publication_time_invalid": false,
-          "date_eligibility_status": "recent_reference",
-          "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 3,
-          "published_local_date": "2026-12-21",
-          "market": "taiwan",
-          "market_compatible": true,
-          "tickers": [],
-          "entities": [
-            "TAIEX"
-          ],
-          "sectors": [],
-          "topics": [],
-          "event_classification": {
-            "schema_version": "1.0",
-            "classifier": "src.event_classifier.classify_event_fields",
-            "category": null,
-            "reason": "keyword_no_match",
-            "matched_terms": [],
-            "decision_value_eligible": false,
-            "classification_evidence": [],
-            "matched_subject": "",
-            "matched_action": "",
-            "matched_market_object": "",
-            "input_fields": [
-              "description",
-              "summary",
-              "title"
-            ]
-          },
-          "relevance_reasons": [
-            "tracked_ticker:2330",
-            "tracked_ticker:TSM",
-            "active_event:ai",
-            "market:taiwan"
-          ],
-          "freshness": "published",
-          "dedupe_key": "台股開高走高大漲108331點收3952069點成交724996億外資買超47215億三大法人合計買超60288億台積電鴻海聯發科領漲資安ai系統整合與工業電腦族群走強中華資安關貿立端等攻上漲停",
-          "event_cluster_key": "",
-          "published_time_bucket": "2026-12-21T09:00:00+00:00",
-          "public_safe": true,
-          "public_news_eligible": true,
-          "decision_value_eligible": true,
-          "classification_evidence": [],
-          "matched_subject": "",
-          "matched_action": "",
-          "matched_market_object": "",
-          "decision_value_class": "market_context",
-          "quality_flags": [],
-          "eligibility_reasons": [
-            "public_market_news_gate"
-          ],
-          "exclusion_reason": null,
-          "source": "鉅亨網｜持股關聯",
-          "evidence_state": "observation",
-          "confirmation_required": true,
-          "selection_lane": "inventory",
-          "inventory_used": true,
-          "inventory_age_trading_sessions": 3,
-          "inventory_saved_at": "2026-12-21T16:15:17.171270+00:00",
-          "eligibility_ruleset": "public_market_news_gate_v2",
-          "relevance_class": "contextual",
-          "ranking_score": 39
         },
         {
           "story_id": "news-1e79ada1d54c98793744",
@@ -4512,105 +4619,6 @@
           "eligibility_ruleset": "public_market_news_gate_v2",
           "relevance_class": "contextual",
           "ranking_score": 22
-        },
-        {
-          "story_id": "news-b1c274c514e79227f697",
-          "provider": "google_news",
-          "provider_name": "Google News",
-          "source_tier": "discovery",
-          "authority_tier": "discovery",
-          "title": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 - DIGITIMES",
-          "raw_title": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 - DIGITIMES",
-          "normalized_fact": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 DIGITIMES。",
-          "market_topic": "semiconductor_ai",
-          "actor_role": "",
-          "actor_name": "",
-          "headline_actor": "",
-          "byline_removed": false,
-          "publisher_removed": false,
-          "normalization_ruleset": "market_headline_normalizer_v1",
-          "normalization_complete": true,
-          "summary": "4Q26全球電子產業供應鏈觀察：半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效 DIGITIMES",
-          "description": "",
-          "canonical_url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5mcmZaRVJtN3Y2Sk9JQXdXcF9rSmZsWkJpakw0UjZPckRsYW5wMThLZjJONGh5MjhONWNHMnE3RzBwbWh3U2NrbkVOVmUxRVNFQkQzblNpVC1ZLTRzYWVNYXRPeGdYYU9PamlqXzVNNGNDRmFRNkxuNnRuVUE",
-          "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5mcmZaRVJtN3Y2Sk9JQXdXcF9rSmZsWkJpakw0UjZPckRsYW5wMThLZjJONGh5MjhONWNHMnE3RzBwbWh3U2NrbkVOVmUxRVNFQkQzblNpVC1ZLTRzYWVNYXRPeGdYYU9PamlqXzVNNGNDRmFRNkxuNnRuVUE",
-          "published_at": "2026-12-22T04:40:47+00:00",
-          "publication_time_supplied": true,
-          "publication_time_invalid": false,
-          "date_eligibility_status": "recent_reference",
-          "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 2,
-          "published_local_date": "2026-12-22",
-          "market": "taiwan",
-          "market_compatible": true,
-          "tickers": [],
-          "entities": [
-            "2330",
-            "TSM"
-          ],
-          "sectors": [],
-          "topics": [
-            "semiconductor"
-          ],
-          "event_classification": {
-            "schema_version": "1.0",
-            "classifier": "src.event_classifier.classify_event_fields",
-            "category": "semiconductor",
-            "reason": "semiconductor_subject_action",
-            "matched_terms": [
-              "台積電",
-              "供應"
-            ],
-            "decision_value_eligible": true,
-            "classification_evidence": [
-              "台積電",
-              "供應"
-            ],
-            "matched_subject": "台積電",
-            "matched_action": "供應",
-            "matched_market_object": "台積電",
-            "input_fields": [
-              "description",
-              "summary",
-              "title"
-            ]
-          },
-          "relevance_reasons": [
-            "market:cross_market",
-            "tracked_ticker:2330",
-            "tracked_ticker:TSM",
-            "market:taiwan"
-          ],
-          "freshness": "published",
-          "dedupe_key": "4q26全球電子產業供應鏈觀察半導體投資涵蓋上下游台積電帶動建廠投資美國招商政策見成效digitimes",
-          "event_cluster_key": "event-0437d0213e4cc04abf7a",
-          "published_time_bucket": "2026-12-22T04:00:00+00:00",
-          "public_safe": true,
-          "public_news_eligible": true,
-          "decision_value_eligible": true,
-          "classification_evidence": [
-            "台積電",
-            "供應"
-          ],
-          "matched_subject": "台積電",
-          "matched_action": "供應",
-          "matched_market_object": "台積電",
-          "decision_value_class": "semiconductor_ai",
-          "quality_flags": [],
-          "eligibility_reasons": [
-            "public_market_news_gate"
-          ],
-          "exclusion_reason": null,
-          "source": "Google News｜台股線索",
-          "evidence_state": "observation",
-          "confirmation_required": true,
-          "selection_lane": "inventory",
-          "inventory_used": true,
-          "inventory_age_trading_sessions": 2,
-          "inventory_saved_at": "2026-12-22T21:48:49.358621+00:00",
-          "eligibility_ruleset": "public_market_news_gate_v2",
-          "relevance_class": "contextual",
-          "ranking_score": 22
         }
       ],
       "source_diversity": {
@@ -4618,15 +4626,17 @@
         "status": "multi_source",
         "cross_checked": true,
         "minimum_required": 2,
-        "independent_source_count": 2,
-        "provider_count": 2,
+        "independent_source_count": 3,
+        "provider_count": 3,
         "provider_ids": [
           "anue",
-          "google_news"
+          "google_news",
+          "yahoo_finance"
         ],
         "source_domains": [
           "news.cnyes.com",
-          "news.google.com"
+          "news.google.com",
+          "tw.stock.yahoo.com"
         ],
         "supporting_source_count": 0,
         "inventory_only": false,
@@ -4635,9 +4645,9 @@
       },
       "interest_graph": {
         "ticker_interest": {
-          "2330": 21,
-          "TSM": 21,
-          "NVDA": 9
+          "2330": 19,
+          "TSM": 19,
+          "NVDA": 8
         },
         "sector_interest": {},
         "topic_interest": {
@@ -4647,7 +4657,7 @@
           "原油": 2
         },
         "market_interest": {
-          "taiwan": 123
+          "taiwan": 120
         },
         "context": {
           "tracked_tickers": [
@@ -4727,9 +4737,9 @@
         },
         "source_interest": {
           "tracked_ticker": {
-            "2330": 21,
-            "TSM": 21,
-            "NVDA": 9
+            "2330": 19,
+            "TSM": 19,
+            "NVDA": 8
           },
           "research_candidate": {},
           "tracked_sector": {},
@@ -4742,10 +4752,9 @@
           "creator_mentioned": {}
         }
       },
-      "excluded_count": 36,
+      "excluded_count": 35,
       "exclusion_reasons": {
         "insufficient_market_relevance": 44,
-        "market_scope_mismatch": 2,
         "missing_published_at": 1,
         "outside_calendar_window": 12
       },
@@ -4759,41 +4768,41 @@
         "disabled_provider_count": 0,
         "fetched": 46,
         "normalized": 46,
-        "eligible": 10,
-        "excluded": 36,
+        "eligible": 11,
+        "excluded": 35,
         "date_eligible_current": 33,
         "date_excluded_current": 13,
         "date_exclusion_reasons_current": {
           "missing_published_at": 1,
           "outside_calendar_window": 12
         },
-        "date_eligible_inventory": 77,
+        "date_eligible_inventory": 74,
         "date_excluded_inventory": 0,
         "date_exclusion_reasons_inventory": {},
-        "reference_time": "2026-12-23T13:45:49.721898+00:00",
-        "deduped": 10,
+        "reference_time": "2026-12-23T14:02:33.097066+00:00",
+        "deduped": 11,
         "publicly_ranked": 5,
-        "current_eligible": 10,
-        "inventory_considered": 77,
-        "inventory_eligible": 54,
+        "current_eligible": 11,
+        "inventory_considered": 74,
+        "inventory_eligible": 52,
         "inventory_selected": 0,
         "final_public_count": 5,
         "target_count": 5,
         "shortfall_count": 0,
         "shortfall_reason": null,
-        "filtered_story_count": 36,
+        "filtered_story_count": 35,
         "fetched_story_count": 46,
         "normalized_story_count": 46,
-        "eligible_story_count": 10,
-        "deduped_story_count": 10,
+        "eligible_story_count": 11,
+        "deduped_story_count": 11,
         "ranked_story_count": 5
       },
       "inventory": {
         "enabled": true,
         "retention_trading_sessions": 5,
         "max_calendar_days": 10,
-        "considered": 77,
-        "eligible": 54,
+        "considered": 74,
+        "eligible": 52,
         "selected": 0,
         "target_count": 5,
         "shortfall_count": 0
@@ -4806,7 +4815,7 @@
           "source_tier": "discovery",
           "source_url": "https://news.cnyes.com/news/cat/tw_stock_news",
           "item_count": 46,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00"
+          "checked_at": "2026-12-23T14:02:33.097113+00:00"
         },
         {
           "provider": "twse",
@@ -4817,10 +4826,10 @@
           "source_tier": "official",
           "source_url": "https://openapi.twse.com.tw/v1/news/newsList",
           "item_count": 0,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 0,
           "filtered_item_count": 0,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 0,
           "stories_deduped": 0,
@@ -4845,10 +4854,10 @@
           "source_tier": "official",
           "source_url": "https://mops.twse.com.tw/mops/api/t05st02",
           "item_count": 0,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 0,
           "filtered_item_count": 0,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 0,
           "stories_deduped": 0,
@@ -4873,10 +4882,10 @@
           "source_tier": "market",
           "source_url": "https://news.cnyes.com/news/cat/tw_stock_news",
           "item_count": 1,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 10,
           "filtered_item_count": 1,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 6,
           "stories_deduped": 1,
@@ -4900,31 +4909,30 @@
           "key": "news_taiwan_yahoo_finance",
           "legacy_key": "official_news_taiwan_yahoo_finance",
           "label": "yahoo_finance market news",
-          "status": "no_event",
+          "status": "healthy",
           "source_tier": "market",
           "source_url": "https://tw.stock.yahoo.com/rss?category=news",
-          "item_count": 0,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "item_count": 1,
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 10,
-          "filtered_item_count": 0,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "filtered_item_count": 1,
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
-          "stories_ingested": 9,
-          "stories_deduped": 0,
-          "ranked_count": 0,
+          "stories_ingested": 10,
+          "stories_deduped": 1,
+          "ranked_count": 1,
           "relevance_distribution": {
-            "market": 9
+            "market": 10
           },
           "funnel": {
             "fetched_count": 10,
-            "normalized_count": 9,
-            "market_compatible_count": 9,
-            "eligible_count": 0,
+            "normalized_count": 10,
+            "market_compatible_count": 10,
+            "eligible_count": 1,
             "excluded_count": 9,
-            "deduped_count": 0,
-            "ranked_count": 0
-          },
-          "data_gap": "filtered_no_market_match"
+            "deduped_count": 1,
+            "ranked_count": 1
+          }
         },
         {
           "provider": "google_news",
@@ -4934,15 +4942,15 @@
           "status": "healthy",
           "source_tier": "discovery",
           "source_url": "https://news.google.com/rss/search?q=%E5%8F%B0%E8%82%A1+OR+%E5%8F%B0%E7%A9%8D%E9%9B%BB+OR+%E5%8F%B0%E6%8C%87+OR+%E4%B8%8A%E5%B8%82%E5%85%AC%E5%8F%B8&hl=zh-TW&gl=TW&ceid=TW%3Azh-Hant",
-          "item_count": 4,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "item_count": 3,
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 30,
-          "filtered_item_count": 4,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "filtered_item_count": 3,
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 30,
           "stories_deduped": 9,
-          "ranked_count": 4,
+          "ranked_count": 3,
           "relevance_distribution": {
             "market": 30,
             "tracked_ticker": 7
@@ -4954,13 +4962,13 @@
             "eligible_count": 9,
             "excluded_count": 21,
             "deduped_count": 9,
-            "ranked_count": 4
+            "ranked_count": 3
           }
         }
       ],
       "observability": {
         "stories_ingested": 46,
-        "stories_deduped": 10,
+        "stories_deduped": 11,
         "ranked_count": 5,
         "relevance_distribution": {
           "market": 46,
@@ -4970,7 +4978,7 @@
           {
             "provider": "anue",
             "status": "healthy",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 6,
             "stories_deduped": 1,
@@ -4992,11 +5000,11 @@
           {
             "provider": "google_news",
             "status": "healthy",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 30,
             "stories_deduped": 9,
-            "ranked_count": 4,
+            "ranked_count": 3,
             "relevance_distribution": {
               "market": 30,
               "tracked_ticker": 7
@@ -5008,13 +5016,13 @@
               "eligible_count": 9,
               "excluded_count": 21,
               "deduped_count": 9,
-              "ranked_count": 4
+              "ranked_count": 3
             }
           },
           {
             "provider": "mops",
             "status": "no_event",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 0,
             "stories_deduped": 0,
@@ -5033,7 +5041,7 @@
           {
             "provider": "twse",
             "status": "no_event",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 0,
             "stories_deduped": 0,
@@ -5050,45 +5058,24 @@
             }
           },
           {
-            "provider": "unknown",
-            "status": "healthy",
-            "last_success_at": null,
-            "last_failure_at": null,
-            "stories_ingested": 1,
-            "stories_deduped": 0,
-            "ranked_count": 0,
-            "relevance_distribution": {
-              "market": 1
-            },
-            "funnel": {
-              "fetched_count": 1,
-              "normalized_count": 1,
-              "market_compatible_count": 0,
-              "eligible_count": 0,
-              "excluded_count": 1,
-              "deduped_count": 0,
-              "ranked_count": 0
-            }
-          },
-          {
             "provider": "yahoo_finance",
             "status": "healthy",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
-            "stories_ingested": 9,
-            "stories_deduped": 0,
-            "ranked_count": 0,
+            "stories_ingested": 10,
+            "stories_deduped": 1,
+            "ranked_count": 1,
             "relevance_distribution": {
-              "market": 9
+              "market": 10
             },
             "funnel": {
               "fetched_count": 10,
-              "normalized_count": 9,
-              "market_compatible_count": 9,
-              "eligible_count": 0,
+              "normalized_count": 10,
+              "market_compatible_count": 10,
+              "eligible_count": 1,
               "excluded_count": 9,
-              "deduped_count": 0,
-              "ranked_count": 0
+              "deduped_count": 1,
+              "ranked_count": 1
             }
           }
         ]
@@ -7895,101 +7882,6 @@
           "ranking_score": 32
         },
         {
-          "story_id": "news-6787c3c9f4f752fa7227",
-          "provider": "yahoo_finance",
-          "provider_name": "Yahoo Taiwan Finance",
-          "source_tier": "market",
-          "authority_tier": "market",
-          "title": "'Holiday lights after all': Wall Street eyes odds of a Santa Claus rally amid recent AI trade shakiness",
-          "raw_title": "'Holiday lights after all': Wall Street eyes odds of a Santa Claus rally amid recent AI trade shakiness",
-          "normalized_fact": "Wall Street strategists are optimistic about a year-end stock market rally as investors look past Nvidia's drama and Micron's forecast, which failed to impress investors。",
-          "market_topic": "semiconductor_ai",
-          "actor_role": "",
-          "actor_name": "",
-          "headline_actor": "",
-          "byline_removed": false,
-          "publisher_removed": false,
-          "normalization_ruleset": "market_headline_normalizer_v1",
-          "normalization_complete": true,
-          "summary": "Wall Street strategists are optimistic about a year-end stock market rally as investors look past Nvidia's drama and Micron's forecast, which failed to impress investors.",
-          "description": "",
-          "canonical_url": "https://finance.yahoo.com/markets/article/holiday-lights-after-all-wall-street-eyes-odds-of-santa-claus-rally-amid-recent-ai-trade-shakiness-182942624.html?.tsrc=rss",
-          "url": "https://finance.yahoo.com/markets/article/holiday-lights-after-all-wall-street-eyes-odds-of-santa-claus-rally-amid-recent-ai-trade-shakiness-182942624.html?.tsrc=rss",
-          "published_at": "2026-12-20T18:29:42+00:00",
-          "publication_time_supplied": true,
-          "publication_time_invalid": false,
-          "date_eligibility_status": "recent_reference",
-          "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 4,
-          "published_local_date": "2026-12-20",
-          "market": "us",
-          "market_compatible": true,
-          "tickers": [],
-          "entities": [],
-          "sectors": [],
-          "topics": [
-            "ai"
-          ],
-          "event_classification": {
-            "schema_version": "1.0",
-            "classifier": "src.event_classifier.classify_event_fields",
-            "category": "semiconductor",
-            "reason": "semiconductor_subject_action",
-            "matched_terms": [
-              "nvidia",
-              "forecast"
-            ],
-            "decision_value_eligible": true,
-            "classification_evidence": [
-              "nvidia",
-              "forecast"
-            ],
-            "matched_subject": "nvidia",
-            "matched_action": "forecast",
-            "matched_market_object": "nvidia",
-            "input_fields": [
-              "description",
-              "summary",
-              "title"
-            ]
-          },
-          "relevance_reasons": [
-            "market:us",
-            "tracked_ticker:NVDA",
-            "research_candidate:ALL"
-          ],
-          "freshness": "published",
-          "dedupe_key": "wallstreetstrategistsareoptimisticaboutayearendstockmarketrallyasinvestorslookpastnvidiasdramaandmicronsforecastwhichfailedtoimpressinvestors",
-          "event_cluster_key": "event-cc24951ffa618e9bf1eb",
-          "published_time_bucket": "2026-12-20T18:00:00+00:00",
-          "public_safe": true,
-          "public_news_eligible": true,
-          "decision_value_eligible": true,
-          "classification_evidence": [
-            "nvidia",
-            "forecast"
-          ],
-          "matched_subject": "nvidia",
-          "matched_action": "forecast",
-          "matched_market_object": "nvidia",
-          "decision_value_class": "semiconductor_ai",
-          "quality_flags": [],
-          "eligibility_reasons": [
-            "public_market_news_gate"
-          ],
-          "exclusion_reason": null,
-          "source": "Yahoo Finance",
-          "evidence_state": "observation",
-          "confirmation_required": true,
-          "selection_lane": "inventory",
-          "inventory_used": true,
-          "inventory_age_trading_sessions": 4,
-          "inventory_saved_at": "2026-12-20T22:04:41.959409+00:00",
-          "eligibility_ruleset": "public_market_news_gate_v2",
-          "relevance_class": "contextual",
-          "ranking_score": 31
-        },
-        {
           "story_id": "news-0a3cec31e70ff48382a4",
           "provider": "yahoo_finance",
           "provider_name": "Yahoo Taiwan Finance",
@@ -8724,104 +8616,6 @@
           "ranking_score": 27
         },
         {
-          "story_id": "news-e7826cdacf5099e61d1c",
-          "provider": "yahoo_finance",
-          "provider_name": "Yahoo Taiwan Finance",
-          "source_tier": "market",
-          "authority_tier": "market",
-          "title": "Nvidia (NVDA) Unveils AI Chip Revenue Sharing As Senate Passes Export Curbs",
-          "raw_title": "Nvidia (NVDA) Unveils AI Chip Revenue Sharing As Senate Passes Export Curbs",
-          "normalized_fact": "NVIDIA (NasdaqGS: NVDA) faces fresh regulatory pressure after the U.S. Senate passed broad AI chip export control legislation in December 2026. The Senate package targets advanced semiconductor exports and tightens oversight of AI hardware shipments to countries flagged for national security concerns, including China. Nvidia introduced a new global revenue sharing model for AI chips that aims to track cross border sales and address smuggling exposure. Nvidia's global revenue sharing plan for。",
-          "market_topic": "semiconductor_ai",
-          "actor_role": "",
-          "actor_name": "",
-          "headline_actor": "",
-          "byline_removed": false,
-          "publisher_removed": false,
-          "normalization_ruleset": "market_headline_normalizer_v1",
-          "normalization_complete": true,
-          "summary": "NVIDIA (NasdaqGS: NVDA) faces fresh regulatory pressure after the U.S. Senate passed broad AI chip export control legislation in December 2026. The Senate package targets advanced semiconductor exports and tightens oversight of AI hardware shipments to countries flagged for national security concerns, including China. Nvidia introduced a new global revenue sharing model for AI chips that aims to track cross border sales and address smuggling exposure. Nvidia's global revenue sharing plan for...",
-          "description": "",
-          "canonical_url": "https://finance.yahoo.com/technology/ai/articles/nvidia-nvda-unveils-ai-chip-210703562.html?.tsrc=rss",
-          "url": "https://finance.yahoo.com/technology/ai/articles/nvidia-nvda-unveils-ai-chip-210703562.html?.tsrc=rss",
-          "published_at": "2026-12-20T21:07:03+00:00",
-          "publication_time_supplied": true,
-          "publication_time_invalid": false,
-          "date_eligibility_status": "recent_reference",
-          "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 4,
-          "published_local_date": "2026-12-20",
-          "market": "us",
-          "market_compatible": true,
-          "tickers": [],
-          "entities": [
-            "NVDA"
-          ],
-          "sectors": [],
-          "topics": [
-            "ai",
-            "earnings",
-            "semiconductor"
-          ],
-          "event_classification": {
-            "schema_version": "1.0",
-            "classifier": "src.event_classifier.classify_event_fields",
-            "category": "semiconductor",
-            "reason": "semiconductor_subject_action",
-            "matched_terms": [
-              "nvidia",
-              "export control"
-            ],
-            "decision_value_eligible": true,
-            "classification_evidence": [
-              "nvidia",
-              "export control"
-            ],
-            "matched_subject": "nvidia",
-            "matched_action": "export control",
-            "matched_market_object": "nvidia",
-            "input_fields": [
-              "description",
-              "summary",
-              "title"
-            ]
-          },
-          "relevance_reasons": [
-            "market:us",
-            "tracked_ticker:NVDA"
-          ],
-          "freshness": "published",
-          "dedupe_key": "nvidianasdaqgsnvdafacesfreshregulatorypressureaftertheussenatepassedbroadaichipexportcontrollegislationindecember2026thesenatepackagetargetsadvancedsemiconductorexportsandtightensoversightofaihardwareshipmentstocountriesflaggedfornationalsecurityconcernsincludingchinanvidiaintroducedanewglobalrevenuesharingmodelforaichipsthataimstotrackcrossbordersalesandaddresssmugglingexposurenvidiasglobalrevenuesharingplanfor",
-          "event_cluster_key": "event-b97038d3e194a5dd198f",
-          "published_time_bucket": "2026-12-20T21:00:00+00:00",
-          "public_safe": true,
-          "public_news_eligible": true,
-          "decision_value_eligible": true,
-          "classification_evidence": [
-            "nvidia",
-            "export control"
-          ],
-          "matched_subject": "nvidia",
-          "matched_action": "export control",
-          "matched_market_object": "nvidia",
-          "decision_value_class": "semiconductor_ai",
-          "quality_flags": [],
-          "eligibility_reasons": [
-            "public_market_news_gate"
-          ],
-          "exclusion_reason": null,
-          "source": "Yahoo Finance",
-          "evidence_state": "observation",
-          "confirmation_required": true,
-          "selection_lane": "inventory",
-          "inventory_used": true,
-          "inventory_age_trading_sessions": 4,
-          "inventory_saved_at": "2026-12-20T22:04:41.959409+00:00",
-          "eligibility_ruleset": "public_market_news_gate_v2",
-          "relevance_class": "contextual",
-          "ranking_score": 26
-        },
-        {
           "story_id": "news-0b52798eb99dfe696721",
           "provider": "anue",
           "provider_name": "Anue",
@@ -9194,14 +8988,100 @@
           "ranking_score": 24
         },
         {
-          "story_id": "news-3216a98d225655cbb1d4",
-          "provider": "anue",
-          "provider_name": "Anue",
-          "source_tier": "market",
-          "authority_tier": "market",
-          "title": "高盛示警美股年末反彈恐是假突破！「4大利多」1月消退、Fed升息壓力升高",
-          "raw_title": "高盛示警美股年末反彈恐是假突破！「4大利多」1月消退、Fed升息壓力升高",
-          "normalized_fact": "高盛指美股年末反彈多由退休基金再平衡、選擇權到期與空頭回補帶動，非多頭重啟。 4項年末利多將於2026年1月初消退，若股市續漲恐放寬金融條件，反增Fed升息壓力。 AI資料中心推升半導體與進口價格，PPI上升成通膨新隱憂；後續看信用利差能否續窄。",
+          "story_id": "news-993e9e55858e95da8d01",
+          "provider": "google_news",
+          "provider_name": "Google News",
+          "source_tier": "discovery",
+          "authority_tier": "discovery",
+          "title": "Gold slips to near three-week low as rate-hike bets lift yields - Reuters",
+          "raw_title": "Gold slips to near three-week low as rate-hike bets lift yields - Reuters",
+          "normalized_fact": "Gold slips to near three-week low as rate-hike bets lift yields Reuters。",
+          "market_topic": "company_industry",
+          "actor_role": "",
+          "actor_name": "",
+          "headline_actor": "",
+          "byline_removed": false,
+          "publisher_removed": false,
+          "normalization_ruleset": "market_headline_normalizer_v1",
+          "normalization_complete": true,
+          "summary": "Gold slips to near three-week low as rate-hike bets lift yields Reuters",
+          "description": "",
+          "canonical_url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQVzMxdUZabDhHRUlxMG4wWTI1d1Q2UzRyZlRPSnozakFyRjZ0cHI2Zm5Bakc4dFdwU0JnNGFEYjlvVmVUM3c5THlWdUhiTDh3NjFkYWJuU0R5WVR4U0I4SFJlQTN4dFVFQTNRVEEzMDRWcE9USW1FdnEyT09kZ2tmQy1pMlBnZmJXNXo5QmxsWnFtX21td0V4NE4tMkFUTnpqMFE",
+          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQVzMxdUZabDhHRUlxMG4wWTI1d1Q2UzRyZlRPSnozakFyRjZ0cHI2Zm5Bakc4dFdwU0JnNGFEYjlvVmVUM3c5THlWdUhiTDh3NjFkYWJuU0R5WVR4U0I4SFJlQTN4dFVFQTNRVEEzMDRWcE9USW1FdnEyT09kZ2tmQy1pMlBnZmJXNXo5QmxsWnFtX21td0V4NE4tMkFUTnpqMFE",
+          "published_at": "2026-12-21T14:46:56+00:00",
+          "publication_time_supplied": true,
+          "publication_time_invalid": false,
+          "date_eligibility_status": "recent_reference",
+          "date_eligibility_reason": "",
+          "publication_age_trading_sessions": 3,
+          "published_local_date": "2026-12-21",
+          "market": "us",
+          "market_compatible": true,
+          "tickers": [],
+          "entities": [],
+          "sectors": [],
+          "topics": [
+            "rates"
+          ],
+          "event_classification": {
+            "schema_version": "1.0",
+            "classifier": "src.event_classifier.classify_event_fields",
+            "category": null,
+            "reason": "keyword_no_match",
+            "matched_terms": [],
+            "decision_value_eligible": false,
+            "classification_evidence": [],
+            "matched_subject": "",
+            "matched_action": "",
+            "matched_market_object": "",
+            "input_fields": [
+              "description",
+              "summary",
+              "title"
+            ]
+          },
+          "relevance_reasons": [
+            "market:us",
+            "active_event:gold",
+            "research_candidate:LOW"
+          ],
+          "freshness": "published",
+          "dedupe_key": "goldslipstonearthreeweeklowasratehikebetsliftyieldsreuters",
+          "event_cluster_key": "event-a08178e9196f4723e283",
+          "published_time_bucket": "2026-12-21T14:00:00+00:00",
+          "public_safe": true,
+          "public_news_eligible": true,
+          "decision_value_eligible": true,
+          "classification_evidence": [],
+          "matched_subject": "",
+          "matched_action": "",
+          "matched_market_object": "",
+          "decision_value_class": "market_context",
+          "quality_flags": [],
+          "eligibility_reasons": [
+            "public_market_news_gate"
+          ],
+          "exclusion_reason": null,
+          "source": "Google News｜美股線索",
+          "evidence_state": "observation",
+          "confirmation_required": true,
+          "selection_lane": "inventory",
+          "inventory_used": true,
+          "inventory_age_trading_sessions": 3,
+          "inventory_saved_at": "2026-12-21T16:15:17.171270+00:00",
+          "eligibility_ruleset": "public_market_news_gate_v2",
+          "relevance_class": "contextual",
+          "ranking_score": 19
+        },
+        {
+          "story_id": "news-701c5a5d082afa887dc2",
+          "provider": "google_news",
+          "provider_name": "Google News",
+          "source_tier": "discovery",
+          "authority_tier": "discovery",
+          "title": "Gold breaks below $3,600, silver sheds 2.5% as Treasury yields climb, Fed rate hike bets persist – Kitco AM Report - Kitco",
+          "raw_title": "Gold breaks below $3,600, silver sheds 2.5% as Treasury yields climb, Fed rate hike bets persist – Kitco AM Report - Kitco",
+          "normalized_fact": "Gold breaks below $3,600, silver sheds 2.5% as Treasury yields climb, Fed rate hike bets persist – Kitco AM Report Kitco。",
           "market_topic": "rates_fx",
           "actor_role": "",
           "actor_name": "",
@@ -9210,17 +9090,17 @@
           "publisher_removed": false,
           "normalization_ruleset": "market_headline_normalizer_v1",
           "normalization_complete": true,
-          "summary": "高盛指美股年末反彈多由退休基金再平衡、選擇權到期與空頭回補帶動，非多頭重啟。 4項年末利多將於2026年1月初消退，若股市續漲恐放寬金融條件，反增Fed升息壓力。 AI資料中心推升半導體與進口價格，PPI上升成通膨新隱憂；後續看信用利差能否續窄。",
+          "summary": "Gold breaks below $3,600, silver sheds 2.5% as Treasury yields climb, Fed rate hike bets persist – Kitco AM Report Kitco",
           "description": "",
-          "canonical_url": "https://news.cnyes.com/news/id/6699547",
-          "url": "https://news.cnyes.com/news/id/6699547",
-          "published_at": "2026-12-20T22:10:02+00:00",
+          "canonical_url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNTTdrV2Rmd2ZROXhWQTVWQkZ5WUNmVmVidVRmVWpMY3J1UnNqWVNEcXBsSlBWRXZna20yaUg0VmpySzkzX2IzeGlmdkZoTjdsWlgwSkdIZ183TXFBejVPaXQxX1Z3UzVQRnkwcmRPTWdRb2htS3VKb3hwN01nbmt2MjBoMkRMVG1MMXlTZUJjZGVHQUNpSm03ZnZOOTlFRkRpSzE2QzFmTUk5dkpHZUIyb3FERDdjS29pblZrSg",
+          "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNTTdrV2Rmd2ZROXhWQTVWQkZ5WUNmVmVidVRmVWpMY3J1UnNqWVNEcXBsSlBWRXZna20yaUg0VmpySzkzX2IzeGlmdkZoTjdsWlgwSkdIZ183TXFBejVPaXQxX1Z3UzVQRnkwcmRPTWdRb2htS3VKb3hwN01nbmt2MjBoMkRMVG1MMXlTZUJjZGVHQUNpSm03ZnZOOTlFRkRpSzE2QzFmTUk5dkpHZUIyb3FERDdjS29pblZrSg",
+          "published_at": "2026-12-22T13:51:07+00:00",
           "publication_time_supplied": true,
           "publication_time_invalid": false,
           "date_eligibility_status": "recent_reference",
           "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 4,
-          "published_local_date": "2026-12-20",
+          "publication_age_trading_sessions": 2,
+          "published_local_date": "2026-12-22",
           "market": "us",
           "market_compatible": true,
           "tickers": [],
@@ -9236,15 +9116,15 @@
             "reason": "fed_subject_action",
             "matched_terms": [
               "fed",
-              "升息"
+              "rate"
             ],
             "decision_value_eligible": true,
             "classification_evidence": [
               "fed",
-              "升息"
+              "rate"
             ],
             "matched_subject": "fed",
-            "matched_action": "升息",
+            "matched_action": "rate",
             "matched_market_object": "fed",
             "input_fields": [
               "description",
@@ -9253,21 +9133,22 @@
             ]
           },
           "relevance_reasons": [
-            "market:us"
+            "market:us",
+            "active_event:gold"
           ],
           "freshness": "published",
-          "dedupe_key": "高盛指美股年末反彈多由退休基金再平衡選擇權到期與空頭回補帶動非多頭重啟4項年末利多將於2026年1月初消退若股市續漲恐放寬金融條件反增fed升息壓力ai資料中心推升半導體與進口價格ppi上升成通膨新隱憂後續看信用利差能否續窄",
-          "event_cluster_key": "event-e689a9ad890de223534e",
-          "published_time_bucket": "2026-12-20T22:00:00+00:00",
+          "dedupe_key": "goldbreaksbelow3600silversheds25astreasuryyieldsclimbfedratehikebetspersistkitcoamreportkitco",
+          "event_cluster_key": "event-18aafffff07c4f2fd73f",
+          "published_time_bucket": "2026-12-22T13:00:00+00:00",
           "public_safe": true,
           "public_news_eligible": true,
           "decision_value_eligible": true,
           "classification_evidence": [
             "fed",
-            "升息"
+            "rate"
           ],
           "matched_subject": "fed",
-          "matched_action": "升息",
+          "matched_action": "rate",
           "matched_market_object": "fed",
           "decision_value_class": "macro",
           "quality_flags": [],
@@ -9275,26 +9156,192 @@
             "public_market_news_gate"
           ],
           "exclusion_reason": null,
-          "source": "鉅亨網｜持股關聯",
+          "source": "Google News｜美股線索",
           "evidence_state": "observation",
           "confirmation_required": true,
           "selection_lane": "inventory",
           "inventory_used": true,
-          "inventory_age_trading_sessions": 4,
-          "inventory_saved_at": "2026-12-21T00:50:49.951009+00:00",
+          "inventory_age_trading_sessions": 2,
+          "inventory_saved_at": "2026-12-22T15:20:15.653536+00:00",
           "eligibility_ruleset": "public_market_news_gate_v2",
           "relevance_class": "contextual",
-          "ranking_score": 21
+          "ranking_score": 17
         },
         {
-          "story_id": "news-8796e2253ff591974b31",
-          "provider": "yahoo_finance",
-          "provider_name": "Yahoo Taiwan Finance",
-          "source_tier": "market",
-          "authority_tier": "market",
-          "title": "Anthropic’s Nasdaq 100 Moment, Inflation Data, and More to Watch This Week",
-          "raw_title": "Anthropic’s Nasdaq 100 Moment, Inflation Data, and More to Watch This Week",
-          "normalized_fact": "The shortened holiday week is also notorious for thin trading, so exaggerated moves in stocks are likely。",
+          "story_id": "news-0e01e1288fd0405e5dcc",
+          "provider": "google_news",
+          "provider_name": "Google News",
+          "source_tier": "discovery",
+          "authority_tier": "discovery",
+          "title": "Gold drops again as U.S. 10-year Treasury yield rises to near two-week high (GLD:NYSEARCA) - Seeking Alpha",
+          "raw_title": "Gold drops again as U.S. 10-year Treasury yield rises to near two-week high (GLD:NYSEARCA) - Seeking Alpha",
+          "normalized_fact": "Gold drops again as U.S. 10-year Treasury yield rises to near two-week high (GLD:NYSEARCA) Seeking Alpha。",
+          "market_topic": "company_industry",
+          "actor_role": "",
+          "actor_name": "",
+          "headline_actor": "",
+          "byline_removed": false,
+          "publisher_removed": false,
+          "normalization_ruleset": "market_headline_normalizer_v1",
+          "normalization_complete": true,
+          "summary": "Gold drops again as U.S. 10-year Treasury yield rises to near two-week high (GLD:NYSEARCA) Seeking Alpha",
+          "description": "",
+          "canonical_url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQV1lIbmhpdFBwVkFHVk5ZMlFELVBGVnZIU2pkdnN0WUlGYy1NZmJaRWJ1S1JZZ3lJTDdPaTIzMHRLWGVFbnBJUkJVYXNiUS1Fb2tYbklwNEtYWEhKdXpaWmo4SHhxMkx6dW8zU19WVHlIVXM2SDlEQUtBTmo4QkVxU2MtZnVMODMwX2ZOSDN4MFZYNk5iRUZNYW1RXzMzZUp6WF9nNERKR08wa29Pc2FlVQ",
+          "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQV1lIbmhpdFBwVkFHVk5ZMlFELVBGVnZIU2pkdnN0WUlGYy1NZmJaRWJ1S1JZZ3lJTDdPaTIzMHRLWGVFbnBJUkJVYXNiUS1Fb2tYbklwNEtYWEhKdXpaWmo4SHhxMkx6dW8zU19WVHlIVXM2SDlEQUtBTmo4QkVxU2MtZnVMODMwX2ZOSDN4MFZYNk5iRUZNYW1RXzMzZUp6WF9nNERKR08wa29Pc2FlVQ",
+          "published_at": "2026-12-21T22:30:36+00:00",
+          "publication_time_supplied": true,
+          "publication_time_invalid": false,
+          "date_eligibility_status": "recent_reference",
+          "date_eligibility_reason": "",
+          "publication_age_trading_sessions": 3,
+          "published_local_date": "2026-12-21",
+          "market": "us",
+          "market_compatible": true,
+          "tickers": [],
+          "entities": [],
+          "sectors": [],
+          "topics": [],
+          "event_classification": {
+            "schema_version": "1.0",
+            "classifier": "src.event_classifier.classify_event_fields",
+            "category": null,
+            "reason": "keyword_no_match",
+            "matched_terms": [],
+            "decision_value_eligible": false,
+            "classification_evidence": [],
+            "matched_subject": "",
+            "matched_action": "",
+            "matched_market_object": "",
+            "input_fields": [
+              "description",
+              "summary",
+              "title"
+            ]
+          },
+          "relevance_reasons": [
+            "market:us",
+            "active_event:gold"
+          ],
+          "freshness": "published",
+          "dedupe_key": "golddropsagainasus10yeartreasuryyieldrisestoneartwoweekhighgldnysearcaseekingalpha",
+          "event_cluster_key": "",
+          "published_time_bucket": "2026-12-21T22:00:00+00:00",
+          "public_safe": true,
+          "public_news_eligible": true,
+          "decision_value_eligible": true,
+          "classification_evidence": [],
+          "matched_subject": "",
+          "matched_action": "",
+          "matched_market_object": "",
+          "decision_value_class": "market_context",
+          "quality_flags": [],
+          "eligibility_reasons": [
+            "public_market_news_gate"
+          ],
+          "exclusion_reason": null,
+          "source": "Google News｜美股線索",
+          "evidence_state": "observation",
+          "confirmation_required": true,
+          "selection_lane": "inventory",
+          "inventory_used": true,
+          "inventory_age_trading_sessions": 3,
+          "inventory_saved_at": "2026-12-21T23:46:49.604606+00:00",
+          "eligibility_ruleset": "public_market_news_gate_v2",
+          "relevance_class": "contextual",
+          "ranking_score": 14
+        },
+        {
+          "story_id": "news-2164277786a7260d9576",
+          "provider": "google_news",
+          "provider_name": "Google News",
+          "source_tier": "discovery",
+          "authority_tier": "discovery",
+          "title": "Gold falls 1% as 10-year US Treasury yield tops 5% on Dec 21 - Nation Thailand",
+          "raw_title": "Gold falls 1% as 10-year US Treasury yield tops 5% on Dec 21 - Nation Thailand",
+          "normalized_fact": "Gold falls 1% as 10-year US Treasury yield tops 5% on Dec 21 Nation Thailand。",
+          "market_topic": "company_industry",
+          "actor_role": "",
+          "actor_name": "",
+          "headline_actor": "",
+          "byline_removed": false,
+          "publisher_removed": false,
+          "normalization_ruleset": "market_headline_normalizer_v1",
+          "normalization_complete": true,
+          "summary": "Gold falls 1% as 10-year US Treasury yield tops 5% on Dec 21 Nation Thailand",
+          "description": "",
+          "canonical_url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5KVmhSOXlaYkNJQXBHdTR2MGQydHpXY0QyMzJ5OTkxZVAwYmJhb3ozOGl5TmxVU2RGS1UyRDRwNGFTc0x6VHpsRHQ0X2ZtdWo3RXl2M2lQaHRBaFJveEs4ZzRKNUF6WHBGd1dUMm5KMWlmSk5lcGc",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE5KVmhSOXlaYkNJQXBHdTR2MGQydHpXY0QyMzJ5OTkxZVAwYmJhb3ozOGl5TmxVU2RGS1UyRDRwNGFTc0x6VHpsRHQ0X2ZtdWo3RXl2M2lQaHRBaFJveEs4ZzRKNUF6WHBGd1dUMm5KMWlmSk5lcGc",
+          "published_at": "2026-12-21T23:59:00+00:00",
+          "publication_time_supplied": true,
+          "publication_time_invalid": false,
+          "date_eligibility_status": "recent_reference",
+          "date_eligibility_reason": "",
+          "publication_age_trading_sessions": 3,
+          "published_local_date": "2026-12-21",
+          "market": "us",
+          "market_compatible": true,
+          "tickers": [],
+          "entities": [],
+          "sectors": [],
+          "topics": [],
+          "event_classification": {
+            "schema_version": "1.0",
+            "classifier": "src.event_classifier.classify_event_fields",
+            "category": null,
+            "reason": "keyword_no_match",
+            "matched_terms": [],
+            "decision_value_eligible": false,
+            "classification_evidence": [],
+            "matched_subject": "",
+            "matched_action": "",
+            "matched_market_object": "",
+            "input_fields": [
+              "description",
+              "summary",
+              "title"
+            ]
+          },
+          "relevance_reasons": [
+            "market:us",
+            "active_event:gold"
+          ],
+          "freshness": "published",
+          "dedupe_key": "goldfalls1as10yearustreasuryyieldtops5ondec21nationthailand",
+          "event_cluster_key": "",
+          "published_time_bucket": "2026-12-21T23:00:00+00:00",
+          "public_safe": true,
+          "public_news_eligible": true,
+          "decision_value_eligible": true,
+          "classification_evidence": [],
+          "matched_subject": "",
+          "matched_action": "",
+          "matched_market_object": "",
+          "decision_value_class": "market_context",
+          "quality_flags": [],
+          "eligibility_reasons": [
+            "public_market_news_gate"
+          ],
+          "exclusion_reason": null,
+          "source": "Google News｜美股線索",
+          "evidence_state": "observation",
+          "confirmation_required": true,
+          "selection_lane": "inventory",
+          "inventory_used": true,
+          "inventory_age_trading_sessions": 3,
+          "inventory_saved_at": "2026-12-22T00:50:38.512194+00:00",
+          "eligibility_ruleset": "public_market_news_gate_v2",
+          "relevance_class": "contextual",
+          "ranking_score": 14
+        },
+        {
+          "story_id": "news-4a51dacf11ebf2e3550e",
+          "provider": "google_news",
+          "provider_name": "Google News",
+          "source_tier": "discovery",
+          "authority_tier": "discovery",
+          "title": "Gold and silver prices ease as Treasury yields breach 5%, investors await PCE data – Kitco AM Report - Kitco",
+          "raw_title": "Gold and silver prices ease as Treasury yields breach 5%, investors await PCE data – Kitco AM Report - Kitco",
+          "normalized_fact": "Gold and silver prices ease as Treasury yields breach 5%, investors await PCE data – Kitco AM Report Kitco。",
           "market_topic": "rates_fx",
           "actor_role": "",
           "actor_name": "",
@@ -9303,23 +9350,21 @@
           "publisher_removed": false,
           "normalization_ruleset": "market_headline_normalizer_v1",
           "normalization_complete": true,
-          "summary": "The shortened holiday week is also notorious for thin trading, so exaggerated moves in stocks are likely.",
+          "summary": "Gold and silver prices ease as Treasury yields breach 5%, investors await PCE data – Kitco AM Report Kitco",
           "description": "",
-          "canonical_url": "https://finance.yahoo.com/m/fc88dff7-0d97-3b03-b58f-263b9961c0e4/anthropic%E2%80%99s-nasdaq-100.html?.tsrc=rss",
-          "url": "https://finance.yahoo.com/m/fc88dff7-0d97-3b03-b58f-263b9961c0e4/anthropic%E2%80%99s-nasdaq-100.html?.tsrc=rss",
-          "published_at": "2026-12-20T19:00:00+00:00",
+          "canonical_url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNc3NJallGVFRBQUp4cmoxMGpHbE4yV3A2U0lMQ2V6WWIzVkJ0UEhRY0sxaXNSN1dvcWdCcGx2Mm9LMHM5UkZkZjkxVE5qd3A2RlNHX0RXTExUTVQ5RzZpTDRRR2pqQjBvQ2QxZFpvOTAzUlRlVHE0TGxBajRtWjZGVXlZbC1JOGN5Y2tDSWEteTlnRk9mdEIwcFdSbnM0dWtYX3B6cGpBX1BWMmY1d3ZpUEtVVEIzb3ctRlE",
+          "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNc3NJallGVFRBQUp4cmoxMGpHbE4yV3A2U0lMQ2V6WWIzVkJ0UEhRY0sxaXNSN1dvcWdCcGx2Mm9LMHM5UkZkZjkxVE5qd3A2RlNHX0RXTExUTVQ5RzZpTDRRR2pqQjBvQ2QxZFpvOTAzUlRlVHE0TGxBajRtWjZGVXlZbC1JOGN5Y2tDSWEteTlnRk9mdEIwcFdSbnM0dWtYX3B6cGpBX1BWMmY1d3ZpUEtVVEIzb3ctRlE",
+          "published_at": "2026-12-21T13:49:27+00:00",
           "publication_time_supplied": true,
           "publication_time_invalid": false,
           "date_eligibility_status": "recent_reference",
           "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 4,
-          "published_local_date": "2026-12-20",
+          "publication_age_trading_sessions": 3,
+          "published_local_date": "2026-12-21",
           "market": "us",
           "market_compatible": true,
           "tickers": [],
-          "entities": [
-            "NASDAQ"
-          ],
+          "entities": [],
           "sectors": [],
           "topics": [],
           "event_classification": {
@@ -9328,17 +9373,17 @@
             "category": "macro",
             "reason": "macro_subject_action",
             "matched_terms": [
-              "inflation",
-              "data"
+              "pce",
+              "report"
             ],
             "decision_value_eligible": true,
             "classification_evidence": [
-              "inflation",
-              "data"
+              "pce",
+              "report"
             ],
-            "matched_subject": "inflation",
-            "matched_action": "data",
-            "matched_market_object": "inflation",
+            "matched_subject": "pce",
+            "matched_action": "report",
+            "matched_market_object": "pce",
             "input_fields": [
               "description",
               "summary",
@@ -9346,131 +9391,39 @@
             ]
           },
           "relevance_reasons": [
-            "market:us"
+            "market:us",
+            "active_event:gold"
           ],
           "freshness": "published",
-          "dedupe_key": "theshortenedholidayweekisalsonotoriousforthintradingsoexaggeratedmovesinstocksarelikely",
-          "event_cluster_key": "event-f5ed2cb208fad0c65abd",
-          "published_time_bucket": "2026-12-20T19:00:00+00:00",
+          "dedupe_key": "goldandsilverpriceseaseastreasuryyieldsbreach5investorsawaitpcedatakitcoamreportkitco",
+          "event_cluster_key": "event-c527322572c1a016fb3e",
+          "published_time_bucket": "2026-12-21T13:00:00+00:00",
           "public_safe": true,
           "public_news_eligible": true,
           "decision_value_eligible": true,
           "classification_evidence": [
-            "inflation",
-            "data"
+            "pce",
+            "report"
           ],
-          "matched_subject": "inflation",
-          "matched_action": "data",
-          "matched_market_object": "inflation",
+          "matched_subject": "pce",
+          "matched_action": "report",
+          "matched_market_object": "pce",
           "decision_value_class": "macro",
           "quality_flags": [],
           "eligibility_reasons": [
             "public_market_news_gate"
           ],
           "exclusion_reason": null,
-          "source": "Yahoo Finance",
+          "source": "Google News｜美股線索",
           "evidence_state": "observation",
           "confirmation_required": true,
           "selection_lane": "inventory",
           "inventory_used": true,
-          "inventory_age_trading_sessions": 4,
-          "inventory_saved_at": "2026-12-20T22:04:41.959409+00:00",
+          "inventory_age_trading_sessions": 3,
+          "inventory_saved_at": "2026-12-21T14:54:21.841025+00:00",
           "eligibility_ruleset": "public_market_news_gate_v2",
           "relevance_class": "contextual",
-          "ranking_score": 21
-        },
-        {
-          "story_id": "news-b37ea0e40e4733b2712e",
-          "provider": "anue",
-          "provider_name": "Anue",
-          "source_tier": "market",
-          "authority_tier": "market",
-          "title": "本週操盤筆記：聖誕行情還會來嗎？全球股市12月跌逾2% 美日通膨數據牽動央行決策",
-          "raw_title": "本週操盤筆記：聖誕行情還會來嗎？全球股市12月跌逾2% 美日通膨數據牽動央行決策",
-          "normalized_fact": "美國本週公布PCE，分析師估核心年增3.3%，市場緊盯Fed升息路徑。 東京CPI與中國LPR登場；前者檢驗BOJ抗通膨成效，後者預料維持不變。 聖誕行情未現，全球股市12月跌逾2%，MSCI新興市場本月迄今跌4.5%。",
-          "market_topic": "rates_fx",
-          "actor_role": "",
-          "actor_name": "",
-          "headline_actor": "",
-          "byline_removed": false,
-          "publisher_removed": false,
-          "normalization_ruleset": "market_headline_normalizer_v1",
-          "normalization_complete": true,
-          "summary": "美國本週公布PCE，分析師估核心年增3.3%，市場緊盯Fed升息路徑。 東京CPI與中國LPR登場；前者檢驗BOJ抗通膨成效，後者預料維持不變。 聖誕行情未現，全球股市12月跌逾2%，MSCI新興市場本月迄今跌4.5%。",
-          "description": "",
-          "canonical_url": "https://news.cnyes.com/news/id/6698069",
-          "url": "https://news.cnyes.com/news/id/6698069",
-          "published_at": "2026-12-20T13:30:05+00:00",
-          "publication_time_supplied": true,
-          "publication_time_invalid": false,
-          "date_eligibility_status": "recent_reference",
-          "date_eligibility_reason": "",
-          "publication_age_trading_sessions": 4,
-          "published_local_date": "2026-12-20",
-          "market": "us",
-          "market_compatible": true,
-          "tickers": [],
-          "entities": [],
-          "sectors": [],
-          "topics": [
-            "rates"
-          ],
-          "event_classification": {
-            "schema_version": "1.0",
-            "classifier": "src.event_classifier.classify_event_fields",
-            "category": "fed",
-            "reason": "fed_subject_action",
-            "matched_terms": [
-              "fed",
-              "決策"
-            ],
-            "decision_value_eligible": true,
-            "classification_evidence": [
-              "fed",
-              "決策"
-            ],
-            "matched_subject": "fed",
-            "matched_action": "決策",
-            "matched_market_object": "fed",
-            "input_fields": [
-              "description",
-              "summary",
-              "title"
-            ]
-          },
-          "relevance_reasons": [
-            "market:us"
-          ],
-          "freshness": "published",
-          "dedupe_key": "美國本週公布pce分析師估核心年增33市場緊盯fed升息路徑東京cpi與中國lpr登場前者檢驗boj抗通膨成效後者預料維持不變聖誕行情未現全球股市12月跌逾2msci新興市場本月迄今跌45",
-          "event_cluster_key": "event-d99fc50be07c0794c4ca",
-          "published_time_bucket": "2026-12-20T13:00:00+00:00",
-          "public_safe": true,
-          "public_news_eligible": true,
-          "decision_value_eligible": true,
-          "classification_evidence": [
-            "fed",
-            "決策"
-          ],
-          "matched_subject": "fed",
-          "matched_action": "決策",
-          "matched_market_object": "fed",
-          "decision_value_class": "macro",
-          "quality_flags": [],
-          "eligibility_reasons": [
-            "public_market_news_gate"
-          ],
-          "exclusion_reason": null,
-          "source": "鉅亨網｜市場焦點",
-          "evidence_state": "observation",
-          "confirmation_required": true,
-          "selection_lane": "inventory",
-          "inventory_used": true,
-          "inventory_age_trading_sessions": 4,
-          "inventory_saved_at": "2026-12-20T16:04:55.678382+00:00",
-          "eligibility_ruleset": "public_market_news_gate_v2",
-          "relevance_class": "contextual",
-          "ranking_score": 21
+          "ranking_score": 14
         }
       ],
       "source_diversity": {
@@ -9497,26 +9450,25 @@
       },
       "interest_graph": {
         "ticker_interest": {
-          "P": 22,
-          "NVDA": 24,
+          "NVDA": 20,
+          "P": 21,
           "TSM": 4,
           "2330": 2,
-          "LOW": 1,
-          "ALL": 1
+          "LOW": 1
         },
         "sector_interest": {},
         "topic_interest": {
-          "iran": 6,
-          "oil": 15,
-          "war": 6,
           "gold": 8,
+          "oil": 15,
           "brent": 2,
           "wti": 2,
+          "iran": 5,
+          "war": 5,
           "hormuz": 1,
           "黃金": 1
         },
         "market_interest": {
-          "us": 152
+          "us": 147
         },
         "context": {
           "tracked_tickers": [
@@ -9596,36 +9548,35 @@
         },
         "source_interest": {
           "tracked_ticker": {
-            "NVDA": 24,
+            "NVDA": 20,
             "TSM": 4,
             "2330": 2
           },
           "research_candidate": {
-            "P": 22,
-            "LOW": 1,
-            "ALL": 1
+            "P": 21,
+            "LOW": 1
           },
           "tracked_sector": {},
           "active_event": {
-            "iran": 6,
-            "oil": 15,
-            "war": 6,
             "gold": 8,
+            "oil": 15,
             "brent": 2,
             "wti": 2,
+            "iran": 5,
+            "war": 5,
             "hormuz": 1,
             "黃金": 1
           },
           "creator_mentioned": {}
         }
       },
-      "excluded_count": 51,
+      "excluded_count": 50,
       "exclusion_reasons": {
         "generic_official_filing": 20,
         "incomplete_normalized_fact": 28,
         "insufficient_market_relevance": 12,
-        "market_scope_mismatch": 10,
-        "outside_calendar_window": 15,
+        "market_scope_mismatch": 12,
+        "outside_calendar_window": 13,
         "outside_trading_session_window": 1
       },
       "status": "ready",
@@ -9636,33 +9587,33 @@
         "successful_provider_count": 4,
         "failed_provider_count": 1,
         "disabled_provider_count": 1,
-        "fetched": 62,
-        "normalized": 62,
+        "fetched": 61,
+        "normalized": 61,
         "eligible": 11,
-        "excluded": 51,
-        "date_eligible_current": 46,
-        "date_excluded_current": 16,
+        "excluded": 50,
+        "date_eligible_current": 47,
+        "date_excluded_current": 14,
         "date_exclusion_reasons_current": {
-          "outside_calendar_window": 15,
+          "outside_calendar_window": 13,
           "outside_trading_session_window": 1
         },
-        "date_eligible_inventory": 90,
+        "date_eligible_inventory": 86,
         "date_excluded_inventory": 0,
         "date_exclusion_reasons_inventory": {},
-        "reference_time": "2026-12-23T13:45:49.721898+00:00",
+        "reference_time": "2026-12-23T14:02:33.097066+00:00",
         "deduped": 11,
         "publicly_ranked": 5,
         "current_eligible": 11,
-        "inventory_considered": 90,
-        "inventory_eligible": 55,
+        "inventory_considered": 86,
+        "inventory_eligible": 50,
         "inventory_selected": 0,
         "final_public_count": 5,
         "target_count": 5,
         "shortfall_count": 0,
         "shortfall_reason": null,
-        "filtered_story_count": 51,
-        "fetched_story_count": 62,
-        "normalized_story_count": 62,
+        "filtered_story_count": 50,
+        "fetched_story_count": 61,
+        "normalized_story_count": 61,
         "eligible_story_count": 11,
         "deduped_story_count": 11,
         "ranked_story_count": 5
@@ -9671,8 +9622,8 @@
         "enabled": true,
         "retention_trading_sessions": 5,
         "max_calendar_days": 10,
-        "considered": 90,
-        "eligible": 55,
+        "considered": 86,
+        "eligible": 50,
         "selected": 0,
         "target_count": 5,
         "shortfall_count": 0
@@ -9684,8 +9635,8 @@
           "status": "healthy",
           "source_tier": "discovery",
           "source_url": "https://news.cnyes.com/news/cat/us_stock",
-          "item_count": 62,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00"
+          "item_count": 61,
+          "checked_at": "2026-12-23T14:02:33.097113+00:00"
         },
         {
           "provider": "sec",
@@ -9696,17 +9647,16 @@
           "source_tier": "official",
           "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-k&count=100&output=atom",
           "item_count": 0,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 10,
           "filtered_item_count": 0,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 10,
           "stories_deduped": 0,
           "ranked_count": 0,
           "relevance_distribution": {
-            "market": 10,
-            "research_candidate": 1
+            "market": 10
           },
           "funnel": {
             "fetched_count": 10,
@@ -9728,12 +9678,12 @@
           "source_tier": "official",
           "source_url": "https://www.federalreserve.gov/feeds/press_all.xml",
           "item_count": 0,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "data_gap": "failed",
           "raw_item_count": 0,
           "filtered_item_count": 0,
           "last_success_at": null,
-          "last_failure_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_failure_at": "2026-12-23T14:02:33.097113+00:00",
           "stories_ingested": 0,
           "stories_deduped": 0,
           "ranked_count": 0,
@@ -9756,10 +9706,10 @@
           "status": "disabled",
           "source_tier": "market",
           "item_count": 0,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 0,
           "filtered_item_count": 0,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 0,
           "stories_deduped": 0,
@@ -9784,10 +9734,10 @@
           "source_tier": "market",
           "source_url": "https://news.cnyes.com/news/cat/us_stock",
           "item_count": 2,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 10,
           "filtered_item_count": 2,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 4,
           "stories_deduped": 2,
@@ -9814,25 +9764,24 @@
           "source_tier": "market",
           "source_url": "https://finance.yahoo.com/rss/2.0/headline?s=%5EGSPC,%5EIXIC,NVDA,TSM",
           "item_count": 1,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 10,
           "filtered_item_count": 1,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
-          "stories_ingested": 3,
+          "stories_ingested": 1,
           "stories_deduped": 1,
           "ranked_count": 1,
           "relevance_distribution": {
-            "active_event": 1,
-            "market": 3,
+            "market": 1,
             "research_candidate": 1
           },
           "funnel": {
-            "fetched_count": 8,
-            "normalized_count": 3,
-            "market_compatible_count": 3,
+            "fetched_count": 7,
+            "normalized_count": 1,
+            "market_compatible_count": 1,
             "eligible_count": 1,
-            "excluded_count": 2,
+            "excluded_count": 0,
             "deduped_count": 1,
             "ranked_count": 1
           }
@@ -9846,19 +9795,19 @@
           "source_tier": "discovery",
           "source_url": "https://news.google.com/rss/search?q=Nasdaq+OR+%22S%26P+500%22+OR+%22Federal+Reserve%22+OR+Nvidia+OR+%22US+stocks%22&hl=en-US&gl=US&ceid=US%3Aen",
           "item_count": 2,
-          "checked_at": "2026-12-23T13:45:49.721941+00:00",
+          "checked_at": "2026-12-23T14:02:33.097113+00:00",
           "raw_item_count": 40,
           "filtered_item_count": 2,
-          "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+          "last_success_at": "2026-12-23T14:02:33.097113+00:00",
           "last_failure_at": null,
           "stories_ingested": 40,
           "stories_deduped": 8,
           "ranked_count": 2,
           "relevance_distribution": {
-            "active_event": 8,
+            "active_event": 9,
             "market": 40,
-            "research_candidate": 10,
-            "tracked_ticker": 2
+            "research_candidate": 9,
+            "tracked_ticker": 1
           },
           "funnel": {
             "fetched_count": 40,
@@ -9872,20 +9821,20 @@
         }
       ],
       "observability": {
-        "stories_ingested": 62,
+        "stories_ingested": 61,
         "stories_deduped": 11,
         "ranked_count": 5,
         "relevance_distribution": {
           "active_event": 9,
-          "market": 62,
-          "research_candidate": 15,
-          "tracked_ticker": 5
+          "market": 61,
+          "research_candidate": 14,
+          "tracked_ticker": 4
         },
         "providers": [
           {
             "provider": "anue",
             "status": "healthy",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 4,
             "stories_deduped": 2,
@@ -9907,7 +9856,7 @@
             "provider": "fed",
             "status": "failed",
             "last_success_at": null,
-            "last_failure_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_failure_at": "2026-12-23T14:02:33.097113+00:00",
             "stories_ingested": 0,
             "stories_deduped": 0,
             "ranked_count": 0,
@@ -9925,16 +9874,16 @@
           {
             "provider": "google_news",
             "status": "healthy",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 40,
             "stories_deduped": 8,
             "ranked_count": 2,
             "relevance_distribution": {
-              "active_event": 8,
+              "active_event": 9,
               "market": 40,
-              "research_candidate": 10,
-              "tracked_ticker": 2
+              "research_candidate": 9,
+              "tracked_ticker": 1
             },
             "funnel": {
               "fetched_count": 40,
@@ -9949,7 +9898,7 @@
           {
             "provider": "nasdaq",
             "status": "disabled",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 0,
             "stories_deduped": 0,
@@ -9968,14 +9917,13 @@
           {
             "provider": "sec",
             "status": "healthy",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
             "stories_ingested": 10,
             "stories_deduped": 0,
             "ranked_count": 0,
             "relevance_distribution": {
-              "market": 10,
-              "research_candidate": 1
+              "market": 10
             },
             "funnel": {
               "fetched_count": 10,
@@ -9992,20 +9940,20 @@
             "status": "healthy",
             "last_success_at": null,
             "last_failure_at": null,
-            "stories_ingested": 5,
+            "stories_ingested": 6,
             "stories_deduped": 0,
             "ranked_count": 0,
             "relevance_distribution": {
-              "market": 5,
-              "research_candidate": 3,
+              "market": 6,
+              "research_candidate": 4,
               "tracked_ticker": 3
             },
             "funnel": {
-              "fetched_count": 5,
-              "normalized_count": 5,
+              "fetched_count": 6,
+              "normalized_count": 6,
               "market_compatible_count": 0,
               "eligible_count": 0,
-              "excluded_count": 5,
+              "excluded_count": 6,
               "deduped_count": 0,
               "ranked_count": 0
             }
@@ -10013,22 +9961,21 @@
           {
             "provider": "yahoo_finance",
             "status": "healthy",
-            "last_success_at": "2026-12-23T13:45:49.721941+00:00",
+            "last_success_at": "2026-12-23T14:02:33.097113+00:00",
             "last_failure_at": null,
-            "stories_ingested": 3,
+            "stories_ingested": 1,
             "stories_deduped": 1,
             "ranked_count": 1,
             "relevance_distribution": {
-              "active_event": 1,
-              "market": 3,
+              "market": 1,
               "research_candidate": 1
             },
             "funnel": {
-              "fetched_count": 8,
-              "normalized_count": 3,
-              "market_compatible_count": 3,
+              "fetched_count": 7,
+              "normalized_count": 1,
+              "market_compatible_count": 1,
               "eligible_count": 1,
-              "excluded_count": 2,
+              "excluded_count": 0,
               "deduped_count": 1,
               "ranked_count": 1
             }
