@@ -56,7 +56,9 @@ def preparation_window(
     # scheduled send time, never past it: waiting anchor+20m for a
     # close that never publishes trades punctuality for stale data
     # that is already labelled (2026-12-22: sent 14:41 for 14:20).
-    source_check_deadline = anchor_epoch
+    # Hard cutoff five minutes before the anchor so a rebuild plus
+    # deploy/send still lands by the scheduled time (2026-12-23).
+    source_check_deadline = anchor_epoch - 5 * 60
     if slot == "post_close" and not manual_resend:
         # First attempt eight minutes, leaving at least four minutes
         # for the one rebuild after a first-attempt timeout.
@@ -388,6 +390,20 @@ def coordinate_preparation(
                 latest_values = _read_key_values(output_path)
                 if prepared.returncode != 0 or latest_values.get("prepared") != "true":
                     failure_reason = latest_values.get("reason") or "scheduled_delivery_prepare_contract_failed"
+                    # One automatic retry before the anchor when the quality
+                    # gate rejected a majority-missing snapshot (2026-12-23
+                    # us_premarket failed 20:51 with no retry and 21:00 had
+                    # no message). Fresh fetch may recover transient source
+                    # failures; downstream ledger/idempotency dedupes sends.
+                    if (
+                        attempt == 1 and slot != "post_close" and not manual_resend
+                        and failure_reason.startswith("quality_gate:")
+                        and _remaining(window.overall_deadline, clock) > 4 * 60
+                    ):
+                        rebuild_reason = "quality_gate_retry"
+                        failure_reason = ""
+                        latest_values = {}
+                        continue
                     break
                 if not latest_values.get("snapshot_id"):
                     failure_reason = "prepared_snapshot_identity_missing"

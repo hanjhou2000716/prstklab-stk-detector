@@ -16,9 +16,14 @@ from zoneinfo import ZoneInfo
 import requests
 
 TAIPEI = ZoneInfo("Asia/Taipei")
-WATCH_DURATION = timedelta(minutes=12)
-FINAL_SOURCE_CHECK_OFFSET = timedelta(minutes=20)
-POLL_SECONDS = 120
+# Hard cutoffs before the 14:20 anchor (2026-12-23: the pre-queue watch
+# waited until 14:21 for both official closes, so prepare/deploy/send
+# could not start until after the scheduled time and TG went out 14:26).
+# Release by 14:12 pre-queue / 14:15 overlapped-final with whatever is
+# already verified; stale values stay date-labelled downstream.
+WATCH_CUTOFF_BEFORE_ANCHOR = timedelta(minutes=8)
+FINAL_SOURCE_CHECK_CUTOFF_BEFORE_ANCHOR = timedelta(minutes=5)
+POLL_SECONDS = 60
 
 
 def _parse_anchor(value: str) -> datetime:
@@ -250,8 +255,9 @@ def run_watch(
             "futures_target_date": futures_target,
             "attempts": 0,
         }
-    deadline = anchor + (
-        FINAL_SOURCE_CHECK_OFFSET if final_source_check else WATCH_DURATION
+    deadline = anchor - (
+        FINAL_SOURCE_CHECK_CUTOFF_BEFORE_ANCHOR
+        if final_source_check else WATCH_CUTOFF_BEFORE_ANCHOR
     )
     # A closed-market anchor has no new same-day close to wait for. Still make
     # one read-only check so the final snapshot can reuse safely available data.
@@ -281,7 +287,7 @@ def main() -> int:
     parser.add_argument("--scheduled-for", required=True)
     parser.add_argument(
         "--final-source-check", action="store_true",
-        help="Continue a preparation-overlapped read-only watch to anchor +20 minutes.",
+        help="Preparation-overlapped read-only watch, hard cutoff anchor -5 minutes.",
     )
     parser.add_argument("--result-file")
     args = parser.parse_args()

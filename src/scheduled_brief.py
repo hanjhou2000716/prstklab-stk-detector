@@ -940,7 +940,7 @@ def main() -> None:
     if manual_resend:
         snapshot["briefing"]["notification_eligible"] = True
     if not manual_resend and quality_gate.get("passed") is False:
-        reason = f"quality_gate:{quality_gate.get('reason') or 'critical_fields_missing_majority'}"
+        reason = f"quality_gate:{quality_gate.get('reason') or 'critical_fields_missing_majority'}:missing={','.join(quality_gate.get('missing_fields') or [])}"
         _write_output({
             "sent": "false", "delivery_status": "suppressed",
             "notification_expected": "false", "notification_status": "suppressed",

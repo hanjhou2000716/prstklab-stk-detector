@@ -1575,7 +1575,7 @@ def prepare(
         and briefing_gate.get("passed") is False
         and not (snapshot.get("briefing") or {}).get("holiday_notice")
     ):
-        reason = f"quality_gate:{briefing_gate.get('reason') or 'critical_fields_missing_majority'}"
+        reason = f"quality_gate:{briefing_gate.get('reason') or 'critical_fields_missing_majority'}:missing={','.join(briefing_gate.get('missing_fields') or [])}"
         _write_decision_output(
             {
                 "prepared": "false", "sent": "false", "reason": reason,

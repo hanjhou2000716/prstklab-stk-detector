@@ -10,7 +10,7 @@ from src.market_source_watch import (
 )
 
 
-def test_prequeue_watch_returns_at_twelve_minute_preparation_boundary():
+def test_prequeue_watch_returns_at_cutoff_boundary():
     current = [datetime(2026, 10, 5, 14, 20, tzinfo=TAIPEI)]
     probes = []
 
@@ -22,17 +22,17 @@ def test_prequeue_watch_returns_at_twelve_minute_preparation_boundary():
         current[0] += timedelta(seconds=seconds)
 
     result = watch_until(
-        deadline=current[0] + timedelta(minutes=12),
+        deadline=current[0] - timedelta(minutes=8),
         probe=probe,
         now=lambda: current[0],
         sleep=sleep,
     )
     assert result["status"] == "source_watch_cutoff_reached"
-    assert result["attempts"] == 7
-    assert probes[-1] == datetime(2026, 10, 5, 14, 32, tzinfo=TAIPEI)
+    assert result["attempts"] == 0
+    assert probes == []
 
 
-def test_final_source_watch_overlaps_preparation_and_reaches_anchor_plus_twenty():
+def test_final_source_watch_overlaps_preparation_until_cutoff():
     current = [datetime(2026, 10, 5, 14, 32, tzinfo=TAIPEI)]
     probes = []
 
@@ -51,7 +51,7 @@ def test_final_source_watch_overlaps_preparation_and_reaches_anchor_plus_twenty(
         stop_when_complete=False,
     )
     assert result["status"] == "source_watch_cutoff_reached"
-    assert result["attempts"] == 5
+    assert result["attempts"] == 9
     assert probes[-1] == datetime(2026, 10, 5, 14, 40, tzinfo=TAIPEI)
 
 
@@ -106,7 +106,7 @@ def test_run_watch_uses_independent_calendars_and_fixed_anchor(monkeypatch):
         return {"cash_target_available": True, "futures_target_available": True}
 
     def run_immediate_watch(*, deadline, probe, **_kwargs):
-        assert deadline == datetime(2026, 10, 5, 14, 32, tzinfo=TAIPEI)
+        assert deadline == datetime(2026, 10, 5, 14, 12, tzinfo=TAIPEI)
         result = probe()
         return {
             "status": "both_official_closes_available",
@@ -119,7 +119,7 @@ def test_run_watch_uses_independent_calendars_and_fixed_anchor(monkeypatch):
     result = run_watch("2026-10-05T14:20:00+08:00", probe=probe)
     assert result["status"] == "both_official_closes_available"
     assert seen == [("2026-10-05", "2026-10-05")]
-    assert result["cutoff_at"] == "2026-10-05T14:32:00+08:00"
+    assert result["cutoff_at"] == "2026-10-05T14:12:00+08:00"
 
 
 @pytest.mark.parametrize(
