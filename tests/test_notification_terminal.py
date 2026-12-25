@@ -855,3 +855,18 @@ def test_scheduled_sent_partial_label_with_failures_still_fails() -> None:
     ))
     assert result["status"] == "failed"
     assert result["failure"] is True
+
+
+def test_post_delivery_public_verification_timeout_stays_delivered() -> None:
+    # 2026-12-24 pre-open: TG delivered on time, then the post-delivery
+    # reconciled public-release verification timed out (180s CDN
+    # propagation) and flipped the run to failure. The delivery receipt
+    # is terminal success: gate timeout is a warning, never a resend.
+    result = evaluate_scheduled_terminal(scheduled(
+        RECONCILED_GATE_ALLOWED="false",
+        RECONCILED_GATE_OUTCOME="failure",
+        POST_DELIVERY_GATE_OUTCOME="failure",
+    ))
+    assert result["status"] == "delivered"
+    assert result["failure"] is False
+    assert result["no_resend"] is True
