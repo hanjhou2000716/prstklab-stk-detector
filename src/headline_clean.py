@@ -31,12 +31,37 @@ SOURCE_TAIL_RE = re.compile(
     r"(?:(?:" + _PUBLISHERS + r")|(?:日報|晚報|晨報|即時))\s*$"
 )
 SOURCE_PREFIX_RE = re.compile(r"^\s*[【\[][^】\]]{1,12}[】\]]\s*")
+# Photo-credit / byline packaging glued to the front of the sentence:
+# "圖／本報資料庫商傳媒｜林昭衡／綜合外電報導全球供應鏈…" (2026-12-25
+# morning focus).  Strip each leading credit segment, repeatedly, so only
+# the news itself remains.  A segment must name a credit role/source, so a
+# real headline starting with a place or company is untouched.
+CREDIT_PREFIX_RES = (
+    # 圖／…｜ or 照片／…｜ (photo credit up to the separator)
+    re.compile(r"^\s*[（(]?\s*(?:圖|照片|攝影|圖片)[／/][^｜|，。]{0,24}[｜|]\s*"),
+    re.compile(r"^\s*[（(]\s*(?:圖|照片|攝影)[／/][^）)]{0,24}[）)]\s*"),
+    # 記者名／綜合外電報導, 林昭衡／本報報導, 編譯／… (byline, no separator
+    # before the event: strip through 報導/編譯)
+    re.compile(
+        r"^\s*[^／/｜|，。：:]{2,5}[／/]"
+        r"(?:綜合[^，。]{0,8}?報導|本報[^，。]{0,8}?報導|外電報導|記者報導|編譯|報導)\s*"
+    ),
+    # 本報…｜ / 商傳媒｜ / 資料庫…｜ source segment
+    re.compile(r"^\s*(?:本報|商傳媒|資料庫|綜合報導|外電)[^｜|，。]{0,16}[｜|]\s*"),
+    # 記者XXX／, 特派員XXX／
+    re.compile(r"^\s*(?:記者|特派員|編譯|撰文|採訪)[^／/，。]{0,8}[／/]\s*"),
+)
 
 
 def clean_headline_sentence(raw: str) -> str:
     """One sentence, no publisher tail/prefix fragments."""
     sentence = re.split(r"[。；;！？!?\n]", str(raw or ""))[0].strip(" ｜|")
     sentence = SOURCE_PREFIX_RE.sub("", sentence)
+    previous = None
+    while previous != sentence:
+        previous = sentence
+        for pattern in CREDIT_PREFIX_RES:
+            sentence = pattern.sub("", sentence).strip(" ｜|")
     # Packaging prefix before a colon ("懶人包：台積電…") -> keep the event.
     if "：" in sentence:
         head, _, tail = sentence.partition("：")

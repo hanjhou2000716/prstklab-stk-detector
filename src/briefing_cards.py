@@ -1956,7 +1956,34 @@ _PREVIEW_NAMES = {
 }
 
 
-def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
+def _delayed_note(row: dict[str, Any], as_of: Any = None) -> str:
+    """Honest lag label: only for a live/premarket bar that is behind.
+
+    A completed-session close (freshness=recent_close: 昨收/收盤) is not
+    "delayed" even though several official-close builders set
+    quote_delayed=True as an alert-safety flag — labelling every close
+    （延遲） taught the reader to ignore the label (2026-12-25).  A truly
+    lagging intraday bar keeps the label, with its lag in minutes.
+    """
+    if row.get("quote_delayed") is not True:
+        return ""
+    freshness = str(row.get("freshness") or row.get("data_status") or "").casefold()
+    if freshness in {"recent_close", "historical_reference", "最近收盤"}:
+        return ""
+    try:
+        observed = datetime.fromisoformat(str(row.get("quote_time") or "").replace("Z", "+00:00"))
+        reference = datetime.fromisoformat(str(as_of or "").replace("Z", "+00:00"))
+        if observed.tzinfo is not None and reference.tzinfo is not None:
+            lag_minutes = round((reference - observed).total_seconds() / 60)
+            if lag_minutes >= 2:
+                return f"（延遲約{lag_minutes}分）"
+            return ""
+    except (TypeError, ValueError, OverflowError):
+        pass
+    return "（延遲）"
+
+
+def _preview_quote_line(row: dict[str, Any] | None, ticker: str, as_of: Any = None) -> str | None:
     if not isinstance(row, dict):
         return None
     qualification = _quote_display_qualification(
@@ -1978,8 +2005,7 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str) -> str | None:
             return None
         price, percent = raw_price, raw_percent
     name = _PREVIEW_NAMES.get(ticker, ticker)
-    delayed = "（延遲）" if row.get("quote_delayed") is True else ""
-    return f"{name} {price:,.2f}（{percent:+.2f}%）{delayed}"
+    return f"{name} {price:,.2f}（{percent:+.2f}%）{_delayed_note(row, as_of)}"
 
 
 
@@ -2069,8 +2095,9 @@ def build_preview_message(
             for item in values:
                 if isinstance(item, dict) and item.get("ticker"):
                     rows.setdefault(str(item["ticker"]), item)
+    snapshot_as_of = str(snapshot.get("as_of") or snapshot.get("fetched_at") or "")
     lines_by_ticker = {
-        ticker: _preview_quote_line(rows.get(ticker), ticker)
+        ticker: _preview_quote_line(rows.get(ticker), ticker, snapshot_as_of)
         for ticker in {*required, *_PREVIEW_NAMES}
     }
     missing = [ticker for ticker in required if not lines_by_ticker.get(ticker)]
