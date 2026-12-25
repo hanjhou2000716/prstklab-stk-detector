@@ -1857,3 +1857,33 @@ def test_public_archived_alert_rejects_identity_and_source_mismatch(monkeypatch)
         public_url="https://pages.example.test", notification_id="wanted",
         target_release_id="release-old",
     ) == ["click target alert fixed source is invalid"]
+
+
+def test_post_delivery_gate_timeout_is_warning_only_exit_zero(tmp_path, monkeypatch, capsys):
+    # 2026-12-24 pre-open: delivered on time, post-delivery public
+    # verification timed out and flipped the run to failure. Post-delivery
+    # blocked must exit 0 with a warning, outputs still allowed=false so
+    # downstream sender gates stay closed; pre-delivery blocked still fails.
+    from src import release_gate
+
+    def blocked_release(**kwargs):
+        return ReleaseGateResult(
+            allowed=False,
+            release_id="release-current",
+            snapshot_id="snapshot-current",
+            gate_status="blocked",
+            error_category="public_manifest_stale",
+        )
+
+    monkeypatch.setattr(release_gate, "verify_release_for_delivery", blocked_release)
+    output = tmp_path / "github-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setattr(
+        "sys.argv", ["release_gate", "--phase", "post_delivery"]
+    )
+    assert release_gate.main() == 0
+    assert "warning" in capsys.readouterr().err
+    assert "allowed=false" in Path(output).read_text(encoding="utf-8")
+
+    monkeypatch.setattr("sys.argv", ["release_gate", "--phase", "pre_delivery"])
+    assert release_gate.main() == 1

@@ -402,18 +402,3 @@ def test_central_alert_cadence_records_due_decision_without_fake_delivery():
     ).read_text(encoding="utf-8")
     assert "python -m scripts.incident_notification_outlet finalize" not in outlet
     assert "exit 1" not in outlet
-
-
-def test_post_delivery_verification_is_warning_only() -> None:
-    # Delivery receipt is terminal success; the post-delivery public
-    # verification step must not fail a delivered run (2026-12-24
-    # pre-open false failure) in either workflow that runs it.
-    root = Path(__file__).resolve().parents[1]
-    for name in ("scheduled-brief.yml", "official-event-monitor.yml"):
-        workflow = (root / ".github" / "workflows" / name).read_text(encoding="utf-8")
-        step = workflow.split("- name: Verify reconciled public release", 1)[1].split(
-            "- name:", 1
-        )[0]
-        assert "continue-on-error: true" in step, name
-        # Bounded wait is retained, not removed.
-        assert "--public-timeout-seconds 180" in step or "--public-attempts 12" in step, name
