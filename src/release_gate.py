@@ -1405,7 +1405,21 @@ def main() -> int:
             return 1
     # A valid newer public release is an expected supersession race.  It must
     # never enable a sender, but it is not a failed workflow requiring repair.
-    return 0 if result.allowed or result.superseded else 1
+    if result.allowed or result.superseded:
+        return 0
+    if args.phase == "post_delivery":
+        # Warning-only: the message is already delivered and its receipt is
+        # the terminal success state. A public-verification timeout (CDN
+        # propagation) is recorded in the outputs/evidence above with
+        # allowed=false, but must not flip a delivered run to failure or
+        # invite a resend (2026-12-24 pre-open false failure).
+        print(
+            "::warning::post-delivery public verification not confirmed "
+            f"({result.error_category}); delivery receipt stands, no resend",
+            file=sys.stderr,
+        )
+        return 0
+    return 1
 
 
 if __name__ == "__main__":
