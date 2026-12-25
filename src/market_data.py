@@ -218,14 +218,20 @@ def _intraday_quote(
         if latest_daily_date == timestamp.date() and len(daily_closes) >= 2
         else daily_closes.iloc[-1]
     )
-    # Keep a real 15-minute move only when four consecutive five-minute bars
-    # are available. Sparse session-boundary data must not be interpreted.
+    # Keep a real 15-minute move only when a bar ~15 minutes earlier exists.
+    # Sparse session-boundary data must not be interpreted.
     change_15m_percent = None
-    if len(intraday_closes) >= 4:
-        earlier = intraday_closes.index[-4]
-        elapsed_seconds = (timestamp - earlier).total_seconds()
-        if 10 * 60 <= elapsed_seconds <= 25 * 60:
-            change_15m_percent = change_percent(latest, float(intraday_closes.iloc[-4]))
+    best: tuple[float, int] | None = None
+    for position in range(len(intraday_closes) - 1, -1, -1):
+        elapsed_seconds = (timestamp - intraday_closes.index[position]).total_seconds()
+        if elapsed_seconds > 20 * 60:
+            break
+        if elapsed_seconds >= 10 * 60:
+            candidate = (abs(elapsed_seconds - 15 * 60), position)
+            if best is None or candidate < best:
+                best = candidate
+    if best is not None:
+        change_15m_percent = change_percent(latest, float(intraday_closes.iloc[best[1]]))
     return normalize_quote_record({
         **item,
         "price": round(latest, 2),
@@ -238,7 +244,7 @@ def _intraday_quote(
         "quote_basis": basis,
         "session": session,
         "quote_delayed": delayed,
-        "quote_source": "Yahoo Finance public 5-minute quote",
+        "quote_source": "Yahoo Finance public 1-minute quote",
         "source_url": f"https://finance.yahoo.com/quote/{item['symbol']}",
         "currency": item.get("currency") or ("TWD" if item["market"] == "taiwan" else "USD"),
         "technical_context": _technical_context(daily_closes),
@@ -246,7 +252,7 @@ def _intraday_quote(
 
 
 def intraday_is_fresh(timestamp: Any, market: str, now: datetime | None = None) -> bool:
-    """Treat a five-minute bar older than ten minutes as delayed, not live."""
+    """Treat a one-minute bar older than five minutes as delayed, not live."""
     timezone = MARKETS[market]["timezone"]
     observed = timestamp
     if getattr(observed, "tzinfo", None) is None:
@@ -254,7 +260,7 @@ def intraday_is_fresh(timestamp: Any, market: str, now: datetime | None = None) 
     else:
         observed = observed.tz_convert(timezone)
     reference = now or datetime.now(ZoneInfo(timezone))
-    return reference - observed.to_pydatetime() <= timedelta(minutes=10)
+    return reference - observed.to_pydatetime() <= timedelta(minutes=5)
 
 
 def _latest_completed_session_date(quote: dict[str, Any], reference: datetime) -> date:
@@ -700,8 +706,11 @@ def get_quote(item: dict[str, str], session: str | None = None) -> dict[str, Any
     if not eligible:
         return _daily_quote(item, closes)
     try:
+        # 1-minute bars: the freshest public Yahoo tape.  CME futures stay
+        # exchange-delayed ~10-15 minutes on Yahoo regardless of interval;
+        # their bar timestamp shows the real lag and the display labels it.
         intraday = yf.download(
-            item["symbol"], period="1d", interval="5m", auto_adjust=False,
+            item["symbol"], period="1d", interval="1m", auto_adjust=False,
             prepost=item["market"] == "us", progress=False, threads=False,
         )
         intraday_closes = _close_series(intraday)
@@ -715,7 +724,7 @@ def get_quote(item: dict[str, str], session: str | None = None) -> dict[str, Any
                 return _daily_quote(item, closes)
         delayed = not intraday_is_fresh(intraday_closes.index[-1], item["market"])
         basis = "盤中延遲報價" if delayed and session == "交易中" else (
-            "盤前延遲報價" if delayed else ("盤中 5 分鐘" if session == "交易中" else "盤前 5 分鐘")
+            "盤前延遲報價" if delayed else ("盤中 1 分鐘" if session == "交易中" else "盤前 1 分鐘")
         )
         return _intraday_quote(
             item, closes, intraday_closes, basis, delayed=delayed,

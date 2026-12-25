@@ -283,6 +283,49 @@ def parse_twse_mi_index_breadth(payload: Any, *, target_date: str | None = None)
     return []
 
 
+def parse_twse_mi_index_turnover(payload: Any, *, target_date: str) -> dict[str, Any] | None:
+    """Today's turnover from MI_INDEX 大盤統計資訊 (總計 row).
+
+    FMTQIK lags a session after the close, so the 14:20 post-close brief
+    showed yesterday's 成交金額 (2026-12-24: 12/23 value).  MI_INDEX
+    carries today's total at the close; its 總計(1~15) row matches the
+    FMTQIK TradeValue definition (verified 2026-12-23 both 732,987,265,306).
+    """
+    if not isinstance(payload, dict) or _date(payload.get("date")) != _date(target_date):
+        return None
+    for table in payload.get("tables") or []:
+        if not isinstance(table, dict) or "大盤統計資訊" not in str(table.get("title") or ""):
+            continue
+        fields = [str(item) for item in (table.get("fields") or [])]
+        value_index = next((i for i, name in enumerate(fields) if name.startswith("成交金額")), None)
+        volume_index = next((i for i, name in enumerate(fields) if name.startswith("成交股數")), None)
+        count_index = next((i for i, name in enumerate(fields) if name.startswith("成交筆數")), None)
+        if value_index is None:
+            continue
+        for row in table.get("data") or []:
+            if not isinstance(row, list) or value_index >= len(row):
+                continue
+            if not str(row[0] or "").startswith("總計"):
+                continue
+            trade_value = _number(row[value_index])
+            if trade_value is None:
+                return None
+            return {
+                "observed_date": _date(target_date),
+                "trade_volume": _number(row[volume_index]) if volume_index is not None and volume_index < len(row) else None,
+                "trade_value": trade_value,
+                "unit": "元",
+                "currency": "TWD",
+                "transactions": _number(row[count_index]) if count_index is not None and count_index < len(row) else None,
+                "taiex": None,
+                "change": None,
+                "source": "TWSE MI_INDEX official daily market statistics",
+                "source_url": TWSE_MI_INDEX_URL,
+                "is_proxy": False,
+            }
+    return None
+
+
 def _finite_float(value: Any) -> float | None:
     if value in (None, "") or isinstance(value, bool):
         return None
@@ -849,6 +892,7 @@ def fetch_twse_market_statistics(
         # observed today; stale components keep their own dates.
         if resolved_target < requested_target and anchor.time() >= datetime.strptime("13:30", "%H:%M").time():
             today_breadth_rows: list[dict[str, Any]] = []
+            today_turnover = None
             try:
                 response = client.get(
                     TWSE_MI_INDEX_URL,
@@ -856,8 +900,12 @@ def fetch_twse_market_statistics(
                     headers=HEADERS, timeout=request_timeout_seconds,
                 )
                 response.raise_for_status()
+                mi_payload = response.json()
                 today_breadth_rows = parse_twse_mi_index_breadth(
-                    response.json(), target_date=requested_target,
+                    mi_payload, target_date=requested_target,
+                )
+                today_turnover = parse_twse_mi_index_turnover(
+                    mi_payload, target_date=requested_target,
                 )
             except (OSError, ValueError, requests.RequestException) as exc:
                 errors.append(f"breadth_today:{type(exc).__name__}")
@@ -872,7 +920,9 @@ def fetch_twse_market_statistics(
                 today_institution = response.json()
             except (OSError, ValueError, requests.RequestException) as exc:
                 errors.append(f"institution_today:{type(exc).__name__}")
-            if today_breadth_rows or today_institution is not None:
+            if today_turnover is not None:
+                parsed["turnover"] = today_turnover
+            if today_breadth_rows or today_institution is not None or today_turnover is not None:
                 today_parsed = parse_twse_market_statistics(
                     turnover_rows=None,
                     breadth_rows=today_breadth_rows,
