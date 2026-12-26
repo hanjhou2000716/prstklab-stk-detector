@@ -2005,7 +2005,31 @@ def _preview_quote_line(row: dict[str, Any] | None, ticker: str, as_of: Any = No
             return None
         price, percent = raw_price, raw_percent
     name = _PREVIEW_NAMES.get(ticker, ticker)
-    return f"{name} {price:,.2f}（{percent:+.2f}%）{_delayed_note(row, as_of)}"
+    stale_note = _stale_date_note(row, as_of)
+    # A quote two or more days old (holiday/weekend carry-over) is labelled
+    # with its date instead of a lag label: "（延遲）" on a 12/24 night-session
+    # close shown 12/26 read as today's delayed quote (2026-12-26 screenshot).
+    note = stale_note or _delayed_note(row, as_of)
+    return f"{name} {price:,.2f}（{percent:+.2f}%）{note}"
+
+
+def _stale_date_note(row: dict[str, Any], as_of: Any = None) -> str:
+    """「（MM/DD，非今日）」 when the quote is ≥2 days older than the snapshot.
+
+    One day old is the normal 昨收/昨夜盤 reference and stays unlabelled;
+    two or more days means a holiday/weekend carry-over that must not read
+    as today's quote.
+    """
+    try:
+        observed = datetime.fromisoformat(
+            str(row.get("quote_date") or row.get("quote_time") or "").replace("Z", "+00:00")
+        ).date()
+        reference = datetime.fromisoformat(str(as_of or "").replace("Z", "+00:00")).date()
+    except (TypeError, ValueError, OverflowError):
+        return ""
+    if (reference - observed).days >= 2:
+        return f"（{observed:%m/%d}，非今日）"
+    return ""
 
 
 
