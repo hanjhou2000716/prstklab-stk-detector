@@ -845,7 +845,14 @@ def test_scheduled_sent_partial_label_with_full_counts_is_delivered() -> None:
     assert result["failure"] is False
 
 
-def test_scheduled_sent_partial_label_with_failures_still_fails() -> None:
+def test_scheduled_sent_partial_label_with_failures_is_warning_only() -> None:
+    # 2026-12-28 us_premarket run 52297798433: sender succeeded with a
+    # genuine partial delivery (some recipients delivered, some not).
+    # The terminal step turned the whole run red, the delivered report
+    # looked unsent, and a whole-report manual resend duplicated it for
+    # recipients who had received it. Partial is now warning-only
+    # evidence: no_resend blocks whole-report resends while the claim
+    # ledger keeps failed recipients pending for a targeted resend.
     result = evaluate_scheduled_terminal(scheduled(
         SEND_STATUS="delivered",
         SEND_REASON="sent_partial",
@@ -853,8 +860,67 @@ def test_scheduled_sent_partial_label_with_failures_still_fails() -> None:
         DELIVERED_COUNT="3",
         FAILED_COUNT="1",
     ))
+    assert result["status"] == "delivered_partial"
+    assert result["failure"] is False
+    assert result["no_resend"] is True
+    assert result["delivered_count"] == 3
+    assert result["failed_count"] == 1
+    assert "partial_delivery:3_delivered:1_failed" in result["reason"]
+    assert "targeted_resend_only" in result["reason"]
+
+
+def test_scheduled_partial_incident_shape_is_warning_only() -> None:
+    # Exact sender labels from run 52297798433:
+    # required_report_not_delivered:partial:sent_partial.
+    result = evaluate_scheduled_terminal(scheduled(
+        SEND_STATUS="partial",
+        SEND_REASON="sent_partial",
+        DELIVERY_STATUS="partial",
+        DELIVERED_COUNT="3",
+        FAILED_COUNT="1",
+        UNKNOWN_COUNT="1",
+    ))
+    assert result["status"] == "delivered_partial"
+    assert result["failure"] is False
+    assert result["no_resend"] is True
+    assert "1_unknown" in result["reason"]
+
+
+def test_scheduled_zero_delivery_still_fails() -> None:
+    result = evaluate_scheduled_terminal(scheduled(
+        SEND_STATUS="failed",
+        SEND_REASON="all_recipients_failed",
+        DELIVERY_STATUS="failed",
+        DELIVERED_COUNT="0",
+        FAILED_COUNT="4",
+    ))
     assert result["status"] == "failed"
     assert result["failure"] is True
+
+
+def test_terminal_cli_partial_delivery_warns_and_exits_zero(
+    tmp_path, monkeypatch, capsys,
+) -> None:
+    destination = tmp_path / "scheduled-terminal.json"
+    for key, value in scheduled(
+        SEND_STATUS="partial",
+        SEND_REASON="sent_partial",
+        DELIVERY_STATUS="partial",
+        DELIVERED_COUNT="3",
+        FAILED_COUNT="1",
+    ).items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("SCHEDULED_SLOT", "us_premarket")
+    monkeypatch.setenv("SCHEDULED_TERMINAL_PATH", str(destination))
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.setattr("sys.argv", ["notification_terminal", "--workflow", "scheduled"])
+
+    assert main() == 0
+    assert "::warning::scheduled_notification_partial:" in capsys.readouterr().out
+    result = json.loads(destination.read_text(encoding="utf-8"))
+    assert result["status"] == "delivered_partial"
+    assert result["failure"] is False
+    assert result["no_resend"] is True
 
 
 def test_post_delivery_public_verification_timeout_stays_delivered() -> None:
