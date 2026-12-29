@@ -698,6 +698,34 @@ def evaluate_scheduled_terminal(values: Mapping[str, str]) -> dict[str, Any]:
     # delivered fails with the sender reason, never pages_deployment_*.
     delivered = _count(values, "DELIVERED_COUNT")
     failed = _count(values, "FAILED_COUNT")
+    # Genuine partial delivery (2026-12-28 us_premarket run 52297798433):
+    # some recipients received the report and some did not. The sender
+    # step succeeded and the claim ledger recorded delivered/failed
+    # recipient hashes, so the undelivered recipients remain pending for
+    # a targeted resend that skips everyone already delivered. Turning
+    # the whole run red here made a delivered report look unsent and
+    # invited a whole-report manual resend that duplicates it for the
+    # recipients who did receive it. Classify it as a warning instead:
+    # evidence (status, reason, delivered/failed/unknown counts) is
+    # still written, no_resend blocks whole-report resends, and only a
+    # zero-delivery outcome below remains a hard failure.
+    unknown = _count(values, "UNKNOWN_COUNT") or 0
+    if (
+        _text(values, "SEND_OUTCOME") == "success"
+        and _text(values, "DELIVERY_STATUS") == "partial"
+        and delivered is not None
+        and delivered >= 1
+        and failed is not None
+        and failed >= 1
+    ):
+        return _result(
+            values, "scheduled", status="delivered_partial",
+            reason=(
+                f"partial_delivery:{delivered}_delivered:{failed}_failed:"
+                f"{unknown}_unknown:pending_recipients_targeted_resend_only"
+            ),
+            expected=True, failure=False, no_resend=True,
+        )
     # Counts are authoritative over the sender label: a manual resend that
     # reached every recipient (delivered>=1, failed=0, delivery_status
     # delivered) was mislabelled sent_partial/delivered instead of
@@ -849,6 +877,11 @@ def main() -> int:
     print(json.dumps(terminal, ensure_ascii=False, sort_keys=True))
     if terminal["failure"]:
         print(f"::error::scheduled_notification_failed:{terminal['reason']}")
+    elif terminal["status"] == "delivered_partial":
+        # Warning-only: partial delivery stays visible in annotations
+        # and the terminal evidence without failing the run or inviting
+        # a duplicate whole-report resend.
+        print(f"::warning::scheduled_notification_partial:{terminal['reason']}")
     return 1 if terminal["failure"] else 0
 
 

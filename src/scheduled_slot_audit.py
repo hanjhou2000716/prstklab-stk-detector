@@ -510,7 +510,8 @@ def _diagnose_scheduled_run(
             "receipt_status": str(terminal.get("receipt_status") or "unknown")[:80],
             "durable_receipt_verified": durable,
             "no_resend": terminal_no_resend or status in {
-                "delivered", "delivered_reconciliation_incomplete",
+                "delivered", "delivered_partial",
+                "delivered_reconciliation_incomplete",
             },
             "stages": {
                 key: str(stages.get(key) or "unknown")[:80]
