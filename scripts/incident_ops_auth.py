@@ -183,3 +183,26 @@ def worker_get_json(base_url: str, path: str, *, token: str, require_ok: bool = 
 def worker_post_json(base_url: str, path: str, payload: dict[str, Any], *, token: str) -> dict[str, Any]:
     base = validate_worker_base(base_url)
     return request_worker_json(f"{base}{path}", method="POST", token=token, payload=payload)
+
+
+def ops_pre_cutover(environment: dict[str, str]) -> bool:
+    """True while the coordinator is not live yet (shadow or unconfigured).
+
+    The owner cutover (docs/operations/luna6-cutover.md) deploys the Worker,
+    sets INCIDENT_OPS_URL and flips INCIDENT_OPS_MODE to live. Until then the
+    scheduled heartbeat/receipt workflows have nothing operational to verify,
+    so their failures are recorded as warnings instead of manufacturing a
+    failed run (and a notification email) every few hours. Once mode is live,
+    failures are strict again. Note: the mail-receipts workflow does not pass
+    INCIDENT_OPS_MODE yet, so it stays pre-cutover until the cutover also adds
+    that variable to its env.
+    """
+    return environment.get("INCIDENT_OPS_MODE", "shadow").strip().lower() != "live"
+
+
+def ops_url_configured(environment: dict[str, str]) -> bool:
+    try:
+        validate_worker_base(environment.get("INCIDENT_OPS_URL", ""))
+    except IncidentOpsAuthError:
+        return False
+    return True
