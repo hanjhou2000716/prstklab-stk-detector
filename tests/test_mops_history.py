@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from pathlib import Path
 
 import src.mops_history as mops_history
@@ -10,24 +11,30 @@ from src.mops_history import (
     parse_net_income_report,
 )
 
+# fetch_pristine_history windows are relative to the current ROC year
+# (dividend years = roc_year, roc_year-1, roc_year-2), so the fakes must
+# derive their years the same way instead of hardcoding one calendar year.
+ROC_YEAR = date.today().year - 1911
+DIVIDEND_YEARS = (ROC_YEAR, ROC_YEAR - 1, ROC_YEAR - 2)
+
 
 def test_missing_future_period_does_not_abort_history_walk(monkeypatch):
     monkeypatch.setattr(mops_history, "parse_eps_report", lambda _html: (1.0, 1.0))
     class FuturePeriodMissingClient:
         def report(self, api_name, company_id, **parameters):
-            if api_name == "t164sb04" and int(parameters["year"]) == 115 and int(parameters["season"]) == 4:
+            if api_name == "t164sb04" and int(parameters["year"]) == ROC_YEAR and int(parameters["season"]) == 4:
                 raise RuntimeError("MOPS t164sb04 did not return a report URL")
             if api_name == "t164sb04":
                 year, quarter = int(parameters["year"]), int(parameters["season"])
                 return f"<table><tr><td>?箸瘥??</td><td>{year - 100 + quarter / 10}</td><td>1.0</td></tr></table>"
             return "<table>" + "".join(
                 f"<tr><td>{year}</td><td>1</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td>1.0</td></tr>"
-                for year in (115, 114, 113)
+                for year in DIVIDEND_YEARS
             ) + "</table>"
 
     record = mops_history.fetch_pristine_history("2330", client=FuturePeriodMissingClient())
     assert record["history_data_complete"] is True
-    assert "115Q4" in record["missing_periods"]
+    assert f"{ROC_YEAR}Q4" in record["missing_periods"]
 
 
 def test_incomplete_history_is_not_cached_as_verified(tmp_path: Path):
@@ -82,7 +89,7 @@ def test_no_dividend_year_is_complete_history_not_provider_failure(monkeypatch):
                     f"<td>{year - 100 + quarter / 10}</td><td>1.0</td></tr></table>"
                 )
             year = int(parameters["year"])
-            if year == 113:
+            if year == ROC_YEAR - 2:
                 return "<html><body>查無資料</body></html>"
             return (
                 "<table><tr><td>"
@@ -93,7 +100,7 @@ def test_no_dividend_year_is_complete_history_not_provider_failure(monkeypatch):
     record = mops_history.fetch_pristine_history("7769", client=NoDividendYearClient())
     assert record["history_data_complete"] is True
     assert record["three_year_dividend_paid"] is False
-    assert 113 not in record["dividend_years"]
+    assert ROC_YEAR - 2 not in record["dividend_years"]
 
 
 class _FakeClient:
@@ -101,7 +108,10 @@ class _FakeClient:
         if api_name == "t164sb04":
             year, quarter = int(parameters["year"]), int(parameters["season"])
             return f"<table><tr><td>基本每股盈餘</td><td>{year - 100 + quarter / 10}</td><td>1.0</td></tr><tr><td>本期淨利（淨損）</td><td>2000000</td><td>2000000</td></tr></table>"
-        return "<table><tr><td>115</td><td>1</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td>1.0</td></tr><tr><td>114</td><td>1</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td>1.0</td></tr><tr><td>113</td><td>1</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td>1.0</td></tr></table>"
+        return "<table>" + "".join(
+            f"<tr><td>{year}</td><td>1</td><td></td><td></td><td>0</td><td>0</td><td>0</td><td>0</td><td>1.0</td></tr>"
+            for year in DIVIDEND_YEARS
+        ) + "</table>"
 
 
 def test_mops_history_uses_cache_after_first_public_fetch(tmp_path: Path):
@@ -194,7 +204,7 @@ def test_mops_period_progress_resumes_after_one_report_failure(monkeypatch):
 
     monkeypatch.setattr(mops_history, "REPORT_INTERVAL_SECONDS", 0)
     monkeypatch.setattr(mops_history, "parse_eps_report", lambda _html: (1.0, 1.0))
-    monkeypatch.setattr(mops_history, "parse_dividend_history", lambda _html: {115: True, 114: True, 113: True})
+    monkeypatch.setattr(mops_history, "parse_dividend_history", lambda _html: {year: True for year in DIVIDEND_YEARS})
 
     class Client:
         def __init__(self, fail_at: int | None = None):
