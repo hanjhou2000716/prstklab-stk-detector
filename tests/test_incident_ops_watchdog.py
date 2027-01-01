@@ -75,3 +75,34 @@ def test_worker_auth_failure_is_not_relabelled_as_healthy(monkeypatch) -> None:
     monkeypatch.setattr(watchdog, "worker_get_json", lambda *args, **kwargs: (_ for _ in ()).throw(IncidentOpsAuthError("offline")))
     with pytest.raises(IncidentOpsAuthError):
         watchdog.inspect_ops_health(environment=_env())
+
+
+def test_main_warns_instead_of_failing_before_cutover(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(watchdog, "fetch_oidc_token", lambda *args, **kwargs: "oidc")
+    monkeypatch.setattr(
+        watchdog, "worker_get_json",
+        lambda *args, **kwargs: (_ for _ in ()).throw(IncidentOpsAuthError("incident_ops_http_404")),
+    )
+    for key, value in _env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("INCIDENT_OPS_HEALTH_RESULT_PATH", str(tmp_path / "health.json"))
+    assert watchdog.main() == 0
+    import json
+    result = json.loads((tmp_path / "health.json").read_text())
+    assert result["status"] == "shadow_unhealthy_observed"
+    assert result["failure_reason"] == "incident_ops_http_404"
+
+
+def test_main_still_fails_in_live_mode(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(watchdog, "fetch_oidc_token", lambda *args, **kwargs: "oidc")
+    monkeypatch.setattr(
+        watchdog, "worker_get_json",
+        lambda *args, **kwargs: (_ for _ in ()).throw(IncidentOpsAuthError("incident_ops_http_503")),
+    )
+    for key, value in _env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("INCIDENT_OPS_MODE", "live")
+    monkeypatch.setenv("INCIDENT_OPS_HEALTH_RESULT_PATH", str(tmp_path / "health.json"))
+    assert watchdog.main() == 1
+    import json
+    assert json.loads((tmp_path / "health.json").read_text())["status"] == "failed"

@@ -56,3 +56,36 @@ def test_unavailable_gmail_receipt_remains_a_failure_not_a_delivery_claim(monkey
     })
     with pytest.raises(receipts.MailReceiptError, match="not_verified:verification_unavailable"):
         receipts.audit_pending_receipts(environment=_env())
+
+
+def test_main_warns_instead_of_failing_before_cutover(monkeypatch, tmp_path) -> None:
+    from scripts.incident_ops_auth import IncidentOpsAuthError
+    monkeypatch.setattr(receipts, "fetch_oidc_token", lambda *args, **kwargs: "oidc")
+    monkeypatch.setattr(
+        receipts, "worker_get_json",
+        lambda *args, **kwargs: (_ for _ in ()).throw(IncidentOpsAuthError("incident_ops_url_invalid")),
+    )
+    for key, value in _env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("INCIDENT_OPS_MODE", raising=False)
+    monkeypatch.setenv("INCIDENT_MAIL_RECEIPT_RESULT_PATH", str(tmp_path / "receipts.json"))
+    assert receipts.main() == 0
+    import json
+    result = json.loads((tmp_path / "receipts.json").read_text())
+    assert result["status"] == "shadow_unhealthy_observed"
+
+
+def test_main_still_fails_in_live_mode(monkeypatch, tmp_path) -> None:
+    from scripts.incident_ops_auth import IncidentOpsAuthError
+    monkeypatch.setattr(receipts, "fetch_oidc_token", lambda *args, **kwargs: "oidc")
+    monkeypatch.setattr(
+        receipts, "worker_get_json",
+        lambda *args, **kwargs: (_ for _ in ()).throw(IncidentOpsAuthError("incident_ops_http_503")),
+    )
+    for key, value in _env().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("INCIDENT_OPS_MODE", "live")
+    monkeypatch.setenv("INCIDENT_MAIL_RECEIPT_RESULT_PATH", str(tmp_path / "receipts.json"))
+    assert receipts.main() == 1
+    import json
+    assert json.loads((tmp_path / "receipts.json").read_text())["status"] == "failed"

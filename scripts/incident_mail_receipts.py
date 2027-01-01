@@ -10,7 +10,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from scripts.incident_ops_auth import IncidentOpsAuthError, fetch_oidc_token, worker_get_json, worker_post_json
+from scripts.incident_ops_auth import (
+    IncidentOpsAuthError,
+    fetch_oidc_token,
+    ops_pre_cutover,
+    ops_url_configured,
+    worker_get_json,
+    worker_post_json,
+)
 
 REPOSITORY = "hanjhou2000716/prstklab-stk-detector"
 RECIPIENT = "hanjhou2000716@gmail.com"
@@ -93,13 +100,18 @@ def main() -> int:
         result = audit_pending_receipts(environment=dict(os.environ))
         _write(path, result)
     except (IncidentOpsAuthError, MailReceiptError, OSError, ValueError) as exc:
+        pre_cutover = ops_pre_cutover(dict(os.environ))
         result = {
             "schema_version": SCHEMA,
             "repository": os.environ.get("GITHUB_REPOSITORY", ""),
             "consumer_run_id": os.environ.get("GITHUB_RUN_ID", ""),
             "consumer_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", ""),
             "consumer_sha": os.environ.get("GITHUB_SHA", ""),
-            "status": "failed",
+            "status": (
+                "not_configured" if not ops_url_configured(dict(os.environ))
+                else "shadow_unhealthy_observed" if pre_cutover
+                else "failed"
+            ),
             "failure_reason": str(exc)[:180],
             "observed_at": datetime.now(UTC).isoformat(),
         }
@@ -107,7 +119,14 @@ def main() -> int:
             _write(path, result)
         except OSError as write_error:
             print(f"incident_mail_receipt_result_preservation_failed:{type(write_error).__name__}", file=sys.stderr)
-        print(f"incident_mail_receipt_audit_failed:{str(exc)[:180]}", file=sys.stderr)
+            return 1
+        if pre_cutover:
+            # Coordinator not live yet: no receipts can exist, so record the
+            # observation as a warning instead of failing every scheduled
+            # run (see ops_pre_cutover).
+            print(f"::warning::incident coordinator not live yet ({result['status']}): {str(exc)[:180]}")
+            return 0
+        print(f"::error::incident_mail_receipt_audit_failed:{str(exc)[:180]}", file=sys.stderr)
         return 1
     print(json.dumps(result, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "")
